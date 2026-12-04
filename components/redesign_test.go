@@ -259,10 +259,10 @@ func TestTimeline_KindsAndMeta(t *testing.T) {
 	for _, want := range []string{
 		`<ol class="timeline">`,
 		`class="timeline-item timeline-note"`, `class="timeline-body">Called`,
-		`class="timeline-meta">Note · op · 14 Oct`,
+		`class="timeline-meta">Note, op, 14 Oct`,
 		`class="timeline-item timeline-status"`,
 		`<span class="badge badge-orange">New</span>`, `<span class="badge badge-blue">Working</span>`,
-		`class="timeline-meta">Status change · 13 Oct`,
+		`class="timeline-meta">Status change, 13 Oct`,
 		`class="timeline-item timeline-event"`, `Lead received`,
 	} {
 		if !strings.Contains(html, want) {

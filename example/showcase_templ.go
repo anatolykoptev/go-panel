@@ -24,9 +24,9 @@ func post(d showcaseData, url string) *components.PostAction {
 func showcaseQueue(d showcaseData) []components.QueueRow {
 	return []components.QueueRow{
 		{
-			ID: "q-1", Badge: "New", BadgeTone: components.ToneGray, Meta: "not opened · 3 h",
+			ID: "q-1", Badge: "New", BadgeTone: components.ToneGray, Meta: "not opened, 3 h",
 			Title: "Anna Belova", Subtitle: "Coffee shop", Href: showcasePath,
-			Secondary: "30 000 · from page «Best coffee shops»",
+			Secondary: "30 000, from page «Best coffee shops»",
 			Actions: []components.RowAction{
 				{Label: "Open", Variant: components.VariantGhost, Href: showcasePath},
 				{Label: "Take", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/take")},
@@ -35,7 +35,7 @@ func showcaseQueue(d showcaseData) []components.QueueRow {
 		{
 			ID: "q-2", Badge: "Overdue 5 h", BadgeTone: components.ToneRed, Meta: "lead from 12 Oct",
 			Title: "Denis Orlov", Subtitle: "Barbershop",
-			Secondary: "Taken · follow up by 14 Oct 13:00",
+			Secondary: "Taken, follow up by 14 Oct 13:00",
 			Actions: []components.RowAction{
 				{Label: "Reschedule", Variant: components.VariantSecondary, Href: showcasePath},
 				{Label: "Call", Variant: components.VariantPrimary, Href: "tel:+10000000000"},
@@ -44,7 +44,7 @@ func showcaseQueue(d showcaseData) []components.QueueRow {
 		{
 			ID: "q-3", Badge: "In 9 days", BadgeTone: components.ToneYellow, Meta: "placement",
 			Title: "Fitness Atlant", Subtitle: "Top-2 dentists",
-			Secondary: "Placed until 23 Oct · 60 000",
+			Secondary: "Placed until 23 Oct, 60 000",
 			Actions:   []components.RowAction{{Label: "Renew", Variant: components.VariantPrimary, Href: showcasePath}},
 		},
 	}
@@ -64,7 +64,7 @@ func showcaseFunnel() components.Funnel {
 		Bars: []components.FunnelBar{
 			{Label: "New", Count: 4, Percent: 27, Tone: components.ToneGray},
 			{Label: labelWorking, Count: 4, Percent: 27, Tone: components.ToneBlue},
-			{Label: "Negotiating", Count: 3, Percent: 20, Tone: components.TonePurple},
+			{Label: "Negotiating", Count: 3, Percent: 20, Tone: components.ToneBlue},
 			{Label: "Placed", Count: 2, Percent: 13, Tone: components.ToneGreen},
 			{Label: "Lost", Count: 2, Percent: 13, Tone: components.ToneRed},
 		},
@@ -82,7 +82,7 @@ func showcaseStepper(d showcaseData) components.Stepper {
 		Steps: []components.Step{
 			step("New", components.StepDone, components.ToneGray, "new"),
 			step(labelWorking, components.StepDone, components.ToneBlue, "working"),
-			step("Negotiating", components.StepCurrent, components.TonePurple, "negotiating"),
+			step("Negotiating", components.StepCurrent, components.ToneBlue, "negotiating"),
 			step("Placed", components.StepNext, components.ToneGreen, "placed"),
 		},
 		Terminal: &lost,
@@ -95,7 +95,7 @@ func showcaseTimeline() []components.TimelineItem {
 		{Kind: components.TimelineNote, Label: "Note", Body: "Sent the proposal by e-mail, waiting for accounting.", Author: "op", Time: "14 Oct, 21:54"},
 		{Kind: components.TimelineStatus, Label: "Status change",
 			From: components.TimelineChip{Label: labelWorking, Tone: components.ToneBlue},
-			To:   components.TimelineChip{Label: "Negotiating", Tone: components.TonePurple}, Author: "op", Time: "14 Oct, 19:54"},
+			To:   components.TimelineChip{Label: "Negotiating", Tone: components.ToneBlue}, Author: "op", Time: "14 Oct, 19:54"},
 		{Kind: components.TimelineStatus, Label: "Status change",
 			From: components.TimelineChip{Label: "New", Tone: components.ToneGray},
 			To:   components.TimelineChip{Label: labelWorking, Tone: components.ToneBlue}, Author: "op", Time: "13 Oct, 20:54"},
@@ -176,7 +176,7 @@ func Showcase(d showcaseData) templ.Component {
 			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"page-header\"><h2>Component showcase</h2><p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"page-header\"><h2>Component showcase</h2></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -199,7 +199,7 @@ func Showcase(d showcaseData) templ.Component {
 			var templ_7745c5c3_Var5 templ.SafeURL
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinURLErrs(showcasePath)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 121, Col: 51}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 120, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -227,7 +227,7 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div style=\"display:flex;gap:.5rem;flex-wrap:wrap\"><span class=\"badge badge-orange\">New</span> <span class=\"badge badge-blue\">Working</span> <span class=\"badge badge-purple\">Negotiating</span> <span class=\"badge badge-green\">Placed</span> <span class=\"badge badge-gray\">Lost</span> <span class=\"badge badge-red\">Overdue</span> <span class=\"badge badge-yellow\">In 9 days</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div style=\"display:flex;gap:.5rem;flex-wrap:wrap\"><span class=\"badge badge-gray\">New</span> <span class=\"badge badge-blue\">Working</span> <span class=\"badge badge-blue\">Negotiating</span> <span class=\"badge badge-green\">Placed</span> <span class=\"badge badge-gray\">Lost</span> <span class=\"badge badge-red\">Overdue</span> <span class=\"badge badge-yellow\">In 9 days</span></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

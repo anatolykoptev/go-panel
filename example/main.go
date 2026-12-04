@@ -194,7 +194,7 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 	placesResource := resource.Resource{
 		Name:  "places",
 		Title: "Places",
-		Icon:  "📍",
+		Icon:  "▤",
 		Group: "Content",
 		Sort: admintable.Spec{
 			Columns: []admintable.Column{

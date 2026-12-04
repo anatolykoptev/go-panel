@@ -58,7 +58,7 @@ func timelineMeta(it TimelineItem) string {
 			parts = append(parts, p)
 		}
 	}
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, ", ")
 }
 
 func Timeline(items []TimelineItem) templ.Component {

@@ -212,7 +212,7 @@ templ filterBar(d listPageData) {
 		>
 			if len(d.Resource.Views) > 0 {
 				<div style="display:flex;gap:.25rem;align-items:center">
-					<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ viewsLabel(s, d.Resource) }</span>
+					<span style="font-size:.75rem;color:var(--text-secondary)">{ viewsLabel(s, d.Resource) }</span>
 					for _, v := range d.Resource.Views {
 						<button
 							type="submit"
@@ -226,7 +226,7 @@ templ filterBar(d listPageData) {
 			for _, f := range d.Resource.Filter.Filters {
 				if len(f.Allowed) > 0 {
 					<div style="display:flex;gap:.25rem;align-items:center">
-						<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ filterCaption(d.Resource, f.Key) }</span>
+						<span style="font-size:.75rem;color:var(--text-secondary)">{ filterCaption(d.Resource, f.Key) }</span>
 						for _, a := range f.Allowed {
 							<button
 								type="submit"
@@ -403,7 +403,7 @@ templ paginationInner(d listPageData) {
 					style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none"
 				>&larr; { s.Prev }</a>
 			}
-			<span style="padding:.375rem .75rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.8125rem">
+			<span style="padding:.375rem .75rem;color:var(--text-muted);font-size:.8125rem;font-variant-numeric:tabular-nums">
 				{ fmt.Sprintf("%d / %d", d.Page, d.TotalPages) }
 			</span>
 			if d.Page < d.TotalPages {

@@ -69,7 +69,7 @@ backgrounds, no violet anywhere** — both are tested.
 | warning | `#e8b04f` / `#332711` | `#7a4a00` / `#fbecc8` | pending, follow-up |
 | negative | `#f28b82` / `#3a1d1a` | `#a3231a` / `#fbe3e0` | failed, overdue, down |
 | info | `#4daafc` / `#0f2c44` | `#005fb8` / `#dbe9f8` | in flight, new |
-| special | `#f0a15c` / `#38220f` | `#944000` / `#fbe5d2` | evaluation (orange; replaces purple) |
+| special | `#f0a15c` / `#38220f` | `#944000` / `#fbe5d2` | fit rating, renewal due (orange; replaces purple). Not a badge or tone colour: `.badge-orange|-purple|-special` and `.tone-orange|-purple|-special` render neutral |
 | neutral | `#9a9a9a` / `#282828` + 1px `--border` | `#595959` / `#ececec` + 1px `--border` | tags, unknown fallback |
 
 Tokens: `--positive` `--positive-bg` … `--neutral` `--neutral-bg`.
@@ -109,8 +109,10 @@ colour.
 ### Type, spacing, geometry
 
 `--font-sans` system stack · `--font-mono` (`ui-monospace, SF Mono, JetBrains
-Mono, Menlo`) for instrument labels, badges, ids. **Floor: 11px, nothing smaller**
-(tested). Body `.9375rem` / 1.5.
+Mono, Menlo`) for code only: `<pre>`, `<code>`, the JSON field. Labels, badges,
+counts, ids and timestamps are sans; numbers take `tabular-nums`. No uppercase and no
+letter-spacing on labels. Weights stop at 650 (page title); everything else is 400 to
+600. **Floor: 11px, nothing smaller** (tested). Body `.9375rem` / 1.5.
 
 | Step | Size | Weight | Use |
 |---|---|---|---|
@@ -119,7 +121,7 @@ Mono, Menlo`) for instrument labels, badges, ids. **Floor: 11px, nothing smaller
 | body | 15px | 400 | prose, cell values, `.row-name` (600) |
 | meta | 13px | 400 | `.row-sub`, `.page-header p`, secondary text |
 | badge / chip | 12px | 500 | `.badge`, `.filter-chip` |
-| micro | 11px mono caps, .06em | 600 | column heads, field labels, sidebar group labels |
+| micro | 12px sans, sentence case | 600 (500 on stat captions) | column heads, field labels, sidebar group labels |
 
 Rhythm: 8 in a control, 16 in a group, 24 between groups, 40 between sections;
 page gutter 32; content max-width 1400px. Radius **6px** controls
@@ -167,7 +169,7 @@ therefore drops its background, border and radius, its outer cells lose their
 side padding so the columns line up with the container's own text, and the
 `thead` loses its `--bg-deep` strip (which reads as a floating bar once there
 is no frame to clip it — the header cells already carry the same
-mono/uppercase/muted treatment as a section label, so an underline is the whole
+muted label treatment of a section label, so an underline is the whole
 separation needed).
 
 The condition is **structural**, not a modifier: it hangs off the nesting, not
@@ -198,12 +200,14 @@ shown which filter was on.
 
 ### Badges — `.badge` + `.badge-blue` / `-green` / `-red` / `-gray` / `-orange` / `-purple` / `-yellow`
 
-Mono 12px, radius 6, padding `2px 8px`, a canon status pair (solid dim
-background, bright text of the same hue). The legacy colour classes map onto
-roles — blue→info, green→positive, red→negative, yellow→warning,
-orange and purple→special, gray→neutral — and the role names
-(`.badge-positive|-warning|-negative|-info|-special|-neutral`) are aliases.
-`.tone-*` has the same aliases. For closed enums only — a badge
+Sans 12px. A bare or neutral `.badge` is a plain word in `--neutral`: no fill, no
+border, no padding. Only a stateful colour is a pill (radius 6, padding `2px 8px`,
+a canon status pair: solid dim background, bright text of the same hue). The legacy
+colour classes map onto roles — blue→info, green→positive, red→negative,
+yellow→warning, gray→neutral; orange and purple→neutral, because a hue that marks a
+category is decoration — and the role names
+(`.badge-positive|-warning|-negative|-info|-neutral`) are aliases. `.tone-*` follows
+the same mapping. The warning amber is for real warnings and pending states only. For closed enums only — a badge
 built from an open string is how markup gets injected. Build the markup from a
 `switch` over known values, never by interpolating the value.
 
@@ -263,7 +267,7 @@ fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 
 ### Definition list — `.dl-compact`
 
-`<dl class="dl-compact"><div><dt>…</dt><dd>…</dd></div>…</dl>`: mono 11px label
+`<dl class="dl-compact"><div><dt>…</dt><dd>…</dd></div>…</dl>`: 12px sans label
 over a 14px value, for record metadata.
 
 ### Work-queue components — `components.QueueList` / `QueueRowView`, `FunnelView`, `StepperView`, `Timeline`, `KPIStrip`

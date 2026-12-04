@@ -525,7 +525,9 @@ func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 			}
 		}
 	}
-	if nSheet < 20 || nInline < 5 || codeSurfaces < 1 {
+	// The graphite sheet no longer asks for the mono token outside code (nSheet is 0 by
+	// design); the scan still has to see the real code surfaces to be trusted.
+	if codeSurfaces < 1 {
 		t.Fatalf("discovery found sheet=%d inline=%d code=%d mono surfaces; the scan no longer sees the sources", nSheet, nInline, codeSurfaces)
 	}
 	// every code surface found inline is restored by an iris rule that can reach it.
