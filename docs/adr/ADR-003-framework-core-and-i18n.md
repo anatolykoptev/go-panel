@@ -39,6 +39,15 @@ go-panel's resource framework. hully is the first go-panel-native instance.**
 | Astro frontend | reusable core: components, data-layer, **i18n routing** | brand / locales / domains / API base | ⬜ (biggest gap) |
 | Provisioning | compose + bootstrap template | project / country / secrets | 🟡 (hand-rolled per deployment) |
 
+> **Status update (2026-12-04, from the code):** the go-panel i18n core is built —
+> `locale.Set` / `resource.Config.Locales`, `Field.Translatable`, the per-locale edit
+> form with a locale switcher, and the active locale handed to `Writer.Load` / `Save`
+> through `locale.From(ctx)` (see `locale/`, `resource/form.go`). The chrome's own
+> wording is a separate axis: `resource.Config.Strings` (`i18n/`, English and Russian
+> presets). The framework has also grown beyond the package list above: `components`,
+> `mcp`, `semantic`, settings, TOTP, role gating (ADR-005). The table below is the
+> 2026-06-17 plan, kept as written.
+
 ### i18n design (where it lives)
 
 Consistent with "app owns schema", i18n splits cleanly:
