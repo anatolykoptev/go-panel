@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/i18n"
@@ -105,12 +106,17 @@ func viewsLabel(s i18n.Strings, r Resource) string {
 }
 
 // filterCaption is the caption of one filter: Resource.FilterGroupLabels when
-// declared, otherwise the raw Filter.Key, as before the labels existed.
+// declared, otherwise the Filter.Key with its first letter capitalised and
+// underscores read as spaces (the caption used to be upper-cased by CSS).
 func filterCaption(r Resource, key string) string {
 	if c, ok := r.FilterGroupLabels[key]; ok && c != "" {
 		return c
 	}
-	return key
+	rs := []rune(strings.ReplaceAll(key, "_", " "))
+	if len(rs) > 0 {
+		rs[0] = unicode.ToUpper(rs[0])
+	}
+	return string(rs)
 }
 
 // filterChipLabel is the chip text for an Allowed filter value: the label from

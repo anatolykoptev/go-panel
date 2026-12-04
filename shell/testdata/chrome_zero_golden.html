@@ -66,15 +66,15 @@
 			--row-hover-bg:var(--bg-elevated);
 			--overlay-bg:rgba(0,0,0,.4);
 			--fit-strong-bg:var(--positive-bg);--fit-strong-fg:var(--positive);
-			--fit-moderate-bg:var(--warning-bg);--fit-moderate-fg:var(--warning);
-			--fit-weak-bg:var(--special-bg);--fit-weak-fg:var(--special);
+			--fit-moderate-bg:var(--neutral-bg);--fit-moderate-fg:var(--neutral);
+			--fit-weak-bg:var(--neutral-bg);--fit-weak-fg:var(--neutral);
 			--fit-low-bg:var(--negative-bg);--fit-low-fg:var(--negative);
 			--fit-reject-bg:var(--neutral-bg);--fit-reject-fg:var(--neutral);
 			--fit-unscored-bg:var(--neutral-bg);--fit-unscored-fg:var(--neutral);
 			--suc-strong-bg:var(--info-bg);--suc-strong-fg:var(--info);
 			--suc-moderate-bg:var(--neutral-bg);--suc-moderate-fg:var(--neutral);
 			--suc-longshot-bg:var(--neutral-bg);--suc-longshot-fg:var(--neutral);
-			--ou-over-fg:var(--special);
+			--ou-over-fg:var(--info);
 			--ou-under-fg:var(--negative);
 			--pm7-primary:#005fb8;
 			--pm7-primary-hover:#00539f;
@@ -193,7 +193,10 @@
 		/* One focus treatment for every interactive element (canon: 2px accent ring, offset 2px). */
 		a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 		.app{display:flex;min-height:100vh}
-		.main{flex:1;min-width:0;overflow-x:auto;background:var(--bg-base)}
+		/* overflow-x:clip, not auto: auto makes <main> a scroll container that never scrolls (the page
+		   does), which pins position:sticky inside a page to a box that does not move. clip keeps the
+		   horizontal containment without creating a scroll container. */
+		.main{flex:1;min-width:0;overflow-x:clip;background:var(--bg-base)}
 		.sidebar{width:220px;background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
 		.sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;min-height:56px}
 		.sidebar-header h1{font-size:.8125rem;font-weight:600;color:var(--accent-text);white-space:nowrap;overflow:hidden}
@@ -288,17 +291,15 @@
 		.notice-info strong,.notice-warn strong,.notice-danger strong{color:inherit}
 		.notice-muted{border-color:var(--border-subtle);background:transparent;color:var(--text-secondary);font-size:.75rem}
 		.badge{display:inline-flex;align-items:center;padding:.125rem 0;font-size:.75rem;font-weight:500;line-height:1.4;white-space:nowrap;color:var(--neutral)}
-		/* Canon status pairs: solid dim background + bright text of the same hue; only a coloured
-		   (stateful) badge is a pill, so only it carries padding and radius. The legacy
-		   colour class names are kept and mapped onto the roles; the role names are aliases. */
-		.badge-blue,.badge-info,.badge-green,.badge-positive,.badge-red,.badge-negative,.badge-yellow,.badge-warning{padding:.125rem .5rem;border-radius:var(--radius)}
-		.badge-blue,.badge-info{background:var(--info-bg);color:var(--info);border-color:transparent}
-		.badge-green,.badge-positive{background:var(--positive-bg);color:var(--positive);border-color:transparent}
-		.badge-red,.badge-negative{background:var(--negative-bg);color:var(--negative);border-color:transparent}
-		.badge-yellow,.badge-warning{background:var(--warning-bg);color:var(--warning);border-color:transparent}
-				/* Neutral and the retired decorative hues (orange, purple, special) render as a plain word:
-		   a pill is for a state that needs reading at a glance, and colour is for status. */
-		.badge-gray,.badge-neutral,.badge-orange,.badge-purple,.badge-special{background:transparent;color:var(--neutral);border-color:transparent}
+		/* A badge is a coloured word, not a pill: colour carries the state, the shape adds
+		   nothing a plain word does not. Neutral and the retired decorative hues (orange,
+		   purple, special) stay in --neutral. The legacy colour class names are kept and
+		   mapped onto the roles; the role names are aliases. */
+		.badge-blue,.badge-info{color:var(--info)}
+		.badge-green,.badge-positive{color:var(--positive)}
+		.badge-red,.badge-negative{color:var(--negative)}
+		.badge-yellow,.badge-warning{color:var(--warning)}
+		.badge-gray,.badge-neutral,.badge-orange,.badge-purple,.badge-special{color:var(--neutral)}
 		/* A resource with many columns produces a table wider than the
 		   viewport — the header row alone sets a floor, because every th is
 		   white-space:nowrap and cannot wrap. Without a scroll container that
@@ -426,22 +427,22 @@
 		/* ── Fit axis chips ───────────────────────────────────────────────── */
 		/* Namespaced fit-* to avoid collision with .badge-* (which carry semantic
 		   green/red for system success/error — orthogonal to job-fit). */
-		.fit-chip{display:inline-flex;align-items:center;gap:.3125rem;padding:.1875rem .4375rem;border-radius:.25rem;font-size:.6875rem;font-weight:600;white-space:nowrap;line-height:1}
+		.fit-chip{display:inline-flex;align-items:center;gap:.3125rem;font-size:.6875rem;font-weight:600;white-space:nowrap;line-height:1}
 		.fit-num{font-variant-numeric:tabular-nums}
 		.fit-label{font-weight:400;font-size:.6875rem}
-		.fit-strong{background:var(--fit-strong-bg);color:var(--fit-strong-fg)}
-		.fit-moderate{background:var(--fit-moderate-bg);color:var(--fit-moderate-fg)}
-		.fit-weak{background:var(--fit-weak-bg);color:var(--fit-weak-fg)}
-		.fit-low{background:var(--fit-low-bg);color:var(--fit-low-fg)}
-		.fit-reject{background:var(--fit-reject-bg);color:var(--fit-reject-fg)}
-		.fit-unscored{background:var(--fit-unscored-bg);color:var(--fit-unscored-fg);font-style:italic}
+		.fit-strong{color:var(--fit-strong-fg)}
+		.fit-moderate{color:var(--fit-moderate-fg)}
+		.fit-weak{color:var(--fit-weak-fg)}
+		.fit-low{color:var(--fit-low-fg)}
+		.fit-reject{color:var(--fit-reject-fg)}
+		.fit-unscored{color:var(--fit-unscored-fg);font-style:italic}
 		/* ── Success / Market Read chips ──────────────────────────────────── */
 		/* Diamond family (blue/neutral; violet is retired) — orthogonal to fit-* by shape + glyph.
 		   Shape (◆/◇/◈) communicates band without color dependency (a11y). */
-		.suc-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.1875rem .4375rem;border-radius:.25rem;font-size:.6875rem;font-weight:500;white-space:nowrap;line-height:1}
-		.suc-strong{background:var(--suc-strong-bg);color:var(--suc-strong-fg)}
-		.suc-moderate{background:var(--suc-moderate-bg);color:var(--suc-moderate-fg)}
-		.suc-longshot{background:var(--suc-longshot-bg);color:var(--suc-longshot-fg);outline:1px dashed var(--border);outline-offset:-1px}
+		.suc-chip{display:inline-flex;align-items:center;gap:.25rem;font-size:.6875rem;font-weight:500;white-space:nowrap;line-height:1}
+		.suc-strong{color:var(--suc-strong-fg)}
+		.suc-moderate{color:var(--suc-moderate-fg)}
+		.suc-longshot{color:var(--suc-longshot-fg)}
 		.suc-none{color:var(--text-secondary)}
 		/* ── Over/under qualification glyphs ──────────────────────────────── */
 		.ou-glyph{font-size:.75rem;font-weight:600}
@@ -506,11 +507,11 @@
 		/* ── Delta badges (GA4-style period-over-period) ───────────────────────
 		   Ported from oxpulse-admin layout.html:81-86; remapped to go-panel tokens.
 		   Status pairs are solid canon tokens, never rgba. */
-		.delta{display:inline-block;margin-left:.4rem;font-size:.6875rem;font-weight:600;font-variant-numeric:tabular-nums;padding:.125rem .4rem;border-radius:999px;vertical-align:middle}
-		.delta-up{color:var(--positive);background:var(--positive-bg)}
-		.delta-down{color:var(--negative);background:var(--negative-bg)}
-		.delta-new{color:var(--info);background:var(--info-bg)}
-		.delta-flat{color:var(--neutral);background:var(--neutral-bg)}
+		.delta{display:inline-block;margin-left:.4rem;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:middle}
+		.delta-up{color:var(--positive)}
+		.delta-down{color:var(--negative)}
+		.delta-new{color:var(--info)}
+		.delta-flat{color:var(--neutral)}
 		/* ── Sparkline (components.Sparkline) ──────────────────────────────────
 		   Ported VERBATIM from oxpulse-admin internal/admin/templates/layout.html:131-133.
 		   Server-rendered inline SVG; no JS, no chart library, CSP/ТСПУ-safe.
@@ -575,7 +576,10 @@
 		.queue-title{font-weight:600;font-size:.875rem;color:var(--text-primary)}
 		a.queue-title:hover{text-decoration:underline}
 		.queue-subtitle{margin-left:.5rem;font-size:.8125rem;color:var(--text-secondary)}
-		.queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+		.queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);overflow-wrap:anywhere}
+		/* A row with nothing in its marker (no badge, no meta) gives the column back to the title. */
+		.queue-row:has(>.queue-marker:empty){grid-template-columns:minmax(0,1fr) auto}
+		.queue-marker:empty{display:none}
 		.queue-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 		.queue-actions form{margin:0}
 		/* ── Funnel (components.Funnel): label + count + share, then the bar. */
@@ -700,8 +704,7 @@
 			.occ-list{display:block}
 			.btn{min-height:2.75rem}
 			.btn-sm{min-height:2.25rem}
-			.queue-row{grid-template-columns:minmax(0,1fr);gap:.5rem}
-			.queue-secondary{white-space:normal}
+			.queue-row,.queue-row:has(>.queue-marker:empty){grid-template-columns:minmax(0,1fr);gap:.5rem}
 			.queue-actions{justify-content:stretch}
 			.queue-actions form,.queue-actions>.btn{flex:1 1 0}
 			.queue-actions .btn{width:100%}

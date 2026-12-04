@@ -35,9 +35,19 @@ func statusResource(rows []resource.Row, labels map[string]map[string]string) re
 
 func renderList(t *testing.T, res resource.Resource, query string) string {
 	t.Helper()
+	return renderListCfg(t, res, query, nil)
+}
+
+// renderListCfg is renderList with a hook to adjust the panel Config.
+func renderListCfg(t *testing.T, res resource.Resource, query string, tweak func(*resource.Config)) string {
+	t.Helper()
 	a := auth.NewHMACAuth(auth.HMACConfig{Username: "op", Password: "pw",
 		HMACKey: []byte("0123456789abcdef0123456789abcdef"), BasePath: "/admin"})
-	p := resource.New(resource.Config{Title: "t", BasePath: "/admin", Auth: a})
+	cfg := resource.Config{Title: "t", BasePath: "/admin", Auth: a}
+	if tweak != nil {
+		tweak(&cfg)
+	}
+	p := resource.New(cfg)
 	resource.Register(p, res)
 	h := p.Handler()
 	lreq := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/admin/login",
@@ -128,5 +138,21 @@ func TestListCells_CarryColumnLabelForStackedMode(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+// TestConfigHideLogout: Config.HideLogout reaches the rendered sidebar; the zero
+// value keeps the Logout item.
+//
+// Falsification: drop `state.HideLogout = p.hideLogout` from chromeStateFrom
+// (resource/render.go) -> the second render still shows Logout -> RED.
+func TestConfigHideLogout(t *testing.T) {
+	const marker = `aria-label="Logout"`
+	if body := renderList(t, statusResource(nil, nil), ""); !strings.Contains(body, marker) {
+		t.Fatal("default panel must render the Logout item")
+	}
+	body := renderListCfg(t, statusResource(nil, nil), "", func(c *resource.Config) { c.HideLogout = true })
+	if strings.Contains(body, marker) {
+		t.Error("Config.HideLogout still renders the Logout item")
 	}
 }

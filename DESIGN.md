@@ -198,12 +198,12 @@ The selected chip carries `.active`. That was dead CSS until 2026-08-21 — the
 class existed from the start and nothing applied it, so no admin list had ever
 shown which filter was on.
 
-### Badges — `.badge` + `.badge-blue` / `-green` / `-red` / `-gray` / `-orange` / `-purple` / `-yellow`
+### Badges — `.badge` + `.badge-blue` / `-green` / `-red` / `-yellow` / `-gray`
 
-Sans 12px. A bare or neutral `.badge` is a plain word in `--neutral`: no fill, no
-border, no padding. Only a stateful colour is a pill (radius 6, padding `2px 8px`,
-a canon status pair: solid dim background, bright text of the same hue). The legacy
-colour classes map onto roles — blue→info, green→positive, red→negative,
+Sans 12px, a coloured word: no fill, no border, no padding. Colour carries the
+state (`--info`, `--positive`, `--negative`, `--warning`, `--neutral`); a pill adds
+nothing a plain word does not. `.delta`, `.fit-chip` and `.suc-chip` follow the same rule.
+The legacy colour classes map onto roles — blue→info, green→positive, red→negative,
 yellow→warning, gray→neutral; orange and purple→neutral, because a hue that marks a
 category is decoration — and the role names
 (`.badge-positive|-warning|-negative|-info|-neutral`) are aliases. `.tone-*` follows
@@ -570,10 +570,10 @@ side stripes until go-grad moves them to `components.NoticeView`. **go-job**
 - **Grounds** go from navy (`#060b18` / `#0c1222` / `#131c31`) to hue-flat graphite
   (`#141414` / `#181818` / `#1f1f1f`); the accent from `#3b82f6` to VS Code blue
   `#0078d4` (fills) with `#4daafc` for links and active text.
-- **Badges and notices** are solid status pairs now, so a badge on a mid-tone
-  background no longer fails contrast. `badge-purple`, `badge-orange` and
-  `tone-purple` still exist but render the orange "special" pair: violet is gone.
-  If a page used purple to tell two things apart, give one of them another role.
+- **Badges are coloured words, notices are solid status pairs.** `badge-purple`,
+  `badge-orange`, `badge-special` and the matching `tone-*` classes still exist but render
+  neutral: violet is gone and a hue that marks a category is decoration. If a page used
+  purple to tell two things apart, give one of them another role.
 - **Muted text is brighter.** `--text-muted` and `--text-label` now equal
   `--text-secondary` (`#9a9a9a`); table headers and labels are legible but no longer
   a dim third step. Use `--text-faint` only for decoration.

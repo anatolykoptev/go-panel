@@ -118,6 +118,11 @@ type ChromeState struct {
 	// profile block uses ProfileConfig.SettingsURL, which MountSettings fills in.
 	// "" (the zero value) renders nothing extra.
 	SettingsLink string
+
+	// HideLogout drops the sidebar's Logout item, for a panel behind a gateway or
+	// an SSO proxy where signing out of the panel means nothing. Set from
+	// Config.HideLogout; false (the zero value) renders the item as before.
+	HideLogout bool
 }
 
 // skinHead returns the skin's layout <head> CSS, or nothing for a skin that adds none.

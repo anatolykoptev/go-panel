@@ -8,14 +8,16 @@
 - Middle-dot chains between facts
 - Decorative icons, emoji and warning glyphs
 - Gradients and glows
-- Extra-heavy weights (700 and above in the admin chrome)
+- Extra-heavy weights
 - Decorative motion
 
 ## Keep
 
-- Semantic danger and warning states on real errors and warnings (`.notice-warn`, `.notice-danger`, `.badge-red`, `.badge-yellow` on an actual state, `.trash-unreadable`)
+- Semantic danger and warning states on real errors and warnings (`.notice-warn`, `.notice-danger`, red and amber text on an actual state, `.trash-unreadable`)
 - The palette family, type family, radii and layout structure; surface rules never redesign
 - Monospace in code, the JSON field textarea and the TOTP secret
 - Sidebar icon glyphs: in the collapsed icon rail they are the only label
+- Filled marks that are data, not labels: occupancy bars, unit tiles, funnel bars, the current stepper step, the active filter chip
+- Primary (blue) and danger (red) buttons
 - The conflict hatch on occupancy bars and unit tiles: it carries state for users who cannot tell colours apart
 - The select chevron drawn with `linear-gradient`: it is a control affordance, not decoration

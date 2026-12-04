@@ -102,7 +102,8 @@ func TestCanon_G1_DeclaredPairsAA(t *testing.T) {
 	}
 	pairs = append(pairs, pair{"--accent-text", "--accent-soft"})
 	for _, s := range status {
-		pairs = append(pairs, pair{"--" + s, "--" + s + "-bg"}, pair{"--" + s, "--bg-raised"}, pair{"--" + s, "--bg-base"})
+		pairs = append(pairs, pair{"--" + s, "--" + s + "-bg"}, pair{"--" + s, "--bg-raised"}, pair{"--" + s, "--bg-base"},
+			pair{"--" + s, "--bg-deep"}, pair{"--" + s, "--bg-elevated"})
 	}
 	pairs = append(pairs,
 		pair{"#ffffff", "--accent"}, pair{"#ffffff", "--pm7-primary"}, pair{"#ffffff", "--btn-primary-bg"},
@@ -112,6 +113,13 @@ func TestCanon_G1_DeclaredPairsAA(t *testing.T) {
 	)
 	for _, fam := range []string{"fit-strong", "fit-moderate", "fit-weak", "fit-low", "fit-reject", "fit-unscored", "suc-strong", "suc-moderate", "suc-longshot"} {
 		pairs = append(pairs, pair{"--" + fam + "-fg", "--" + fam + "-bg"})
+		// badges, deltas and chips are coloured words now: their text sits on the page grounds.
+		for _, g := range grounds {
+			pairs = append(pairs, pair{"--" + fam + "-fg", g})
+		}
+	}
+	for _, g := range grounds {
+		pairs = append(pairs, pair{"--ou-over-fg", g}, pair{"--ou-under-fg", g})
 	}
 	for name, tokens := range canonThemes(t) {
 		for _, p := range pairs {
@@ -167,8 +175,8 @@ func decl(body, prop string) string {
 // both a background and a text colour (token or hex literal) is checked, so a
 // new component cannot ship a pair the hand-written list above never heard of.
 //
-// Falsification: in shell/styles.templ change .badge-red to
-// color:var(--text-faint) -> faint on --negative-bg is ~2.4:1 -> RED.
+// Falsification: in shell/styles.templ change .btn-secondary:hover or .filter-chip.active
+// to color:var(--text-faint) -> faint on its background is below 4.5:1 -> RED.
 func TestCanon_G1b_RuleDerivedPairsAA(t *testing.T) {
 	rules := styleRules(t)
 	checked := 0
@@ -193,7 +201,9 @@ func TestCanon_G1b_RuleDerivedPairsAA(t *testing.T) {
 			}
 		}
 	}
-	if checked < 60 {
+	// Badges, deltas and chips no longer paint a background (coloured words), so far fewer
+	// rules carry a pair; their text-on-ground contrast is held by G1 above.
+	if checked < 20 {
 		t.Fatalf("only %d rule-derived pairs checked; the extraction is no longer seeing the stylesheet", checked)
 	}
 }

@@ -206,11 +206,11 @@ func TestFilterGroupLabels(t *testing.T) {
 		r.FilterGroupLabels = labels
 		return renderList(t, r, "")
 	}
-	if body := render(nil); !strings.Contains(body, ">status</span>") {
-		t.Error("without FilterGroupLabels the caption must stay the raw key")
+	if body := render(nil); !strings.Contains(body, ">Status</span>") {
+		t.Error("without FilterGroupLabels the caption is the key, capitalised (CSS no longer upper-cases it)")
 	}
 	body := render(map[string]string{"status": "Статус"})
-	if !strings.Contains(body, ">Статус</span>") || strings.Contains(body, ">status</span>") {
+	if !strings.Contains(body, ">Статус</span>") || strings.Contains(body, ">Status</span>") {
 		t.Errorf("FilterGroupLabels caption not rendered:\n%s", body)
 	}
 

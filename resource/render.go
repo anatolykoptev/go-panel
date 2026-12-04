@@ -60,6 +60,7 @@ func (p *Panel) chromeStateFrom(r *http.Request) shell.ChromeState {
 	state.Theme = themeFromCookie(r)
 	state.Skin = p.skinFor(r)
 	state.DefaultTheme = p.defTheme
+	state.HideLogout = p.hideLogout
 	state.Skins = p.offered
 	if p.settings != nil {
 		state.SettingsLink = p.settings.url
@@ -238,7 +239,7 @@ func (p *Panel) RenderError(ctx context.Context, w http.ResponseWriter, title st
 // caller's chrome state names no skin/default theme the panel's own are filled
 // in, everything else the caller set is kept. A graphite panel returns ctx as is.
 func (p *Panel) chromeSkinned(ctx context.Context) context.Context {
-	if !p.skinned() && p.defTheme == "" {
+	if !p.skinned() && p.defTheme == "" && !p.hideLogout {
 		return ctx
 	}
 	st := shell.ChromeFromContext(ctx)
@@ -248,6 +249,7 @@ func (p *Panel) chromeSkinned(ctx context.Context) context.Context {
 	if st.DefaultTheme == "" {
 		st.DefaultTheme = p.defTheme
 	}
+	st.HideLogout = st.HideLogout || p.hideLogout
 	if st.StaticBase == "" {
 		st.StaticBase = p.basePath + "/static"
 	}
