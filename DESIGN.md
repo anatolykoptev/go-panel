@@ -4,7 +4,7 @@ The design system every admin built on go-panel inherits. Written from the code,
 not from intent: every token, class and component named here was read out of
 `shell/styles.templ`, `resource/list.templ` and `components/`.
 
-Consumers (go-grad, go-job, oxpulse-admin) do not get to invent a second system.
+Consumers (go-grad, go-job, go-nerv; oxpulse-admin and new admins to come) do not get to invent a second system.
 If a page needs something this document does not name, the change belongs
 **upstream in go-panel**, not in a hand-rolled block downstream. That rule is the
 whole point of the file — see [The reuse rule](#the-reuse-rule).
@@ -139,6 +139,44 @@ Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/styles.templ
 
 ## Components
 
+### Index — look here before writing markup
+
+Everything in this table already exists. Each row names the thing, where it is
+described below (or in its own doc), and the one case it is for. If your need is
+on the left, use the right; do not rebuild it.
+
+| You need | Use | Described in |
+|---|---|---|
+| A list of rows: sort, filter, page, links, badges | `resource.Resource` + `resource.Register` | [The reuse rule](#the-reuse-rule) |
+| Mode / period / status selector | `Filter.Filters` with `Allowed`, `Resource.Views`; labels via `FilterLabels`, `FilterGroupLabels`, `ViewsLabel` | Filter chips |
+| A link from a list row to its record | `Row.ID` (first cell links to `{base}/{name}/{id}` when the resource has a `Detailer` or `FetchRow`); `Row.Href` overrides, for another resource's page | [Links and history](#links-and-history) |
+| A link from a cell to another resource | `Resource.Relations` (BelongsTo; batch `ResolveLabels` / `ResolveTargets`), or `resource.CrossLinkCell`, `CrossLinkCellInt`, `FilterLinkCell` (these take `resource.BasePathFrom(ctx)`) | [Links and history](#links-and-history) |
+| A record page | `Resource.Detailer` / `FetchRow` → `DetailSection` (`DetailItem`, `DetailTable`, `RawHTML`) | Detail views |
+| Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`; per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
+| Soft delete and undo | `Writer.Delete` + `Writer.Restore` (+ `Resource.TrashLister`): the Trash page and the undo toast appear on their own | `resource/trash.go` |
+| A page that is not a list (dashboard, wizard, preview) | `Panel.MountPage` + `Panel.RenderPage` | [What NOT to do](#what-not-to-do) |
+| A POST target (a button that changes state) | `Panel.MountAction` (checks auth, role, CSRF, parses the form); the button is `components.PostAction` | [Interaction](#interaction) |
+| A coloured status chip | `.badge` + `components.Tone` (closed set) | Badges |
+| A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
+| Metric tiles; a slim metric strip | `components.Grid` + `StatCardView`; `components.KPIStrip` (cell `KPI`); both take `Href` to open the list behind the number; `components.Sparkline` for a bare trend line | Stat cards |
+| An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
+| A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
+| Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
+| Notes, status changes and events on a record, newest first | `components.Timeline` (`TimelineItem`: note, status change, event) | same |
+| Positions × months with bookings and free gaps | `components.OccupancyBoard` | Occupancy board |
+| The state of places 1..N inside one list row | `components.UnitStrip` / `UnitLegend`, `resource.UnitStripCell` | Unit strip |
+| Label/value metadata | `.dl-compact` | Definition list |
+| A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
+| Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
+| A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
+| Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
+| Another language for the chrome and forms | `Config.Strings` (`resource.RussianStrings()`, `DefaultStrings()`), `Config.Locales` | `i18n/`, `locale/` |
+| The same resources as MCP tools | `mcp.Run` (`{name}_list`, `{name}_get`) | `mcp/mcp.go` |
+
+A runnable page that renders the work-queue components, the settings primitives,
+the occupancy board and the unit strip: `example/` (`/admin/showcase/`,
+`/admin/today/`).
+
 ### Tables — `.crm-table`
 
 The one table style. One `--bg-raised` surface (radius 10) over a `--bg-deep`
@@ -261,6 +299,30 @@ Form controls (`.pm7-input` select/input/textarea/datetime-local) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
 
+### Sidebar and chrome
+
+`shell.Layout` draws the page: a collapsible sidebar (full or icon rail, cookie
+`sb-c`), nav groups that fold (`sb-g`), the profile block, the theme toggle and a
+content slot; the login page is `shell.LoginPage`, the second factor
+`shell.MFAPage`. Nothing here is built by a consumer, it is configured:
+
+- **Entries.** A `Resource` adds its own (`Icon`, `Group`; `Badge` is a live count
+  or label, wrap a database count in `shell.CachedBadge(ttl, fn)`). A `MountPage`
+  page adds its entry with `Panel.AddNav(shell.NavItem{ID, Label, Icon, URL,
+  Group, Tooltip, Badge, Visible})` and renders with the same `ID` as
+  `activeID` so it is highlighted.
+- **Role.** `RequiredRole` on a resource, page or action gates the route (403)
+  and hides the entry from roles that cannot open it (`RoleAuthenticator`, which
+  `BcryptTOTPAuth` implements; `HMACAuth` has no roles, and a role on a panel
+  using it panics in `Register`). `Visible` only hides the link; it is never a
+  gate.
+- **Profile.** With `BcryptTOTPAuth` the block shows the operator's name (resolve
+  it with `Config.ProfileName`) and role; `Panel.SetProfile` sets `SettingsURL`
+  and `LogoutURL`. With `HMACAuth` it is a bare Sign out link.
+- **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
+  `sb-t` for light/dark, `Config.Skin` / `Config.Skins` for graphite and iris
+  (see [Skins](#skins)).
+
 ### Definition list — `.dl-compact`
 
 `<dl class="dl-compact"><div><dt>…</dt><dd>…</dd></div>…</dl>`: mono 11px label
@@ -268,12 +330,40 @@ over a 14px value, for record metadata.
 
 ### Work-queue components — `components.QueueList` / `QueueRowView`, `FunnelView`, `StepperView`, `Timeline`, `KPIStrip`
 
-Pure templ, auto-escaped, importing only templ + stdlib. Colour is always a
-closed `components.Tone` (never a class string) and always accompanied by text.
-A control that changes state is a `components.PostAction`: a real
+Pure templ, auto-escaped, importing only templ + stdlib (enforced by
+`components/boundary_test.go`). Colour is always a closed `components.Tone`
+(`ToneNeutral`, `Blue`, `Green`, `Red`, `Orange`, `Purple`, `Yellow`, `Gray`;
+an unknown value renders neutral, never a stray class) and always accompanied by
+text. A button look is a closed `components.Variant` (`VariantSecondary`,
+`Primary`, `Ghost`, `Danger`). A control that changes state is a
+`components.PostAction{URL, Token, Fields, Target, Swap}`: a real
 `<form method=post>` with `hx-post` on top (works without JS, answers 303), and
-the CSRF token comes from `Panel.CSRFToken(r)`. `/admin/showcase/` in
+the CSRF token comes from `Panel.CSRFToken(r)` (an empty token renders no
+`_csrf` field, so the POST is refused with 403). `/admin/showcase/` in
 `example/` renders each of them.
+
+- **`QueueList(rows)` / `QueueRowView(row)`**: an action queue, rows not table.
+  `QueueRow{ID, Badge, BadgeTone, Meta, Title, Subtitle, Href, Secondary,
+  Actions}`; at most three `RowAction{Label, Variant, Href | Post}` render (more
+  is a toolbar, not a queue; one primary per row). Set `ID` so an htmx response
+  can re-render one row with `QueueRowView` (a `PostAction` row targets
+  `closest .queue-row` by default).
+- **`StepperView(Stepper{Label, Steps, Terminal, Hint, Labels})`**: an ordered
+  lifecycle. `Step{Label, State, Tone, Post}`, state `StepDone`, `StepCurrent`,
+  `StepNext`, `StepUpcoming`; a step with `Post` is a button, otherwise a
+  `<span>`. `Terminal` is a detached outcome (lost, cancelled). `Labels` is the
+  screen-reader text (set all three for a non-English UI).
+- **`FunnelView(Funnel{Bars, Note})`**: labelled bars, `FunnelBar{Label, Count,
+  Percent, Tone}`. Length is `Count` relative to the largest bar; the caller owns
+  the printed `Percent`.
+- **`Timeline(items)`**: `TimelineItem{Kind, Label, Body, From, To, Author,
+  Time}` with kind `TimelineNote`, `TimelineStatus` (From to To chips),
+  `TimelineEvent`. The caller orders the items, newest first.
+- **`KPIStrip(cells)`**: `KPI{Label, Value, Delta, Trend, Note, Spark, Href}` in
+  one bordered strip; use it above a queue, `Grid` of `StatCardView` for a
+  dashboard. `Trend` is `TrendUp|Down|New|None` (arrow plus text plus colour).
+- **`Sparkline(values []int)`**: the bare inline-SVG trend line `StatCard.Spark`
+  and `KPI.Spark` draw; oldest to newest, any length.
 
 ### Lists on phones, emphasis, chip labels
 
@@ -296,12 +386,64 @@ intended shape.
 
 ## Interaction
 
-**htmx, no inline handlers.** The admin CSP drops inline event handlers, so
-`onclick` is dead on arrival. Filters use `hx-get` + `hx-target` + `hx-push-url`
-on a `<form>`; a selector is a `<button type="submit" name=… value=…>`, which
-keeps the page bookmarkable and working without scripting.
+**htmx, no inline handlers.** The admin CSP (`shell.SecurityHeaders`:
+`script-src 'self' 'unsafe-eval'`, no `'unsafe-inline'`) drops inline event
+handlers, so `onclick` is dead on arrival. Filters use `hx-get` + `hx-target` +
+`hx-push-url` on a `<form>`; a selector is a `<button type="submit" name=…
+value=…>`, which keeps the page bookmarkable and working without scripting.
 
-**CSRF** is `csrf.FormField = "_csrf"` on every mutating POST.
+### Navigation, fragments and the Back button
+
+Every page is a full document that works on a plain GET (typed URL, bookmark,
+middle-click, no JS). htmx only upgrades the in-page moves of a list.
+
+- **Full page vs fragment.** A list URL (`{base}/{name}?…`) returns the full
+  page (`shell.Layout`). The same list, requested by htmx, returns only the
+  list region: sort headers, filter form and pagination issue `hx-get` to
+  `{base}/{name}/rows`, which swaps `#<name>-region`. A request to `/rows`
+  without `HX-Request` answers `303` to the list page with the same query, so a
+  copied or reloaded `/rows` URL is never a bare table.
+- **The address bar and Back.** The `/rows` response carries an `HX-Push-Url`
+  header naming the list page URL, so each sort, filter or page move pushes a
+  real, bookmarkable history entry and Back returns to the previous state. When
+  htmx misses its history cache on Back it re-requests the page URL with
+  `HX-History-Restore-Request: true`; the server treats that as a full-page
+  request, so Back never lands on a layout-less fragment. Load more
+  (`append=1`) appends rows in place and pushes nothing.
+- **Your own page** (`Panel.MountPage`) is always the full page: render it with
+  `Panel.RenderPage(w, r, title, activeID, content)`, which adds the sidebar,
+  theme and security headers. Navigation to it is an ordinary link; do not
+  hand-roll `hx-push-url` or a history shim for it. If a part of such a page
+  must swap in place, branch on `render.IsHTMX(r)` and write the part alone
+  with `render.Fragment` (it always writes the bare component), keeping the
+  full page as the plain-GET answer.
+- **A state change** is a `Panel.MountAction` route. A plain form post gets a
+  `303` redirect (post/redirect/get); an htmx post can answer with a fragment
+  for `hx-target`, or an `HX-Redirect` header (`render.IsHTMX(r)` tells the
+  two apart). The button is `components.PostAction`: a real
+  `<form method=post>` with `hx-post` on top, so it works without JS.
+
+**CSRF** is `csrf.FormField = "_csrf"` on every mutating POST; the token comes
+from `Panel.CSRFToken(r)`. `Writer` saves and deletes, `MountAction` and
+`MountSettingsAction` verify it for you; a handler under `MountPage` must check
+it itself (`MountPage` never does, whatever its `Method`).
+
+### Links and history
+
+- **Row → record:** set `Row.ID`. When the resource has a `Detailer` or
+  `FetchRow`, the first cell becomes a link to `{base}/{name}/{id}` (the
+  framework builds the path; the `Lister` never hardcodes `/admin`). Set
+  `Row.Href` only when the record page belongs to a different resource. It is
+  URL-sanitised, never passed through `templ.SafeURL`.
+- **Cell → another resource:** declare `Resource.Relations` (`ForeignKey`, a
+  batch `ResolveLabels`, or `ResolveTargets` when the key is not the target's
+  ID), or call `resource.CrossLinkCell(basePath, resource, id, label)`,
+  `CrossLinkCellInt`, `FilterLinkCell` (opens another list pre-filtered) with
+  `resource.BasePathFrom(ctx)`.
+- **Tile → list:** `StatCard.Href`, `KPI.Href`, `UnitStrip` tile `Href`: same-origin
+  paths only.
+- **Detail page:** has a back link to its list; an unknown id is a 404 and
+  `ErrDetailNotFound` from the `Detailer` produces the same.
 
 ## The reuse rule
 
@@ -556,7 +698,8 @@ visible change. Try it: `PANEL_SKIN=iris ADMIN_HMAC_KEY=... go run ./example`
 No API changed: a zero-value consumer compiles and behaves identically. Only
 visuals change when the go-panel version is bumped.
 
-Checked consumers: **go-grad** (v0.23.17) — `var(--text-muted)`, `var(--red)`, `var(--pm7-*)`,
+Checked consumers (at the time of the migration; go-grad has since moved to
+v0.23.21 and go-nerv, v0.23.18, also imports go-panel): **go-grad** (v0.23.17) — `var(--text-muted)`, `var(--red)`, `var(--pm7-*)`,
 `.badge-*`, `.pm7-card` and `.crm-table` all still resolve; its two
 `border-left:3px solid var(--red)` `pm7-card` blocks are go-grad's own and stay
 side stripes until go-grad moves them to `components.NoticeView`. **go-job**
