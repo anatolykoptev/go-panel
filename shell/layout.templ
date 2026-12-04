@@ -238,24 +238,28 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 									<span class="sidebar-tooltip">{ s.Settings }</span>
 								</a>
 							}
-							<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
-								<button type="submit" class="sidebar-item sidebar-item--logout" aria-label={ s.Logout } style="anchor-name: --nav-logout">
-									<span class="sidebar-icon">&#x2192;</span>
-									<span class="sidebar-label">{ s.Logout }</span>
-									<span class="sidebar-tooltip" style="position-anchor: --nav-logout">{ s.Logout }</span>
-								</button>
-							</form>
+							if !ChromeFromContext(ctx).HideLogout {
+								<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
+									<button type="submit" class="sidebar-item sidebar-item--logout" aria-label={ s.Logout } style="anchor-name: --nav-logout">
+										<span class="sidebar-icon">&#x2192;</span>
+										<span class="sidebar-label">{ s.Logout }</span>
+										<span class="sidebar-tooltip" style="position-anchor: --nav-logout">{ s.Logout }</span>
+									</button>
+								</form>
+							}
 						} else {
 							// Bare Logout — backward-compat for single-user consumers (HMACAuth)
 							// or when Profile.Name is empty.
 							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s.Settings)
-							<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
-								<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
-									<span class="sidebar-icon">&#x2192;</span>
-									<span class="sidebar-label">{ s.Logout }</span>
-									<span class="sidebar-tooltip" style="position-anchor: --nav-logout">{ s.Logout }</span>
-								</button>
-							</form>
+							if !ChromeFromContext(ctx).HideLogout {
+								<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
+									<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
+										<span class="sidebar-icon">&#x2192;</span>
+										<span class="sidebar-label">{ s.Logout }</span>
+										<span class="sidebar-tooltip" style="position-anchor: --nav-logout">{ s.Logout }</span>
+									</button>
+								</form>
+							}
 						}
 					</div>
 				</aside>

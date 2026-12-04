@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/i18n"
@@ -105,12 +106,17 @@ func viewsLabel(s i18n.Strings, r Resource) string {
 }
 
 // filterCaption is the caption of one filter: Resource.FilterGroupLabels when
-// declared, otherwise the raw Filter.Key, as before the labels existed.
+// declared, otherwise the Filter.Key with its first letter capitalised and
+// underscores read as spaces (the caption used to be upper-cased by CSS).
 func filterCaption(r Resource, key string) string {
 	if c, ok := r.FilterGroupLabels[key]; ok && c != "" {
 		return c
 	}
-	return key
+	rs := []rune(strings.ReplaceAll(key, "_", " "))
+	if len(rs) > 0 {
+		rs[0] = unicode.ToUpper(rs[0])
+	}
+	return string(rs)
 }
 
 // filterChipLabel is the chip text for an Allowed filter value: the label from
@@ -212,7 +218,7 @@ templ filterBar(d listPageData) {
 		>
 			if len(d.Resource.Views) > 0 {
 				<div style="display:flex;gap:.25rem;align-items:center">
-					<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ viewsLabel(s, d.Resource) }</span>
+					<span style="font-size:.75rem;color:var(--text-secondary)">{ viewsLabel(s, d.Resource) }</span>
 					for _, v := range d.Resource.Views {
 						<button
 							type="submit"
@@ -226,7 +232,7 @@ templ filterBar(d listPageData) {
 			for _, f := range d.Resource.Filter.Filters {
 				if len(f.Allowed) > 0 {
 					<div style="display:flex;gap:.25rem;align-items:center">
-						<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ filterCaption(d.Resource, f.Key) }</span>
+						<span style="font-size:.75rem;color:var(--text-secondary)">{ filterCaption(d.Resource, f.Key) }</span>
 						for _, a := range f.Allowed {
 							<button
 								type="submit"
@@ -403,7 +409,7 @@ templ paginationInner(d listPageData) {
 					style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none"
 				>&larr; { s.Prev }</a>
 			}
-			<span style="padding:.375rem .75rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.8125rem">
+			<span style="padding:.375rem .75rem;color:var(--text-muted);font-size:.8125rem;font-variant-numeric:tabular-nums">
 				{ fmt.Sprintf("%d / %d", d.Page, d.TotalPages) }
 			</span>
 			if d.Page < d.TotalPages {

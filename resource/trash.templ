@@ -73,7 +73,7 @@ templ trashSectionBlock(d trashPageData, s trashSection) {
 				// a heading reading "Items 0" directly above "could not read
 				// this resource's trash" restates the very thing the section is
 				// there to deny.
-				<span style="font-family:var(--font-mono);color:var(--text-muted);font-weight:400">{ strconv.Itoa(s.Total) }</span>
+				<span style="color:var(--text-muted);font-weight:400;font-variant-numeric:tabular-nums">{ strconv.Itoa(s.Total) }</span>
 			}
 		</h3>
 		if s.Err {

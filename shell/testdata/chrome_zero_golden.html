@@ -66,15 +66,15 @@
 			--row-hover-bg:var(--bg-elevated);
 			--overlay-bg:rgba(0,0,0,.4);
 			--fit-strong-bg:var(--positive-bg);--fit-strong-fg:var(--positive);
-			--fit-moderate-bg:var(--warning-bg);--fit-moderate-fg:var(--warning);
-			--fit-weak-bg:var(--special-bg);--fit-weak-fg:var(--special);
+			--fit-moderate-bg:var(--neutral-bg);--fit-moderate-fg:var(--neutral);
+			--fit-weak-bg:var(--neutral-bg);--fit-weak-fg:var(--neutral);
 			--fit-low-bg:var(--negative-bg);--fit-low-fg:var(--negative);
 			--fit-reject-bg:var(--neutral-bg);--fit-reject-fg:var(--neutral);
 			--fit-unscored-bg:var(--neutral-bg);--fit-unscored-fg:var(--neutral);
 			--suc-strong-bg:var(--info-bg);--suc-strong-fg:var(--info);
 			--suc-moderate-bg:var(--neutral-bg);--suc-moderate-fg:var(--neutral);
 			--suc-longshot-bg:var(--neutral-bg);--suc-longshot-fg:var(--neutral);
-			--ou-over-fg:var(--special);
+			--ou-over-fg:var(--info);
 			--ou-under-fg:var(--negative);
 			--pm7-primary:#005fb8;
 			--pm7-primary-hover:#00539f;
@@ -193,10 +193,13 @@
 		/* One focus treatment for every interactive element (canon: 2px accent ring, offset 2px). */
 		a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 		.app{display:flex;min-height:100vh}
-		.main{flex:1;min-width:0;overflow-x:auto;background:var(--bg-base)}
+		/* overflow-x:clip, not auto: auto makes <main> a scroll container that never scrolls (the page
+		   does), which pins position:sticky inside a page to a box that does not move. clip keeps the
+		   horizontal containment without creating a scroll container. */
+		.main{flex:1;min-width:0;overflow-x:clip;background:var(--bg-base)}
 		.sidebar{width:220px;background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
 		.sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;min-height:56px}
-		.sidebar-header h1{font-family:var(--font-mono);font-size:.8125rem;font-weight:600;color:var(--accent-text);letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+		.sidebar-header h1{font-size:.8125rem;font-weight:600;color:var(--accent-text);white-space:nowrap;overflow:hidden}
 		.sidebar-toggle{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.125rem;padding:.25rem;line-height:1;flex-shrink:0;transition:color .15s}
 		.sidebar-toggle:hover{color:var(--text-primary)}
 		.sidebar-header-actions{display:flex;align-items:center;gap:.25rem;flex-shrink:0}
@@ -211,12 +214,12 @@
 		.sidebar-nav{flex:1;padding:.25rem 0;overflow-y:auto}
 		.sidebar-group{margin-top:.75rem}
 		/* button reset + existing visual styles; cursor:pointer for toggle affordance */
-		.sidebar-group-label{padding:.5rem 1.25rem .25rem;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;text-align:left;cursor:pointer}
+		.sidebar-group-label{padding:.5rem 1.25rem .25rem;font-size:.75rem;font-weight:600;color:var(--text-secondary);display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;text-align:left;cursor:pointer}
 		/* ── Nav group collapse (click-to-collapse groups, pm7-borrowed transition) ──
 		   Caret rotate ported from pm7.css:4845-4848, re-namespaced.
 		   Collapse transition (max-height:0→1000px) ported from pm7.css:4849-4856, re-namespaced. */
-		.sidebar-group-label::after{content:"▾";font-size:.6875rem;color:var(--text-secondary);transition:transform .3s ease-in-out;flex-shrink:0}
-		.sidebar-group[data-collapsed="true"] .sidebar-group-label::after{transform:rotate(-90deg)}
+		.sidebar-group-label::after{content:"";width:.375rem;height:.375rem;margin-right:.125rem;border-right:1.5px solid var(--text-secondary);border-bottom:1.5px solid var(--text-secondary);transform:rotate(45deg);transition:transform .3s ease-in-out;flex-shrink:0}
+		.sidebar-group[data-collapsed="true"] .sidebar-group-label::after{transform:rotate(-45deg)}
 		.sidebar-group-items{overflow:hidden;transition:max-height .3s ease-in-out,visibility 0s;max-height:1000px;visibility:visible}
 		/* delay visibility:hidden until after max-height animation so links leave tab order only once fully hidden */
 		.sidebar-group[data-collapsed="true"] .sidebar-group-items{max-height:0;visibility:hidden;transition:max-height .3s ease-in-out,visibility 0s .3s}
@@ -233,12 +236,12 @@
 		/* ── Profile block (Phase 7) — sticky-bottom identity (BcryptTOTPAuth) ──
 		   Renders above Logout when ChromeState.Profile.Name is non-empty.
 		   Collapsed (icon-rail) mode hides name/role via label opacity rule above.
-		   Avatar circle: fixed 28px, accent blue, mono initial. */
+		   Avatar circle: fixed 28px, accent blue, initial. */
 		.sidebar-profile{display:flex;align-items:center;gap:.625rem;padding:.5rem 1.25rem .25rem;min-width:0}
-		.sidebar-profile-avatar{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-mono);font-size:.6875rem;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
+		.sidebar-profile-avatar{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-size:.6875rem;font-weight:600;display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
 		.sidebar-profile-info{min-width:0;flex:1}
 		.sidebar-profile-name{font-size:.8125rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-		.sidebar-profile-role{font-size:.6875rem;font-family:var(--font-mono);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.0625rem}
+		.sidebar-profile-role{font-size:.6875rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.0625rem}
 		.sidebar.collapsed .sidebar-profile-info,.sidebar.collapsed .sidebar-profile{overflow:hidden;opacity:0;height:0;padding:0}
 		/* ── Sidebar collapse (icon-rail 220→56px) ────────────────────────────
 		   CSS ported from go-nerv internal/admin/templates/layout.html:67-86.
@@ -252,8 +255,8 @@
 		.sidebar.collapsed .sidebar-icon{width:100%}
 		/* ── Nav badge pill (.sidebar-count) ──────────────────────────────────
 		   Ported from go-nerv layout.html:85 (re-namespaced sidebar-count).
-		   mono .625rem pill, border-radius 9999px, border+bg-elevated surface. */
-		.sidebar-count{margin-left:auto;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;padding:.0625rem .375rem;border-radius:9999px;border:1px solid var(--border);color:var(--text-secondary);background:var(--bg-elevated)}
+		   plain tabular number in --text-secondary: a count is a word, not a pill. */
+		.sidebar-count{margin-left:auto;font-size:.75rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
 		.sidebar.collapsed .sidebar-count{display:none}
 		/* ── Collapsed-mode tooltips (.sidebar-tooltip) ───────────────────────
 		   Pure CSS, CSP-clean: no JS required. The span is always in the DOM
@@ -287,15 +290,16 @@
 		.notice-danger{background:var(--negative-bg);color:var(--negative);border-color:color-mix(in srgb,var(--negative) 40%,var(--negative-bg))}
 		.notice-info strong,.notice-warn strong,.notice-danger strong{color:inherit}
 		.notice-muted{border-color:var(--border-subtle);background:transparent;color:var(--text-secondary);font-size:.75rem}
-		.badge{display:inline-flex;align-items:center;padding:.125rem .5rem;border:1px solid transparent;border-radius:var(--radius);font-family:var(--font-mono);font-size:.75rem;font-weight:500;line-height:1.4;letter-spacing:.02em;white-space:nowrap;background:var(--neutral-bg);color:var(--neutral);border-color:var(--border)}
-		/* Canon status pairs: solid dim background + bright text of the same hue. The legacy
-		   colour class names are kept and mapped onto the roles; the role names are aliases. */
-		.badge-blue,.badge-info{background:var(--info-bg);color:var(--info);border-color:transparent}
-		.badge-green,.badge-positive{background:var(--positive-bg);color:var(--positive);border-color:transparent}
-		.badge-red,.badge-negative{background:var(--negative-bg);color:var(--negative);border-color:transparent}
-		.badge-yellow,.badge-warning{background:var(--warning-bg);color:var(--warning);border-color:transparent}
-		.badge-orange,.badge-purple,.badge-special{background:var(--special-bg);color:var(--special);border-color:transparent}
-		.badge-gray,.badge-neutral{background:var(--neutral-bg);color:var(--neutral);border-color:var(--border)}
+		.badge{display:inline-flex;align-items:center;padding:.125rem 0;font-size:.75rem;font-weight:500;line-height:1.4;white-space:nowrap;color:var(--neutral)}
+		/* A badge is a coloured word, not a pill: colour carries the state, the shape adds
+		   nothing a plain word does not. Neutral and the retired decorative hues (orange,
+		   purple, special) stay in --neutral. The legacy colour class names are kept and
+		   mapped onto the roles; the role names are aliases. */
+		.badge-blue,.badge-info{color:var(--info)}
+		.badge-green,.badge-positive{color:var(--positive)}
+		.badge-red,.badge-negative{color:var(--negative)}
+		.badge-yellow,.badge-warning{color:var(--warning)}
+		.badge-gray,.badge-neutral,.badge-orange,.badge-purple,.badge-special{color:var(--neutral)}
 		/* A resource with many columns produces a table wider than the
 		   viewport — the header row alone sets a floor, because every th is
 		   white-space:nowrap and cannot wrap. Without a scroll container that
@@ -334,7 +338,7 @@
 		.undo-expired{opacity:0;transition:opacity .18s ease-out}
 		@media (prefers-reduced-motion: reduce){.undo-expired{transition:none}}
 		.crm-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
-		.crm-table thead th{text-align:left;padding:.5rem 1rem;color:var(--text-secondary);font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);background:var(--bg-deep);white-space:nowrap}
+		.crm-table thead th{text-align:left;padding:.5rem 1rem;color:var(--text-secondary);font-size:.75rem;font-weight:600;border-bottom:1px solid var(--border);background:var(--bg-deep);white-space:nowrap}
 		.crm-table thead th:first-child{padding-left:1.25rem}
 		.crm-table tbody tr{cursor:pointer;transition:background .08s}
 		.crm-table tbody tr:hover>td{background:var(--row-hover-bg)}
@@ -388,7 +392,7 @@
 		.detail-section .crm-table tbody tr:last-child>td,.pm7-card .crm-table tbody tr:last-child>td{border-bottom:0}
 		/* The header strip goes too. --bg-deep behind a thead reads as a bar
 		   once the table has no frame to clip it; the columns are already
-		   mono/uppercase/--text-muted, which is exactly how .detail-item-label
+		   --text-muted, which is exactly how .detail-item-label
 		   is set, so an underline is the whole separation needed and the table
 		   header stops looking like a different component. */
 		.detail-section .crm-table thead th,.pm7-card .crm-table thead th{background:transparent}
@@ -411,8 +415,8 @@
 		   .sidebar-parent wraps parent navLink + .sidebar-children; default expanded.
 		   JS (sb-s cookie) controls collapse; active-child guard blocks collapse.
 		   Parent link click in JS toggles submenu (preventDefault navigation). */
-		.sidebar-parent > .sidebar-item::after{content:"▾";font-size:.6875rem;color:var(--text-secondary);transition:transform .3s ease-in-out;margin-left:auto;flex-shrink:0}
-		.sidebar-parent[data-collapsed="true"] > .sidebar-item::after{transform:rotate(-90deg)}
+		.sidebar-parent > .sidebar-item::after{content:"";width:.375rem;height:.375rem;margin-left:auto;border-right:1.5px solid var(--text-secondary);border-bottom:1.5px solid var(--text-secondary);transform:rotate(45deg);transition:transform .3s ease-in-out;flex-shrink:0}
+		.sidebar-parent[data-collapsed="true"] > .sidebar-item::after{transform:rotate(-45deg)}
 		.sidebar-children{overflow:hidden;transition:max-height .3s ease-in-out,visibility 0s;max-height:1000px;visibility:visible}
 		.sidebar-parent[data-collapsed="true"] .sidebar-children{max-height:0;visibility:hidden;transition:max-height .3s ease-in-out,visibility 0s .3s}
 		.sidebar-children .sidebar-item{padding-left:2.5rem}
@@ -423,25 +427,25 @@
 		/* ── Fit axis chips ───────────────────────────────────────────────── */
 		/* Namespaced fit-* to avoid collision with .badge-* (which carry semantic
 		   green/red for system success/error — orthogonal to job-fit). */
-		.fit-chip{display:inline-flex;align-items:center;gap:.3125rem;padding:.1875rem .4375rem;border-radius:.25rem;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;white-space:nowrap;line-height:1}
-		.fit-num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-		.fit-label{font-weight:400;font-size:.6875rem;letter-spacing:.03em}
-		.fit-strong{background:var(--fit-strong-bg);color:var(--fit-strong-fg)}
-		.fit-moderate{background:var(--fit-moderate-bg);color:var(--fit-moderate-fg)}
-		.fit-weak{background:var(--fit-weak-bg);color:var(--fit-weak-fg)}
-		.fit-low{background:var(--fit-low-bg);color:var(--fit-low-fg)}
-		.fit-reject{background:var(--fit-reject-bg);color:var(--fit-reject-fg)}
-		.fit-unscored{background:var(--fit-unscored-bg);color:var(--fit-unscored-fg);font-style:italic}
+		.fit-chip{display:inline-flex;align-items:center;gap:.3125rem;font-size:.6875rem;font-weight:600;white-space:nowrap;line-height:1}
+		.fit-num{font-variant-numeric:tabular-nums}
+		.fit-label{font-weight:400;font-size:.6875rem}
+		.fit-strong{color:var(--fit-strong-fg)}
+		.fit-moderate{color:var(--fit-moderate-fg)}
+		.fit-weak{color:var(--fit-weak-fg)}
+		.fit-low{color:var(--fit-low-fg)}
+		.fit-reject{color:var(--fit-reject-fg)}
+		.fit-unscored{color:var(--fit-unscored-fg);font-style:italic}
 		/* ── Success / Market Read chips ──────────────────────────────────── */
 		/* Diamond family (blue/neutral; violet is retired) — orthogonal to fit-* by shape + glyph.
 		   Shape (◆/◇/◈) communicates band without color dependency (a11y). */
-		.suc-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.1875rem .4375rem;border-radius:.25rem;font-family:var(--font-mono);font-size:.6875rem;font-weight:500;white-space:nowrap;line-height:1}
-		.suc-strong{background:var(--suc-strong-bg);color:var(--suc-strong-fg)}
-		.suc-moderate{background:var(--suc-moderate-bg);color:var(--suc-moderate-fg)}
-		.suc-longshot{background:var(--suc-longshot-bg);color:var(--suc-longshot-fg);outline:1px dashed var(--border);outline-offset:-1px}
+		.suc-chip{display:inline-flex;align-items:center;gap:.25rem;font-size:.6875rem;font-weight:500;white-space:nowrap;line-height:1}
+		.suc-strong{color:var(--suc-strong-fg)}
+		.suc-moderate{color:var(--suc-moderate-fg)}
+		.suc-longshot{color:var(--suc-longshot-fg)}
 		.suc-none{color:var(--text-secondary)}
 		/* ── Over/under qualification glyphs ──────────────────────────────── */
-		.ou-glyph{font-family:var(--font-mono);font-size:.75rem;font-weight:700}
+		.ou-glyph{font-size:.75rem;font-weight:600}
 		.ou-over{color:var(--ou-over-fg)}
 		.ou-match{color:var(--text-muted)}
 		.ou-under{color:var(--ou-under-fg)}
@@ -453,27 +457,26 @@
 		.detail-section-title{font-size:1.0625rem;line-height:1.35;font-weight:600;color:var(--text-primary);margin-bottom:.75rem}
 		.detail-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem 1.5rem}
 		.detail-item{display:flex;flex-direction:column;gap:.25rem;min-width:0}
-		.detail-item-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary)}
+		.detail-item-label{font-size:.75rem;font-weight:600;color:var(--text-secondary)}
 		.detail-item-value{font-size:.9375rem;color:var(--text-primary);line-height:1.5;overflow-wrap:anywhere}
 		/* ── Detail view: fit card panels (consumer-supplied via RawHTML) ─── */
 		.fit-card{background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:.75rem}
-		.fit-card-header{font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary);margin-bottom:.75rem}
+		.fit-card-header{font-size:.75rem;font-weight:600;color:var(--text-secondary);margin-bottom:.75rem}
 		.fit-card-cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-		.fit-col-label{font-size:.6875rem;font-family:var(--font-mono);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary);margin-bottom:.375rem}
+		.fit-col-label{font-size:.75rem;font-weight:600;color:var(--text-secondary);margin-bottom:.375rem}
 		.fit-col-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.3125rem}
 		.fit-col-list li{font-size:.8125rem;color:var(--text-secondary);line-height:1.4;padding-left:.875rem;position:relative}
 		.fit-col-list li::before{content:"·";position:absolute;left:0;color:var(--text-secondary)}
 		/* ── Detail view: market read card (consumer-supplied via RawHTML) ── */
 		.market-card{background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem}
 		.market-card-header{display:flex;align-items:center;gap:.625rem;margin-bottom:.625rem}
-		.market-card-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary)}
+		.market-card-label{font-size:.75rem;font-weight:600;color:var(--text-secondary)}
 		.market-reasoning{font-size:.8125rem;color:var(--text-secondary);line-height:1.55;margin-bottom:.625rem;max-width:72ch}
-		.market-disclaimer{font-size:.6875rem;color:var(--text-muted);font-family:var(--font-mono);line-height:1.4}
-		.market-disclaimer::before{content:"⚠ ";color:var(--text-muted)}
-		/* ── Detail view: job header (consumer-supplied via RawHTML) ────────── */
+		.market-disclaimer{font-size:.6875rem;color:var(--text-muted);line-height:1.4}
+				/* ── Detail view: job header (consumer-supplied via RawHTML) ────────── */
 		.job-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.25rem}
 		.job-detail-title{font-size:1.0625rem;font-weight:600;color:var(--text-primary);line-height:1.3}
-		.job-detail-meta{font-family:var(--font-mono);font-size:.6875rem;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+		.job-detail-meta{font-size:.6875rem;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 		.job-detail-meta a{color:var(--accent-text);text-decoration:none}
 		.job-detail-meta a:hover{opacity:.8}
 		/* ── Mobile off-canvas drawer (Phase 6, pm7-borrowed overlay) ─────────
@@ -496,19 +499,19 @@
 		   by components.StatCardView. */
 		.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.25rem}
 		.stat-card{background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem}
-		.stat-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.375rem}
-		.stat-value{font-size:1.75rem;font-weight:700;color:var(--text-primary);font-family:var(--font-mono)}
+		.stat-label{font-size:.75rem;font-weight:500;color:var(--text-secondary);margin-bottom:.375rem}
+		.stat-value{font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary)}
 		a.stat-card-link{display:block;box-sizing:border-box;height:100%;color:inherit;text-decoration:none}
 		a.stat-card-link:hover{background:var(--bg-elevated);border-color:var(--accent)}
 		a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 		/* ── Delta badges (GA4-style period-over-period) ───────────────────────
 		   Ported from oxpulse-admin layout.html:81-86; remapped to go-panel tokens.
 		   Status pairs are solid canon tokens, never rgba. */
-		.delta{display:inline-block;margin-left:.4rem;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;padding:.125rem .4rem;border-radius:999px;vertical-align:middle}
-		.delta-up{color:var(--positive);background:var(--positive-bg)}
-		.delta-down{color:var(--negative);background:var(--negative-bg)}
-		.delta-new{color:var(--info);background:var(--info-bg)}
-		.delta-flat{color:var(--neutral);background:var(--neutral-bg)}
+		.delta{display:inline-block;margin-left:.4rem;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:middle}
+		.delta-up{color:var(--positive)}
+		.delta-down{color:var(--negative)}
+		.delta-new{color:var(--info)}
+		.delta-flat{color:var(--neutral)}
 		/* ── Sparkline (components.Sparkline) ──────────────────────────────────
 		   Ported VERBATIM from oxpulse-admin internal/admin/templates/layout.html:131-133.
 		   Server-rendered inline SVG; no JS, no chart library, CSP/ТСПУ-safe.
@@ -535,12 +538,11 @@
 		/* ── Tone: one set of custom properties shared by funnel bars, stepper
 		   steps and timeline dots. A closed enum (components.Tone) maps to these
 		   class names — callers never pass a class string. */
-		.tone-neutral,.tone-gray{--tone-bg:var(--neutral-bg);--tone-fg:var(--neutral);--tone-line:var(--text-faint)}
+		.tone-neutral,.tone-gray,.tone-orange,.tone-purple,.tone-special{--tone-bg:var(--neutral-bg);--tone-fg:var(--neutral);--tone-line:var(--text-faint)}
 		.tone-blue,.tone-info{--tone-bg:var(--info-bg);--tone-fg:var(--info);--tone-line:var(--accent)}
 		.tone-green,.tone-positive{--tone-bg:var(--positive-bg);--tone-fg:var(--positive);--tone-line:var(--positive)}
 		.tone-red,.tone-negative{--tone-bg:var(--negative-bg);--tone-fg:var(--negative);--tone-line:var(--negative)}
-		.tone-orange,.tone-purple,.tone-special{--tone-bg:var(--special-bg);--tone-fg:var(--special);--tone-line:var(--special)}
-		.tone-yellow,.tone-warning{--tone-bg:var(--warning-bg);--tone-fg:var(--warning);--tone-line:var(--warning)}
+				.tone-yellow,.tone-warning{--tone-bg:var(--warning-bg);--tone-fg:var(--warning);--tone-line:var(--warning)}
 		/* ── Buttons: .btn + one variant. White text sits on --btn-primary-bg /
 		   --btn-danger-bg (>= 4.5:1, asserted by resource/theme_canon_test.go). */
 		.btn{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:2.25rem;padding:.375rem .875rem;border-radius:var(--radius);border:1px solid transparent;background:transparent;color:var(--text-primary);font-family:inherit;font-size:.8125rem;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
@@ -559,10 +561,10 @@
 		.btn-block{display:flex;width:100%}
 		.btn:disabled,.btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-secondary);border-color:var(--border);cursor:not-allowed;pointer-events:none}
 		@media(prefers-reduced-motion:reduce){.btn{transition:none}}
-		/* ── Definition list: mono 11px label over a 14px value. */
+		/* ── Definition list: 11px label over a 14px value. */
 		.dl-compact{display:flex;flex-direction:column;gap:.75rem;margin:0}
 		.dl-compact>div{display:flex;flex-direction:column;gap:.125rem;min-width:0}
-		.dl-compact dt{font-family:var(--font-mono);font-size:.6875rem;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary)}
+		.dl-compact dt{font-size:.75rem;font-weight:500;color:var(--text-secondary)}
 		.dl-compact dd{margin:0;font-size:.9375rem;color:var(--text-primary);overflow-wrap:anywhere}
 		/* ── Queue row (components.QueueRow): marker | main | actions. */
 		.queue-list{display:flex;flex-direction:column}
@@ -574,14 +576,17 @@
 		.queue-title{font-weight:600;font-size:.875rem;color:var(--text-primary)}
 		a.queue-title:hover{text-decoration:underline}
 		.queue-subtitle{margin-left:.5rem;font-size:.8125rem;color:var(--text-secondary)}
-		.queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+		.queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);overflow-wrap:anywhere}
+		/* A row with nothing in its marker (no badge, no meta) gives the column back to the title. */
+		.queue-row:has(>.queue-marker:empty){grid-template-columns:minmax(0,1fr) auto}
+		.queue-marker:empty{display:none}
 		.queue-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 		.queue-actions form{margin:0}
 		/* ── Funnel (components.Funnel): label + count + share, then the bar. */
 		.funnel{display:flex;flex-direction:column;gap:.875rem;margin:0;padding:0;list-style:none}
 		.funnel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;font-size:.8125rem;color:var(--text-primary)}
-		.funnel-count{font-family:var(--font-mono);font-weight:600}
-		.funnel-pct{margin-left:.5rem;font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary)}
+		.funnel-count{font-weight:600;font-variant-numeric:tabular-nums}
+		.funnel-pct{margin-left:.5rem;font-variant-numeric:tabular-nums;font-size:.6875rem;color:var(--text-secondary)}
 		.funnel-track{height:.375rem;margin-top:.3125rem;border-radius:9999px;background:var(--track);overflow:hidden}
 		.funnel-bar{height:100%;border-radius:9999px;background:var(--tone-line)}
 		.funnel-note{margin-top:.75rem;font-size:.75rem;color:var(--text-secondary)}
@@ -596,7 +601,7 @@
 		button.stepper-step:hover{border-color:var(--text-faint);color:var(--text-primary)}
 		button.stepper-step:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 		.stepper-step.is-done{color:var(--text-secondary)}
-		.stepper-step.is-current{background:var(--tone-bg);color:var(--tone-fg);border-color:var(--tone-line);font-weight:700}
+		.stepper-step.is-current{background:var(--tone-bg);color:var(--tone-fg);border-color:var(--tone-line);font-weight:600}
 		.stepper-step.is-next{border-color:var(--accent);color:var(--accent-text);font-weight:600}
 		.stepper-glyph{font-size:.875rem}
 		.stepper-state{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -612,14 +617,14 @@
 		.timeline-body{font-size:.875rem;color:var(--text-primary);overflow-wrap:anywhere;white-space:pre-wrap}
 		.timeline-change{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 		.timeline-arrow{color:var(--text-secondary)}
-		.timeline-meta{margin-top:.1875rem;font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary)}
+		.timeline-meta{margin-top:.1875rem;font-size:.6875rem;color:var(--text-secondary)}
 		/* ── KPI strip (components.KPIStrip): one bordered container, divided cells.
 		   Delta is arrow + text + colour; colour alone never carries direction. */
 		.kpi-strip{display:flex;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised);overflow:hidden;margin-bottom:1.25rem}
 		.kpi-cell{flex:1 1 0;min-width:0;padding:1rem 1.25rem;border-left:1px solid var(--border-subtle)}
 		.kpi-cell:first-child{border-left:0}
-		.kpi-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary)}
-		.kpi-value{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.25rem;font-family:var(--font-mono);font-size:1.75rem;font-weight:700;line-height:1.2;color:var(--text-primary)}
+		.kpi-label{font-size:.75rem;font-weight:500;color:var(--text-secondary)}
+		.kpi-value{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.25rem;font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--text-primary)}
 		.kpi-delta{margin-top:.25rem;font-size:.75rem;font-weight:600;color:var(--text-secondary)}
 		.kpi-delta-up{color:var(--positive)}
 		.kpi-delta-down{color:var(--negative)}
@@ -642,7 +647,7 @@
 		.occ-today-key{border:0;border-left:2px solid var(--negative);background:transparent;min-width:0;padding:0;height:.875rem;vertical-align:middle}
 		.occ-board{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised);overflow:hidden}
 		.occ-head,.occ-row{display:grid;grid-template-columns:5.5rem minmax(0,1fr)}
-		.occ-head{border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary)}
+		.occ-head{border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:.6875rem;color:var(--text-secondary)}
 		.occ-months{display:grid}
 		.occ-months span{padding:.5rem .375rem;border-left:1px solid var(--border-subtle);white-space:nowrap;overflow:hidden}
 		.occ-row{border-bottom:1px solid var(--border-subtle)}
@@ -676,7 +681,7 @@
 		.occ-item{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .625rem;padding:.625rem .875rem;border-bottom:1px solid var(--border-subtle);font-size:.875rem}
 		.occ-item:last-child{border-bottom:0}
 		.occ-item a{min-height:2.75rem;display:inline-flex;align-items:center;color:var(--accent-text)}
-		.occ-range{font-family:var(--font-mono);font-size:.75rem;color:var(--text-secondary)}
+		.occ-range{font-variant-numeric:tabular-nums;font-size:.75rem;color:var(--text-secondary)}
 		/* Unit strip: numbered unit tiles for a list cell. Tones reuse the status roles. */
 		.unit-strip{display:flex;flex-wrap:wrap;gap:.25rem;margin:0;padding:0;list-style:none}
 		.unit-tile{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.1875rem;min-width:1.875rem;height:1.875rem;padding:0 .3125rem;border-radius:var(--radius);background:var(--tone-bg);color:var(--tone-fg);border:1px solid var(--tone-line);font-size:.75rem;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -699,8 +704,7 @@
 			.occ-list{display:block}
 			.btn{min-height:2.75rem}
 			.btn-sm{min-height:2.25rem}
-			.queue-row{grid-template-columns:minmax(0,1fr);gap:.5rem}
-			.queue-secondary{white-space:normal}
+			.queue-row,.queue-row:has(>.queue-marker:empty){grid-template-columns:minmax(0,1fr);gap:.5rem}
 			.queue-actions{justify-content:stretch}
 			.queue-actions form,.queue-actions>.btn{flex:1 1 0}
 			.queue-actions .btn{width:100%}
@@ -718,7 +722,7 @@
 			.crm-table[data-stack] thead th,.crm-table[data-stack] thead th:first-child{display:block;padding:0;border:0;background:transparent;width:auto!important}
 			.crm-table[data-stack] tbody tr{display:block;margin-bottom:.625rem;padding:.375rem 0;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg)}
 			.crm-table[data-stack] td,.crm-table[data-stack] td:first-child{display:block;padding:.3125rem 1rem;border-bottom:0;text-align:left!important}
-			.crm-table[data-stack] td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";font-family:var(--font-mono);font-size:.6875rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary)}
+			.crm-table[data-stack] td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";font-size:.6875rem;color:var(--text-secondary)}
 			.crm-table[data-stack] td[colspan]{padding:1rem}
 			.crm-table[data-stack] td[colspan]::before{content:none}
 		}

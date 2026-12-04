@@ -401,6 +401,8 @@ type Panel struct {
 	// skin and defTheme are Config.Skin / Config.DefaultTheme, stored raw: the
 	// shell resolves them (total) at render time, so there is one resolution point.
 	skin, defTheme string
+	// hideLogout is Config.HideLogout.
+	hideLogout bool
 	// offered is the skins the Appearance picker lists and the sb-k cookie may
 	// select: Config.Skin's resolved skin first, then Config.Skins. Empty = no
 	// picker (the zero value), which keeps every request path as it was.
@@ -547,6 +549,9 @@ type Config struct {
 	// It reaches pages rendered through the layout; graphite's own login and MFA
 	// pages carry a dark-only palette and stay dark whatever the default is.
 	DefaultTheme string
+	// HideLogout removes the sidebar's Logout item, for a panel whose session is
+	// owned by a gateway or SSO proxy. false (the zero value) keeps it.
+	HideLogout bool
 	// Skins turns on the sidebar theme control: the skins an operator may choose
 	// between (names from shell.Skins(): shell.SkinGraphite, shell.SkinIris). An
 	// unknown name panics in New, because a typo would otherwise be an option
@@ -601,6 +606,7 @@ func New(cfg Config) *Panel {
 		profileName: cfg.ProfileName,
 		skin:        cfg.Skin,
 		defTheme:    cfg.DefaultTheme,
+		hideLogout:  cfg.HideLogout,
 		offered:     offeredSkins(cfg.Skin, cfg.Skins),
 	}
 	// Mount standard routes.

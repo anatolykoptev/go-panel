@@ -184,3 +184,24 @@ func TestSkin_FontBasePathCannotEscapeURL(t *testing.T) {
 		t.Error("hostile base path reached the font url()")
 	}
 }
+
+// TestChrome_HideLogout: Config.HideLogout drops the Logout form in both sidebar
+// shapes (bare and profile); the zero value keeps it.
+//
+// Falsification: remove the `if !ChromeFromContext(ctx).HideLogout` guard around
+// either logout form in shell/layout.templ -> that subtest renders the form -> RED.
+func TestChrome_HideLogout(t *testing.T) {
+	cases := map[string]shell.ChromeState{
+		"bare":    {},
+		"profile": {Profile: shell.ProfileConfig{Name: "Op", LogoutURL: "/admin/logout"}},
+	}
+	for name, st := range cases {
+		if got := renderLayout(t, shell.ContextWithChrome(context.Background(), st), nil); !strings.Contains(got, `aria-label="Logout"`) {
+			t.Fatalf("%s: default render lost the Logout item", name)
+		}
+		st.HideLogout = true
+		if got := renderLayout(t, shell.ContextWithChrome(context.Background(), st), nil); strings.Contains(got, `aria-label="Logout"`) {
+			t.Errorf("%s: HideLogout still renders a Logout item", name)
+		}
+	}
+}

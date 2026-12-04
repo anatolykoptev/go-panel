@@ -158,10 +158,10 @@ templ irisChrome() {
 		:root[data-skin=iris] .sidebar{background:transparent;border-right:0;padding:0 .75rem}
 		:root[data-skin=iris] .sidebar.collapsed{padding:0 .25rem}
 		:root[data-skin=iris] .sidebar-header{padding:1.25rem .5rem 1rem}
-		:root[data-skin=iris] .sidebar-header h1{font-family:var(--font-display);font-size:1.0625rem;font-weight:800;letter-spacing:-.01em;color:var(--text-primary)}
+		:root[data-skin=iris] .sidebar-header h1{font-family:var(--font-display);font-size:1.0625rem;font-weight:700;letter-spacing:-.01em;color:var(--text-primary)}
 		:root[data-skin=iris] .sidebar-group{margin-top:1rem}
-		:root[data-skin=iris] .sidebar-group-label{padding:.5rem .75rem .25rem;font-family:var(--font-sans);font-size:.75rem;font-weight:600;letter-spacing:.06em;color:var(--text-muted)}
-		:root[data-skin=iris] .sidebar-group-label::after{color:var(--text-muted)}
+		:root[data-skin=iris] .sidebar-group-label{padding:.5rem .75rem .25rem;font-family:var(--font-sans);font-size:.75rem;font-weight:600;color:var(--text-muted)}
+		:root[data-skin=iris] .sidebar-group-label::after{border-color:var(--text-muted)}
 		:root[data-skin=iris] .sidebar-item{padding:.5rem .75rem;margin-bottom:.125rem;border-left:0;border-radius:var(--radius);font-size:.875rem;font-weight:500;color:var(--text-secondary)}
 		:root[data-skin=iris] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 		:root[data-skin=iris] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
@@ -180,7 +180,7 @@ templ irisChrome() {
 		:root[data-skin=iris] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--accent),var(--shadow-tile)}
 		:root[data-skin=iris] a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 		:root[data-skin=iris] .detail-section .crm-table,:root[data-skin=iris] .pm7-card .crm-table{background:transparent;border-radius:0;box-shadow:none}
-		:root[data-skin=iris] .crm-table thead th{padding:.75rem 1rem;background:transparent;border-bottom:1px solid var(--border);font-family:var(--font-sans);font-size:.75rem;font-weight:600;letter-spacing:.04em;color:var(--text-muted)}
+		:root[data-skin=iris] .crm-table thead th{padding:.75rem 1rem;background:transparent;border-bottom:1px solid var(--border);font-family:var(--font-sans);font-size:.75rem;font-weight:600;color:var(--text-muted)}
 		:root[data-skin=iris] .crm-table thead th:first-child{padding-left:1.5rem}
 		:root[data-skin=iris] .crm-table td{padding:.875rem 1rem}
 		:root[data-skin=iris] .crm-table td:first-child{padding-left:1.5rem}
@@ -189,11 +189,11 @@ templ irisChrome() {
 		:root[data-skin=iris] .crm-table tbody tr:hover>td{background:var(--bg-elevated)}
 		:root[data-skin=iris] .crm-table--static tbody tr:hover>td{background:transparent}
 		:root[data-skin=iris] .crm-table tbody tr.row-deleted,:root[data-skin=iris] .crm-table tbody tr.row-deleted:hover>td{background:var(--bg-elevated)}
-		:root[data-skin=iris] .page-header h2{font-family:var(--font-display);font-size:1.875rem;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+		:root[data-skin=iris] .page-header h2{font-family:var(--font-display);font-size:1.875rem;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 		:root[data-skin=iris] .page-header p{font-size:.9375rem;color:var(--text-muted)}
 		:root[data-skin=iris] .detail-section-title,:root[data-skin=iris] .job-detail-title{font-family:var(--font-display);font-size:1.125rem;font-weight:700;letter-spacing:-.01em}
 		:root[data-skin=iris] .detail-item-label,:root[data-skin=iris] .dl-compact dt,:root[data-skin=iris] .fit-card-header,:root[data-skin=iris] .fit-col-label,:root[data-skin=iris] .market-card-label,:root[data-skin=iris] .kpi-label,:root[data-skin=iris] .stat-label{font-family:var(--font-sans);font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-muted)}
-		:root[data-skin=iris] .stat-value,:root[data-skin=iris] .kpi-value{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}
+		:root[data-skin=iris] .stat-value,:root[data-skin=iris] .kpi-value{font-family:var(--font-display);font-weight:700;letter-spacing:-.02em}
 		:root[data-skin=iris] .stat-value{font-size:2.25rem}
 		:root[data-skin=iris] .kpi-value{font-size:2.25rem}
 		:root[data-skin=iris] .kpi-cell{padding:1.25rem 1.5rem}
@@ -237,7 +237,7 @@ templ irisChrome() {
 		:root[data-skin=iris] .badge-gray,:root[data-skin=iris] .badge-neutral{background:transparent;color:var(--neutral)}
 		:root[data-skin=iris] .badge-gray::before,:root[data-skin=iris] .badge-neutral::before{background:var(--neutral-signal)}
 		:root[data-skin=iris] .pm7-card.card-focus,:root[data-skin=iris] .stat-card.card-focus,:root[data-skin=iris] .card-focus{background:var(--night);color:var(--on-night);box-shadow:none}
-		:root[data-skin=iris] .card-focus h1,:root[data-skin=iris] .card-focus h2,:root[data-skin=iris] .card-focus h3,:root[data-skin=iris] .card-focus .stat-value,:root[data-skin=iris] .card-focus .kpi-value{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;color:var(--on-night)}
+		:root[data-skin=iris] .card-focus h1,:root[data-skin=iris] .card-focus h2,:root[data-skin=iris] .card-focus h3,:root[data-skin=iris] .card-focus .stat-value,:root[data-skin=iris] .card-focus .kpi-value{font-family:var(--font-display);font-weight:700;letter-spacing:-.02em;color:var(--on-night)}
 		:root[data-skin=iris] .card-focus h2{font-size:1.875rem;line-height:1.15}
 		:root[data-skin=iris] .card-focus .stat-label,:root[data-skin=iris] .card-focus .card-focus-sub{color:var(--on-night-2)}
 		:root[data-skin=iris] .card-focus a,:root[data-skin=iris] .card-focus .badge{color:var(--on-night)}
@@ -259,7 +259,7 @@ templ irisChrome() {
 templ irisAuth() {
 	<style>
 		:root[data-skin=iris] .login-card{border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-tile)}
-		:root[data-skin=iris] .login-title{font-family:var(--font-display);font-size:1.625rem;font-weight:800;letter-spacing:-.02em}
+		:root[data-skin=iris] .login-title{font-family:var(--font-display);font-size:1.625rem;font-weight:700;letter-spacing:-.02em}
 		:root[data-skin=iris] .login-field label{font-size:.875rem;font-weight:500}
 		:root[data-skin=iris] .login-form .pm7-input{background:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);min-height:2.75rem}
 		:root[data-skin=iris] .login-form .pm7-input:focus{border-color:var(--accent)}
