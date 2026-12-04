@@ -49,10 +49,60 @@ oxpulse-admin, go-grad.
 | [`render`](./render/) | htmx fragment vs full-page, goldmark markdown | stable |
 | [`resource`](./resource/) | **Core**: `Resource` declaration → list + CRUD form handlers (`Writer`, `OptionsFunc`) + nav entry + role-gating (`RequiredRole`) | stable |
 | [`shell`](./shell/) | Layout + full sidebar + static assets (htmx, pm7 CSS/JS). See Sidebar below. | stable |
-| [`tenant`](./tenant/) | city_slug scope seam: `Resolver`, `ScopeClause`, `Middleware` | stable |
+| [`tenant`](./tenant/) | Tenant-as-scope seam: a tenant is **any scope key** (a city, a company, a client). `Resolver`, `ScopeClause`, `Middleware`; `city_slug` is the first consumer | stable |
 | [`mcp`](./mcp/) | Auto-expose a Resource as MCP read/list tools via go-mcpserver | stable |
 | `media` | Upload + crop + imgproxy URL | planned |
-| `components` | pm7 widgets: sparkline, badge, pagination | grows with need |
+| [`components`](./components/) | Pure-presentation widgets: stat cards, KPI strips, timeline, action queue, stepper, funnel bars, notices, occupancy board, unit strips, switches, settings frame, theme controls, sparkline. See the catalogue below. | grows with need |
+
+## Component catalogue
+
+Every exported component of [`components`](./components/), one row each. **Pick from
+this table before writing any markup of your own** — the catalogue is enforced by
+`components/catalogue_doc_test.go`, so it cannot drift from the code. Shared
+primitives used across rows: `Tone`, `Variant` and `Trend` are the closed colour /
+button-look / direction enums (never pass a CSS class); `PostAction` +
+`HiddenField` are the CSRF-carrying POST-form primitive behind every mutating
+control; the severity/state enums are `NoticeLevel`, `StepState`, `SpanTone`,
+`UnitTone` and `TimelineKind`.
+
+| Component | What it renders | Use it when | Go call |
+|---|---|---|---|
+| Grid | A responsive stat-card grid wrapping its children | Laying out dashboard tiles | `components.Grid(card1, card2)` |
+| StatCard | One metric tile: label, value, delta arrow, sparkline; optionally one big link | A headline number on a dashboard | `components.StatCardView(components.StatCard{Label: "Revenue", Value: "12 300 ₽", Trend: components.TrendUp, Spark: series})` |
+| KPIStrip | A slim bordered strip of divided KPI cells, scrolls on narrow screens | The metric row above a work queue | `components.KPIStrip([]components.KPI{{Label: "New", Value: "5"}})` |
+| Sparkline | A server-side inline SVG sparkline — no JS, no chart library | A tiny trend beside a value | `components.Sparkline(values)` |
+| Timeline | Notes, status changes (From → To chips) and system events in time order | The history of one record on its detail page | `components.Timeline([]components.TimelineItem{{Kind: components.TimelineStatus, From: components.TimelineChip{Label: "new"}, To: components.TimelineChip{Label: "paid"}}})` |
+| QueueList | A list of heterogeneous actionable rows, at most three actions per row | An action queue: leads, expiring placements, unpaid invoices | `components.QueueList([]components.QueueRow{{Title: "Lead #5", Actions: []components.RowAction{{Label: "Approve", Variant: components.VariantPrimary, Post: post}}}})` — `components.QueueRowView(row)` re-renders one row for an htmx fragment |
+| Stepper | An ordered lifecycle with a terminal outcome step and a hint line | Showing — and advancing — a record's workflow state | `components.StepperView(components.Stepper{Steps: []components.Step{{Label: "Paid", State: components.StepCurrent}}, Labels: components.StepperLabels{Done: "done"}})` |
+| Funnel | Labelled bars scaled to the largest count, with exact numbers as text | Stage conversion of a pipeline | `components.FunnelView(components.Funnel{Bars: []components.FunnelBar{{Label: "Won", Count: 3, Tone: components.ToneGreen}}})` |
+| Notice | A page-level severity message with an optional trailing link | A warning, a caveat, a blocked-action banner | `components.NoticeView(components.Notice{Level: components.NoticeWarn, Title: "Estimate", Text: "Totals exclude refunds"})` |
+| OccupancyBoard | A month-grid of lease spans per row, free gaps as links, zoom control | The time axis of positions over 6/12/18 months | `components.OccupancyBoard(components.Occupancy{Rows: []components.OccupancyRow{{Num: 1, Label: "Board 1"}}, Spans: []components.Span{{Row: 1, Tone: components.SpanHold}}, Labels: components.OccupancyLabels{}})` |
+| UnitStrip | Numbered state tiles (free/hold/sold/…) wrapping inside a list cell | The state-today of many rows — a stacking-plan cell | `components.UnitStrip(components.UnitRow{Units: []components.Unit{{Num: 3, Tone: components.UnitSale}}, Labels: components.UnitLabels{}})` — `components.UnitLegend(labels)` once above the list |
+| Switch | An on/off setting that posts on click and swaps in place | A boolean setting that flips without leaving the page | `components.SwitchView(components.Switch{Action: "/admin/toggle", Token: csrfToken, Fields: []components.SwitchField{{Name: "id", Value: "7"}}, On: true, Label: "Collector enabled"})` |
+| Theme controls | Segmented skin choice with colour swatches, and a light/dark choice | The theme rows of a settings page (data built by `shell.ThemeRows`) | `components.ThemeSkinControlView(components.ThemeChoice{Skins: []components.ThemeSkin{{Value: "pm7", Light: components.Swatch{}, Dark: components.Swatch{}}}})` / `components.ThemeModeControlView(choice)` |
+| Settings frame | Titled sections of label+control rows inside a sub-navigated settings layout | Any settings page | `components.SettingsLayoutView(components.SettingsLayout{Nav: []components.SettingsNavGroup{{Items: []components.SettingsNavItem{{Title: "General", URL: "/admin/settings"}}}}})` wrapping `components.SettingsSectionView(components.SettingsSection{Rows: []components.SettingsRow{{Label: "Enabled"}}})` — `components.SettingsRowView(row)` for one row |
+| PostAction | Not visual itself: the real `<form method=post>` + hx-post primitive behind Stepper steps, queue actions and switches | Any state-changing action — never a bare GET link | `components.PostAction{URL: "/admin/x/approve", Token: csrfToken, Fields: []components.HiddenField{{Name: "id", Value: "7"}}, Target: "#row-7"}` |
+
+`Badge`/`Pagination` are **not** here on purpose: they are rendered by the framework
+itself (`resource` list chrome, sidebar badges) — you declare them, you never call them.
+
+## Building a new admin on go-panel — checklist
+
+1. **Scope with `tenant`.** A tenant is any scope key — a city, a company, a client.
+   Declare `Scope: tenant.Scope{Column: "p.company_slug"}` on the resource and resolve
+   the tenant at request entry with `tenant.PathResolver` (`/admin/tenant/{slug}/…`)
+   or `tenant.SubdomainResolver`; the framework injects the WHERE unconditionally.
+2. **A list of rows is a `resource.Resource`.** Always — even when the rows are
+   computed (`Lister` is arbitrary SQL, `GROUP BY` included). Never hand-write a
+   `<table>`.
+3. **Filters per DESIGN.md §Interaction:** `hx-get` + `hx-target` + `hx-push-url` on a
+   `<form>`, selectors are `<button type="submit">` — no inline handlers, bookmarkable
+   without scripting.
+4. **Pick from the component catalogue above before writing markup.** A timeline, a
+   queue, a stepper, bars, a notice almost certainly already exist.
+5. **Anything missing → upstream issue, not a local copy.** Extend the kit here
+   (additive fields are backward-compatible) so every consumer gets the fix; a
+   downstream copy is a second design system nobody maintains.
 
 ## Sidebar (shell)
 

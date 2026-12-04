@@ -1,7 +1,13 @@
-// Package tenant provides the city-slug-as-scope seam for go-panel.
+// Package tenant provides the tenant-as-scope seam for go-panel.
+//
+// A tenant is ANY scope key: a city, a company, a client — whatever column your
+// rows carry. city_slug is the first consumer (go-nerv's per-city panels), not
+// the shape of the mechanism. Scoping a panel to companies means
+// Scope{Column: "p.company_slug"} and a resolver that maps the URL to the
+// company slug; nothing in this package is city-specific.
 //
 // Architecture: shared-schema + scope-column multitenancy. One PG instance;
-// city_slug column on data tables. Matches ARCHITECTURE.md canon
+// a scope column on data tables. Matches ARCHITECTURE.md canon
 // ("Single instance + city slug", per-tenant-DB rejected as over-engineered).
 //
 // Tenant is carried in context.Context from request entry. Every handler reads
