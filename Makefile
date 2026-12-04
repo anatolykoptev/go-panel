@@ -1,5 +1,4 @@
 # go-panel — developer quality gate. `make check` is the pre-merge contract.
-.RECIPEPREFIX = >
 .PHONY: check build vet test race lint vuln gen generate preflight-db
 
 # GOWORK=off — this repo must build standalone; a workspace file in an outer
@@ -9,29 +8,29 @@ export GOWORK = off
 check: build vet race lint vuln
 
 build:
-> go build ./...
+	go build ./...
 
 vet:
-> go vet ./...
+	go vet ./...
 
 test:
-> go test -timeout=20m ./...
+	go test -timeout=20m ./...
 
 race:
-> go test -race -timeout=20m ./...
+	go test -race -timeout=20m ./...
 
 lint:
-> golangci-lint run
+	golangci-lint run
 
 # Pinned (not @latest) so a new govulncheck release can't silently change what
 # gates the merge — bump the pin deliberately.
 vuln:
-> go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
 # gen: regenerate all _templ.go files from their .templ sources.
 # Requires: go tool templ (tool directive in go.mod, resolved via go mod tidy).
 gen:
-> go tool templ generate ./...
+	go tool templ generate ./...
 
 # generate: alias of gen — the name the fleet gate and CI docs use.
 generate: gen
@@ -43,4 +42,4 @@ generate: gen
 # CI step for the same reason (a red DB step should not masquerade as a
 # generic build/test failure).
 preflight-db:
-> ./scripts/preflight-db.sh
+	./scripts/preflight-db.sh
