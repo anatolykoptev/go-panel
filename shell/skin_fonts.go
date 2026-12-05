@@ -21,9 +21,20 @@ const (
 
 // skinFontCSS returns the <style> block with the skin's @font-face rules. It is
 // only ever emitted for a skinned page, so graphite pages request no fonts.
-// base is the panel's static mount ("/admin/static"); "" or anything unsafe
-// falls back to that default.
 func skinFontCSS(base string) string {
+	return skinFontCSSFor(base, true)
+}
+
+// skinInterFontCSS is skinFontCSS for a skin whose display face is Inter too:
+// it does not request the unused Manrope files.
+func skinInterFontCSS(base string) string {
+	return skinFontCSSFor(base, false)
+}
+
+// skinFontCSSFor emits the self-hosted variable fonts. base is the panel's
+// static mount ("/admin/static"); "" or anything unsafe falls back to that
+// default.
+func skinFontCSSFor(base string, manrope bool) string {
 	if base == "" || !safeStaticBase.MatchString(base) {
 		base = defaultStaticBase
 	}
@@ -32,10 +43,12 @@ func skinFontCSS(base string) string {
 		return "@font-face{font-family:'" + family + "';font-style:normal;font-display:swap;font-weight:" + weights +
 			";src:url(" + base + "/fonts/" + file + ".woff2) format('woff2-variations');unicode-range:" + rng + "}"
 	}
-	return "<style>" +
+	css := "<style>" +
 		face("Inter Variable", "inter-latin-wght-normal", "100 900", rangeLatin) +
-		face("Inter Variable", "inter-cyrillic-wght-normal", "100 900", rangeCyrillic) +
-		face("Manrope Variable", "manrope-latin-wght-normal", "200 800", rangeLatin) +
-		face("Manrope Variable", "manrope-cyrillic-wght-normal", "200 800", rangeCyrillic) +
-		"</style>"
+		face("Inter Variable", "inter-cyrillic-wght-normal", "100 900", rangeCyrillic)
+	if manrope {
+		css += face("Manrope Variable", "manrope-latin-wght-normal", "200 800", rangeLatin) +
+			face("Manrope Variable", "manrope-cyrillic-wght-normal", "200 800", rangeCyrillic)
+	}
+	return css + "</style>"
 }

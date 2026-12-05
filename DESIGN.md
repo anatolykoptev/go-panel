@@ -508,6 +508,11 @@ A skin is an opt-in re-valuing of the tokens above plus structural overrides.
 **Graphite** (everything documented so far) is the default and the zero value.
 **Iris** is the second skin: light-first, drawn in pen.dev for the go-grad
 sales manager. Source: `shell/skin_iris.templ`, `shell/skin_fonts.go`.
+**OxFoundry** (`shell.SkinOxfoundry`) is the third, for the Ox product family:
+canvas `#F2F4F7`, borderless white groups at radius 14, Inter only (display sizes
+use Inter with -0.015em tracking; Inter Display is not shipped), sentence-case
+labels, a soft accent tint for the selected nav item. Off by default like every
+skin. Source: `shell/skin_oxfoundry.templ`.
 
 ### Opting in
 

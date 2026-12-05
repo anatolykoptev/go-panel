@@ -79,6 +79,19 @@ var skinRegistry = []Skin{
 			return concat(templ.Raw(skinFontCSS(base)), irisTokens(), irisAuth())
 		},
 	},
+	{
+		Name:         SkinOxfoundry,
+		Label:        Text{"en": "OxFoundry", "ru": "Оксфаундри"},
+		Light:        Swatch{Ground: "#f2f4f7", Tile: "#ffffff", Ink: "#111418", Accent: "#0b5fd3"},
+		Dark:         Swatch{Ground: "#111418", Tile: "#191c20", Ink: "#e9ecef", Accent: "#5b9bf0"},
+		DefaultTheme: ThemeLight,
+		Head: func(base string) templ.Component {
+			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryChrome())
+		},
+		AuthHead: func(base string) templ.Component {
+			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryAuth())
+		},
+	},
 }
 
 // Skins returns the registered skins, graphite first. Slice and label maps are copies.
