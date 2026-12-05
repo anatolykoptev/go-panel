@@ -10,6 +10,9 @@ import (
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
+// showcaseLeadName is the sample person shown across several showcase widgets.
+const showcaseLeadName = "Anna Belova"
+
 const (
 	showcaseID   = "showcase"
 	showcasePath = "/admin/showcase/"
@@ -54,10 +57,25 @@ func mountShowcase(p *resource.Panel) {
 			}
 			row := components.QueueRow{
 				ID: "q-1", Badge: labelWorking, BadgeTone: components.ToneBlue, Meta: "just now",
-				Title: "Anna Belova", Subtitle: "Coffee shop", Secondary: "Taken by you",
+				Title: showcaseLeadName, Subtitle: "Coffee shop", Secondary: "Taken by you",
 				Actions: []components.RowAction{{Label: "Open", Variant: components.VariantGhost, Href: showcasePath}},
 			}
 			if err := components.QueueRowView(row).Render(r.Context(), w); err != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+			}
+		},
+	})
+	// "Answer" returns the re-rendered list row it sits in (hx-target is
+	// "closest .list-row"), never a queue row.
+	p.MountAction(resource.ActionSpec{
+		Path: "showcase/answer",
+		Handler: func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("HX-Request") != "true" {
+				http.Redirect(w, r, showcasePath, http.StatusSeeOther)
+				return
+			}
+			row := components.ListRow{ID: "lr-answer", Title: "Questions answered", Secondary: "Drafts can use your facts now.", Value: "Done"}
+			if err := components.ListRowView(row).Render(r.Context(), w); err != nil {
 				http.Error(w, "internal error", http.StatusInternalServerError)
 			}
 		},

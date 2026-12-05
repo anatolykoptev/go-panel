@@ -162,12 +162,15 @@ on the left, use the right; do not rebuild it.
 | An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
 | A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
 | Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
+| A share of a total as a donut; rows scaled to a GIVEN total; counts over time | `components.RingView` (`Ring`), `BarListView` (`BarList`, `BarRow`), `ColumnsView` (`Columns`, `Column`) | [Charts](#charts--componentsring--barlist--columns) |
 | Notes, status changes and events on a record, newest first | `components.Timeline` (`TimelineItem`: note, status change, event) | same |
 | Positions × months with bookings and free gaps | `components.OccupancyBoard` | Occupancy board |
 | The state of places 1..N inside one list row | `components.UnitStrip` / `UnitLegend`, `resource.UnitStripCell` | Unit strip |
 | Label/value metadata | `.dl-compact` | Definition list |
+| A titled white panel grouping a page section; a short read-only list inside it | `components.Group`; `components.ListRows` / `ListRowView` (`ListRow`) | Group and list rows |
 | A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
 | Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
+| The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
 | A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
 | Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
 | Another language for the chrome and forms | `Config.Strings` (`resource.RussianStrings()`, `DefaultStrings()`), `Config.Locales` | `i18n/`, `locale/` |
@@ -264,6 +267,24 @@ as a `pm7-card` with `border-left:3px solid var(--red)`. A coloured left border
 carries nothing to a screen reader and reads as an accident at narrow widths; a
 full 1px border (the status pair mixed 40/60) over the solid status background
 states the same severity with the whole element. No `rgba`.
+
+### Group and list rows — `components.Group` / `components.ListRow`
+
+`Group(title, subtitle)` is the one container: a `--bg-raised` rounded panel
+(radius 14, **no border**), padding 24px (18px at ≤640px), the title a
+sentence-case heading and one muted subtitle line. Never nested.
+
+`ListRow{Title, Href, Secondary, Value, Action}` is one row of the plain
+grouped list inside it: title (medium weight, becomes a link when `Href` is
+set), an optional muted second line, and one trailing thing — a right-aligned
+tabular `Value`, or a `RowAction` control. When both are set the action wins:
+a row states a figure or offers a control, never both. Dividers are hairlines
+inset to the text column, the last row borderless. Titles wrap at word
+boundaries (`overflow-wrap:break-word`) — never an ellipsis, never per-letter;
+at ≤640px the trailing value stacks under the title. This is what a short
+read-only list uses instead of an outlined `.crm-table` (the table stays for
+matrix data); an interactive queue with badges and several actions is still
+`QueueList`.
 
 ### Cards — `.pm7-card` / `.pm7-card-content`
 
@@ -762,3 +783,36 @@ unverified, never as free. `Href` is followed only when it is a same-origin
 path (`/x`, not `//`, `/\`, a scheme or a control character); otherwise the
 tile has no link. Linked tiles take the one focus ring. Inside the stacked-card
 phone layout the strip simply wraps within the card.
+
+### Charts — `components.Ring` / `BarList` / `Columns`
+
+The three data-viz primitives. Pure SVG/CSS, no JS, no chart library
+(CSP/ТСПУ-safe). Their classes (`gp-ring*`, `gp-barlist*`, `gp-columns`,
+`gp-col-*`) live in `pm7.css`, not in the inlined stylesheet, so the chrome
+golden files do not move when a chart does. Colours are canon tokens only:
+`--track` for the track, `--text-faint` for other people's or past data (the
+exact number is always printed or in the aria-label, so the grey is never the
+only carrier), `--accent` for the caller's own data and the current period —
+accent means "you", never a competitor.
+
+- **`Ring{Value, Total, Size, Tone, Center}`** — a share of a total as a
+  donut: arc = Value/Total of the circle, flat ends, starting at 12 o'clock.
+  `RingToneYou` paints the arc in accent; `RingToneGrey` (competitors,
+  assistants) in grey. Stroke interpolates the spec's two canonical sizes
+  (22px at 172px, 6px at 40px). `Center` prints the big value over
+  "of <total>"; small rings leave it off and carry the numbers beside them.
+  Total 0 renders the empty track — no division by zero, no NaN.
+- **`BarList{Rows, Total}`** — compares rows against a SHARED scale: width =
+  Count/Total of the track, where Total is the real total the caller declares
+  (120 answers, 15 visits), **never the largest row**. Scaling to the leader
+  is the lie this component exists to kill: it made a 35% bar render full
+  downstream while the label read "% of 120". `BarRow{Label, Count, Highlight,
+  Note}` — one Highlight row per list (accent, "you"), `Note` a small muted
+  suffix ("tied with you"). No dividers between rows.
+- **`Columns{Series, Current}`** — counts over time, scaled to the SERIES MAX
+  (a time series has no external total; the max is the honest scale). Value
+  printed above each bar, label below, all grey except `Current` (the accent
+  index; negative = none). One chart per page hero, at most.
+
+Use `Funnel` for a stage funnel where the caller owns the percentages; use
+`BarList` when a real total exists and the bars must not lie about it.

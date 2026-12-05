@@ -18,6 +18,7 @@ import (
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/resource"
+	"github.com/anatolykoptev/go-panel/shell"
 	"github.com/anatolykoptev/go-panel/tenant"
 )
 
@@ -174,13 +175,16 @@ func buildPanelUsers(hmacKey []byte, skin, theme string, skins []string) *resour
 }
 
 // assemblePanel builds the demo panel over authenticator a.
+// demoProductName is the example admin's product name: panel title and brand.
+const demoProductName = "go-panel demo"
+
 func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, skins []string, settings resource.SettingsConfig) *resource.Panel {
 	// The CSRF key is a separate secret from the session HMAC key; the demo
 	// derives it so one env var is enough. A real deployment sets its own.
 	csrfKey := sha256.Sum256(append([]byte("go-panel-example-csrf:"), hmacKey...))
 
 	p := resource.New(resource.Config{
-		Title:        "go-panel demo",
+		Title:        demoProductName,
 		BasePath:     "/admin",
 		Auth:         a,
 		CSRFKey:      csrfKey[:],
@@ -189,6 +193,9 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 		DefaultTheme: theme,
 		Skins:        skins,
 		Strings:      demoStrings(),
+		// The brand slot: a ring-with-check mark beside the product name in the
+		// sidebar header and on the login page.
+		Brand: shell.Brand{Mark: demoBrandMark(), Name: demoProductName},
 	})
 
 	placesResource := resource.Resource{
