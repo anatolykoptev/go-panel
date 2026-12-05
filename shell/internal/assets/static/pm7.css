@@ -5899,7 +5899,7 @@ a.pm7-sidebar-item--active:focus,
 }
 .gp-columns {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start; /* tops align: a wrapped label must not lift its bar */
   gap: .75rem;
   margin: 0;
   padding: 0;
@@ -5935,4 +5935,8 @@ a.pm7-sidebar-item--active:focus,
   font-size: .75rem;
   color: var(--text-secondary);
   text-align: center;
+}
+.gp-col-label-current {
+  color: var(--text-primary);
+  font-weight: 600;
 }

@@ -16,10 +16,9 @@ import (
 // ever becomes markup; labels and notes go through templ escaping.
 
 const (
-	// ringDefaultSize is the large hero ring edge, px. Small rings (the
-	// per-assistant 2×2 grid) pass Size 40.
-	ringDefaultSize = 172
-	ringMinStroke   = 4.0
+	ringMinStroke = 4.0
+	// ringMinSize keeps the radius positive under the stroke floor.
+	ringMinSize = 12
 	// The stroke interpolates between the two canonical sizes from the
 	// design spec: 22 px stroke at 172 px, 6 px at 40 px, flat ends.
 	ringSmallSize   = 40
@@ -68,9 +67,9 @@ type Ring struct {
 
 func ringSize(r Ring) int {
 	if r.Size <= 0 {
-		return ringDefaultSize
+		return ringLargeSize // the hero size; small rings pass Size 40
 	}
-	return r.Size
+	return max(ringMinSize, r.Size)
 }
 
 func ringStroke(size int) float64 {
@@ -244,8 +243,18 @@ func columnClass(i, current int) string {
 	return "gp-col-bar"
 }
 
-func columnAria(c Column) string {
+func columnAria(c Column, current bool) string {
+	if current {
+		return fmt.Sprintf("%s: %d, current", c.Label, c.Value)
+	}
 	return fmt.Sprintf("%s: %d", c.Label, c.Value)
+}
+
+func columnLabelClass(current bool) string {
+	if current {
+		return "gp-col-label gp-col-label-current"
+	}
+	return "gp-col-label"
 }
 
 func columnStyle(value, maxValue int) templ.SafeCSS {
@@ -259,9 +268,9 @@ templ ColumnsView(c Columns) {
 			<li class="gp-col">
 				<span class="gp-col-value">{ strconv.Itoa(col.Value) }</span>
 				<div class="gp-col-track">
-					<div class={ columnClass(i, c.Current) } style={ columnStyle(col.Value, maxValue) } role="img" aria-label={ columnAria(col) }></div>
+					<div class={ columnClass(i, c.Current) } style={ columnStyle(col.Value, maxValue) } role="img" aria-label={ columnAria(col, i == c.Current) }></div>
 				</div>
-				<span class="gp-col-label">{ col.Label }</span>
+				<span class={ columnLabelClass(i == c.Current) }>{ col.Label }</span>
 			</li>
 		}
 	</ul>

@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"math"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -233,5 +234,49 @@ func TestCharts_EscapeLabels(t *testing.T) {
 	}))
 	if strings.Contains(html, "<script>alert(1)</script>") {
 		t.Error("label injected raw into the markup")
+	}
+}
+
+// TestColumns_CurrentIsExposedBeyondColour — the accent alone is invisible to
+// assistive tech and colour-blind users.
+//
+// Mutation: pass false instead of i == c.Current to columnAria → RED.
+func TestColumns_CurrentIsExposedBeyondColour(t *testing.T) {
+	html := renderChart(t, components.ColumnsView(components.Columns{
+		Series:  []components.Column{{Label: "Mon", Value: 2}, {Label: "Tue", Value: 4}},
+		Current: 1,
+	}))
+	if !strings.Contains(html, `aria-label="Tue: 4, current"`) || strings.Contains(html, `aria-label="Mon: 2, current"`) {
+		t.Error("current column not announced exactly once")
+	}
+	if !strings.Contains(html, "gp-col-label-current") {
+		t.Error("current column label has no visible marker")
+	}
+}
+
+// TestRing_TinySizeKeepsPositiveRadius — Size 1..4 must not yield r <= 0.
+//
+// Mutation: drop the ringMinSize clamp in ringSize → negative r → RED.
+func TestRing_TinySizeKeepsPositiveRadius(t *testing.T) {
+	html := renderChart(t, components.RingView(components.Ring{Value: 1, Total: 2, Size: 3}))
+	for _, m := range regexp.MustCompile(` r="(-?[0-9.]+)"`).FindAllStringSubmatch(html, -1) {
+		if r, _ := strconv.ParseFloat(m[1], 64); r <= 0 {
+			t.Errorf("radius %s is not positive", m[1])
+		}
+	}
+}
+
+// TestColumnsCSS_TopAlignedSoWrappedLabelsKeepOneBaseline — a wrapped label
+// under one column must not lift its bar above an equal neighbour.
+//
+// Mutation: restore `align-items: flex-end` on .gp-columns → RED.
+func TestColumnsCSS_TopAlignedSoWrappedLabelsKeepOneBaseline(t *testing.T) {
+	css, err := os.ReadFile("../shell/internal/assets/static/pm7.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)\.gp-columns \{(.*?)\}`).FindSubmatch(css)
+	if m == nil || !strings.Contains(string(m[1]), "align-items: flex-start") {
+		t.Error(".gp-columns must align items to flex-start")
 	}
 }
