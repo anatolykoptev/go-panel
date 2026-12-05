@@ -19,6 +19,8 @@
 //     nothing when Text is empty.
 //   - Work queues: QueueList and QueueRowView (QueueRow, RowAction), StepperView
 //     (Stepper, Step), FunnelView (Funnel), Timeline (TimelineItem).
+//   - Grouped lists: Group (the one container) with ListRows / ListRowView
+//     (ListRow: title, second line, trailing value or action).
 //   - Time and places: OccupancyBoard (Occupancy), UnitStrip and UnitLegend
 //     (UnitRow, Unit).
 //   - Settings: SettingsLayoutView, SettingsSectionView, SettingsRowView, SwitchView

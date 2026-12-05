@@ -95,6 +95,17 @@ func showcaseTimeline() []components.TimelineItem {
 	}
 }
 
+func showcaseListRows(d showcaseData) []components.ListRow {
+	return []components.ListRow{
+		{ID: "lr-1", Title: "BMW DME Unlock", Value: "3"},
+		{Title: "Electrical, diagnostics and coding. Nothing else.", Href: showcasePath, Value: "2"},
+		{Title: "Anna Belova", Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
+		{Title: "10 questions are waiting on you", Secondary: "The fix drafts need facts only you have.",
+			Action: &components.RowAction{Label: "Answer", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/take")}},
+		{Title: "A very long row title that keeps going past the width a phone screen can offer so the wrapping is visible", Secondary: "Wraps at word boundaries, never per letter"},
+	}
+}
+
 templ section(title string) {
 	<section style="margin-bottom:2rem">
 		<h3 class="detail-section-title">{ title }</h3>
@@ -107,7 +118,7 @@ templ section(title string) {
 templ Showcase(d showcaseData) {
 	<div class="page-header">
 		<h2>Component showcase</h2>
-		<p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip</p>
+		<p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p>
 	</div>
 	@section("Buttons") {
 		<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
@@ -145,6 +156,11 @@ templ Showcase(d showcaseData) {
 		<div class="detail-section" style="padding:0">
 			@components.QueueList(showcaseQueue(d))
 		</div>
+	}
+	@section("Group and list rows") {
+		@components.Group("Read most", "Pages read more than once, out of 15 visits") {
+			@components.ListRows(showcaseListRows(d))
+		}
 	}
 	@section("Funnel") {
 		<div class="detail-section">

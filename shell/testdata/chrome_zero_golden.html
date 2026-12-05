@@ -693,6 +693,23 @@
 		.unit-legend{gap:.375rem 1rem;font-size:.75rem;color:var(--text-secondary)}
 		.unit-legend li{display:inline-flex;align-items:center;gap:.375rem}
 		.unit-legend .unit-tile{min-width:1.375rem;height:1.375rem;padding:0 .25rem}
+		/* ── Group + list rows (components.Group / ListRow): the one container —
+		   a rounded panel, no border, rows divided by hairlines inset to the
+		   text column. Titles wrap at word boundaries: no ellipsis, no
+		   per-letter breaks (overflow-wrap:break-word breaks a word only when
+		   it alone overflows). */
+		.group{background:var(--bg-raised);border-radius:.875rem;padding:1.5rem}
+		.group-title{margin:0;font-size:1.125rem;font-weight:600;line-height:1.3;color:var(--text-primary)}
+		.group-subtitle{margin:.25rem 0 0;font-size:.8125rem;color:var(--text-secondary)}
+		.list-rows{display:flex;flex-direction:column}
+		.list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--border-subtle)}
+		.list-row:last-child{border-bottom:0}
+		.list-row-main{min-width:0}
+		.list-title{font-weight:500;font-size:.9375rem;color:var(--text-primary);overflow-wrap:break-word}
+		a.list-title:hover{text-decoration:underline}
+		.list-row-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);overflow-wrap:break-word}
+		.list-row-value{font-variant-numeric:tabular-nums;font-size:.9375rem;color:var(--text-primary);justify-self:end}
+		.list-row-action form{margin:0}
 		/* ── Narrow screens. */
 		@media(max-width:767px){
 			.occ-board{display:none}
@@ -721,5 +738,10 @@
 			.crm-table[data-stack] td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";font-family:var(--font-mono);font-size:.6875rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary)}
 			.crm-table[data-stack] td[colspan]{padding:1rem}
 			.crm-table[data-stack] td[colspan]::before{content:none}
+		}
+		@media(max-width:640px){
+			.group{padding:1.125rem}
+			.list-row{grid-template-columns:minmax(0,1fr);gap:.25rem}
+			.list-row-value{justify-self:start}
 		}
 	</style></head><body><div class="app"><aside class="sidebar" id="sidebar"><div class="sidebar-header"><h1>T</h1><div class="sidebar-header-actions"><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" data-label-to-light="Switch to light theme" data-label-to-dark="Switch to dark theme" aria-pressed="false"><span class="theme-icon-moon" aria-hidden="true">&#9790;</span> <span class="theme-icon-sun" aria-hidden="true">&#9728;</span></button> <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle sidebar">&#9776;</button></div></div><nav class="sidebar-nav"></nav><div class="sidebar-bottom">  <form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block"><button type="submit" class="sidebar-item" aria-label="Logout" style="anchor-name: --nav-logout"><span class="sidebar-icon">&#x2192;</span> <span class="sidebar-label">Logout</span> <span class="sidebar-tooltip" style="position-anchor: --nav-logout">Logout</span></button></form></div></aside><div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div><main class="main"><button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label="Open navigation">&#9776;</button><div id="content"></div></main></div><script src="/admin/static/htmx.min.js"></script><script src="/admin/static/pm7.js"></script><script src="/admin/static/admin.js" defer></script></body></html>
