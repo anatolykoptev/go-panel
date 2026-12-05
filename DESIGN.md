@@ -167,6 +167,7 @@ on the left, use the right; do not rebuild it.
 | Positions × months with bookings and free gaps | `components.OccupancyBoard` | Occupancy board |
 | The state of places 1..N inside one list row | `components.UnitStrip` / `UnitLegend`, `resource.UnitStripCell` | Unit strip |
 | Label/value metadata | `.dl-compact` | Definition list |
+| A titled white panel grouping a page section; a short read-only list inside it | `components.Group`; `components.ListRows` / `ListRowView` (`ListRow`) | Group and list rows |
 | A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
 | Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
 | The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
@@ -266,6 +267,24 @@ as a `pm7-card` with `border-left:3px solid var(--red)`. A coloured left border
 carries nothing to a screen reader and reads as an accident at narrow widths; a
 full 1px border (the status pair mixed 40/60) over the solid status background
 states the same severity with the whole element. No `rgba`.
+
+### Group and list rows — `components.Group` / `components.ListRow`
+
+`Group(title, subtitle)` is the one container: a `--bg-raised` rounded panel
+(radius 14, **no border**), padding 24px (18px at ≤640px), the title a
+sentence-case heading and one muted subtitle line. Never nested.
+
+`ListRow{Title, Href, Secondary, Value, Action}` is one row of the plain
+grouped list inside it: title (medium weight, becomes a link when `Href` is
+set), an optional muted second line, and one trailing thing — a right-aligned
+tabular `Value`, or a `RowAction` control. When both are set the action wins:
+a row states a figure or offers a control, never both. Dividers are hairlines
+inset to the text column, the last row borderless. Titles wrap at word
+boundaries (`overflow-wrap:break-word`) — never an ellipsis, never per-letter;
+at ≤640px the trailing value stacks under the title. This is what a short
+read-only list uses instead of an outlined `.crm-table` (the table stays for
+matrix data); an interactive queue with badges and several actions is still
+`QueueList`.
 
 ### Cards — `.pm7-card` / `.pm7-card-content`
 
