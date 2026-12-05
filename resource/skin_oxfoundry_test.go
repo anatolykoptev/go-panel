@@ -1,6 +1,7 @@
 package resource_test
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -197,5 +198,153 @@ func TestSkinOxfoundry_RulesAreSentenceCaseAndTokenBound(t *testing.T) {
 	}
 	if checked < 20 {
 		t.Fatalf("only %d oxfoundry rule pairs checked", checked)
+	}
+}
+
+var lastCompound = regexp.MustCompile(`[^\s>+~]+$`)
+
+// subjectClass is the first class of a selector's subject (its last compound),
+// "" when the subject is a bare element.
+func subjectClass(part string) string {
+	m := regexp.MustCompile(`\.([a-zA-Z][\w-]*)`).FindStringSubmatch(lastCompound.FindString(strings.TrimSpace(part)))
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}
+
+// TestSkinOxfoundry_ForegroundOnlyRulesKeepTheirBackgrounds: a skin rule that
+// sets only `color` on an element with its own background (a badge's tinted
+// status fill) must still clear 4.5:1 on every background the base stylesheet
+// gives that element or its variants (.badge, .badge-blue, ...).
+//
+// Mutation: restore `,:root[data-skin=oxfoundry] .card-focus .badge` to the
+// `.card-focus a{color:var(--on-night)}` rule in shell/skin_oxfoundry.templ
+// -> on-night text on the tinted badges (1.1-1.3:1) -> RED.
+func TestSkinOxfoundry_ForegroundOnlyRulesKeepTheirBackgrounds(t *testing.T) {
+	light, dark := oxfoundryThemes(t)
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(oxfoundryRender(t), "")
+	base := styleRules(t)
+	if v, _ := foregroundOnlyViolations(css, base, light, dark); len(v) > 0 {
+		t.Errorf("foreground-only rules break contrast on their element's own background:\n%s", strings.Join(v, "\n"))
+	}
+	// the derivation itself must see the bug class: the rule the gate review
+	// caught (on-night text on a badge's tinted fill) is reported.
+	bad := "}:root[data-skin=oxfoundry] .card-focus .badge{color:var(--on-night)}" + css
+	if v, n := foregroundOnlyViolations(bad, base, light, dark); len(v) == 0 || n == 0 {
+		t.Error("the foreground-only check no longer catches on-night text on .badge")
+	}
+}
+
+// foregroundOnlyViolations returns the failing pairs and how many were checked.
+func foregroundOnlyViolations(css string, base []cssRule, light, dark map[string]string) (out []string, checked int) {
+	for _, m := range ruleRe.FindAllStringSubmatch(css, -1) {
+		if decl(m[2], "background") != "" || decl(m[2], "background-color") != "" {
+			continue
+		}
+		fgv := strings.TrimSuffix(decl(m[2], "color"), "!important")
+		if fgv == "" {
+			continue
+		}
+		for _, part := range strings.Split(m[1], ",") {
+			part = strings.TrimSpace(part)
+			if !oxfoundrySel.MatchString(part) {
+				continue
+			}
+			c := subjectClass(strings.TrimPrefix(part, ":root[data-skin=oxfoundry]"))
+			if c == "" {
+				continue
+			}
+			for _, r := range base {
+				for _, bs := range strings.Split(r.sel, ",") {
+					if sc := subjectClass(bs); sc != c && !strings.HasPrefix(sc, c+"-") {
+						continue
+					}
+					bgv := decl(r.body, "background")
+					for name, tokens := range map[string]map[string]string{"light": light, "dark": dark} {
+						fg, ok1 := hex6(resolveColor(tokens, fgv))
+						bg, ok2 := hex6(resolveColor(tokens, bgv))
+						if !ok1 || !ok2 {
+							continue
+						}
+						checked++
+						if ratio := wcagContrastRatio(fg, bg); ratio < 4.5 {
+							out = append(out, fmt.Sprintf("oxfoundry %s: rule %q colour %s on %s's %s = %.2f:1 < 4.5", name, part, fgv, bs, bgv, ratio))
+						}
+					}
+				}
+			}
+		}
+	}
+	return out, checked
+}
+
+// TestSkinOxfoundry_StackedTablesKeepTheirCompactSpacing: the skin's desktop
+// .crm-table padding/borders must not leak into the stacked mobile layout
+// (.crm-table[data-stack]); the skin's mobile block restores the base values,
+// read from the base stylesheet.
+//
+// Mutation: delete the `.crm-table[data-stack] td` line in the skin's
+// max-width:767px block (shell/skin_oxfoundry.templ) -> RED.
+func TestSkinOxfoundry_StackedTablesKeepTheirCompactSpacing(t *testing.T) {
+	want := map[string][2]string{} // selector -> {property, base value}
+	for _, r := range styleRules(t) {
+		switch strings.TrimSpace(r.sel) {
+		case ".crm-table[data-stack] thead th,.crm-table[data-stack] thead th:first-child":
+			want["thead th"] = [2]string{"padding", decl(r.body, "padding")}
+		case ".crm-table[data-stack] td,.crm-table[data-stack] td:first-child":
+			want["td"] = [2]string{"padding", decl(r.body, "padding")}
+		}
+	}
+	if len(want) != 2 {
+		t.Fatalf("base stacked-table rules not found: %v", want)
+	}
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(oxfoundryRender(t), "")
+	loc := regexp.MustCompile(`@media\(max-width:767px\)\{\s*:root\[data-skin=oxfoundry\] \.crm-table\[data-stack\]`).FindStringIndex(css)
+	if loc == nil {
+		t.Fatal("skin mobile block does not start with the stacked-table restore")
+	}
+	mobile := css[loc[0]+1:]
+	for sub, pv := range want {
+		found := false
+		for _, m := range ruleRe.FindAllStringSubmatch(mobile, -1) {
+			hit := false
+			for _, part := range strings.Split(m[1], ",") {
+				hit = hit || strings.TrimSpace(part) == ":root[data-skin=oxfoundry] .crm-table[data-stack] "+sub
+			}
+			if !hit {
+				continue
+			}
+			found = true
+			if got := decl(m[2], pv[0]); got != pv[1] {
+				t.Errorf("stacked %s %s = %q, base stylesheet says %q", sub, pv[0], got, pv[1])
+			}
+		}
+		if !found {
+			t.Errorf("skin mobile block does not restore stacked %s spacing", sub)
+		}
+	}
+}
+
+// TestSkinOxfoundry_AliasesReferenceTheirSource: roles that are the same colour
+// or face as a canonical token are var() references, so one edit moves both.
+//
+// Mutation: write --font-display as a literal stack in the light block of
+// shell/skin_oxfoundry.templ -> RED.
+func TestSkinOxfoundry_AliasesReferenceTheirSource(t *testing.T) {
+	body := oxfoundryRender(t)
+	oLight := blockTokens(t, body, ":root[data-skin=oxfoundry]{")
+	oDark := blockTokens(t, body, ":root.dark[data-skin=oxfoundry]{")
+	for k, want := range map[string]string{
+		"--font-display": "var(--font-sans)", "--accent-text": "var(--accent)", "--info": "var(--accent)",
+		"--info-signal": "var(--accent)", "--info-bg": "var(--accent-soft)", "--btn-primary-bg": "var(--accent)",
+		"--pm7-primary": "var(--accent)",
+	} {
+		if got := oLight[k]; got != want {
+			t.Errorf("light %s = %q, want %s", k, got, want)
+		}
+		if v, ok := oDark[k]; ok {
+			t.Errorf("dark redefines alias %s = %q; it must follow its source", k, v)
+		}
 	}
 }

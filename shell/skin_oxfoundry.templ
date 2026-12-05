@@ -26,14 +26,14 @@ templ oxfoundryTokens() {
 			--text-label:var(--text-muted);
 			--text-faint:#7d8794;
 			--accent:#0b5fd3;
-			--accent-text:#0b5fd3;
+			--accent-text:var(--accent);
 			--accent-soft:#e6effc;
 			--positive:#1c7a4a;--positive-bg:#edf7f1;--positive-signal:#1c7a4a;
 			--warning:#7a4a00;--warning-bg:#fcf3df;--warning-signal:#7a4a00;
 			--negative:#c0282d;--negative-bg:#fceeef;--negative-signal:#c0282d;
-			--info:#0b5fd3;--info-bg:#e6effc;--info-signal:#0b5fd3;
+			--info:var(--accent);--info-bg:var(--accent-soft);--info-signal:var(--accent);
 			--special:#6b4ea2;--special-bg:#f2edf9;--special-signal:#6b4ea2;
-			--neutral:#59626e;--neutral-bg:#edf0f3;--neutral-signal:#7d8794;
+			--neutral:var(--text-muted);--neutral-bg:#edf0f3;--neutral-signal:var(--text-faint);
 			--night:#16233a;
 			--on-night:#ffffff;
 			--on-night-2:#b8c4d8;
@@ -41,18 +41,18 @@ templ oxfoundryTokens() {
 			--font-sans:'Inter Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 			--font-mono:var(--font-sans);
 			--font-code:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;
-			--font-display:'Inter Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+			--font-display:var(--font-sans);
 			--radius:.625rem;
 			--radius-lg:.875rem;
 			--shadow-tile:none;
 			--shadow-pop:none;
 			--accent-glow:rgba(11,95,211,.08);
-			--btn-primary-bg:#0b5fd3;
+			--btn-primary-bg:var(--accent);
 			--btn-primary-hover:#084aab;
 			--btn-danger-bg:#c0282d;
 			--btn-danger-hover:#9f2025;
 			--overlay-bg:rgba(17,20,24,.4);
-			--pm7-primary:#0b5fd3;
+			--pm7-primary:var(--accent);
 			--pm7-primary-hover:#084aab;
 			--pm7-primary-active:#073f8e;
 			--pm7-primary-foreground:#ffffff;
@@ -77,8 +77,8 @@ templ oxfoundryTokens() {
 			--pm7-success-dark:#1c7a4a;
 			--pm7-warning-light:#fcf3df;
 			--pm7-warning-dark:#7a4a00;
-			--pm7-info-light:#e6effc;
-			--pm7-info-dark:#0b5fd3;
+			--pm7-info-light:var(--accent-soft);
+			--pm7-info-dark:var(--accent);
 			--pm7-theme-switch-thumb-bg-light:#ffd43b;
 			--pm7-theme-switch-thumb-bg-dark:#59626e;
 			--pm7-theme-switch-sun-color:#ffb800;
@@ -99,22 +99,18 @@ templ oxfoundryTokens() {
 			--text-muted:#9b9fa3;
 			--text-faint:#6b7280;
 			--accent:#5b9bf0;
-			--accent-text:#5b9bf0;
 			--accent-soft:#1b2c47;
 			--positive:#63c795;--positive-bg:#132b20;--positive-signal:#63c795;
 			--warning:#e8b04f;--warning-bg:#332711;--warning-signal:#e8b04f;
 			--negative:#f27d80;--negative-bg:#3a2024;--negative-signal:#f27d80;
-			--info:#5b9bf0;--info-bg:#1b2c47;--info-signal:#5b9bf0;
 			--special:#c8b3f0;--special-bg:#2d233d;--special-signal:#c8b3f0;
-			--neutral:#b8bbbe;--neutral-bg:#282c30;--neutral-signal:#6b7280;
+			--neutral:var(--text-secondary);--neutral-bg:#282c30;--neutral-signal:var(--text-faint);
 			--night:#e9ecef;
 			--on-night:#111418;
 			--on-night-2:#2b3139;
 			--on-btn-primary:#111418;
-			--btn-primary-bg:#5b9bf0;
 			--btn-primary-hover:#78b0f4;
 			--overlay-bg:rgba(0,0,0,.6);
-			--pm7-primary:#5b9bf0;
 			--pm7-primary-hover:#78b0f4;
 			--pm7-primary-active:#93c1f6;
 			--pm7-primary-foreground:#111418;
@@ -139,8 +135,6 @@ templ oxfoundryTokens() {
 			--pm7-success-dark:#63c795;
 			--pm7-warning-light:#332711;
 			--pm7-warning-dark:#e8b04f;
-			--pm7-info-light:#1b2c47;
-			--pm7-info-dark:#5b9bf0;
 			--pm7-theme-switch-thumb-bg-dark:#9b9fa3;
 			--pm7-theme-switch-moon-color:#5b9bf0;
 			--pm7-focus-shadow:0 0 0 3px rgb(91 155 240 / 0.3);
@@ -224,10 +218,13 @@ templ oxfoundryChrome() {
 		:root[data-skin=oxfoundry] .card-focus h1,:root[data-skin=oxfoundry] .card-focus h2,:root[data-skin=oxfoundry] .card-focus h3,:root[data-skin=oxfoundry] .card-focus .stat-value,:root[data-skin=oxfoundry] .card-focus .kpi-value{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;color:var(--on-night)}
 		:root[data-skin=oxfoundry] .card-focus h2{font-size:1.75rem;line-height:1.15}
 		:root[data-skin=oxfoundry] .card-focus .stat-label,:root[data-skin=oxfoundry] .card-focus .card-focus-sub{color:var(--on-night-2)}
-		:root[data-skin=oxfoundry] .card-focus a,:root[data-skin=oxfoundry] .card-focus .badge{color:var(--on-night)}
+		:root[data-skin=oxfoundry] .card-focus a{color:var(--on-night)}
 		:root[data-skin=oxfoundry] .card-focus .btn-primary{background:var(--on-night);color:var(--night)}
 		:root[data-skin=oxfoundry] .card-focus .btn-primary:hover{background:var(--on-night-2)}
 		@media(max-width:767px){
+			:root[data-skin=oxfoundry] .crm-table[data-stack] thead th,:root[data-skin=oxfoundry] .crm-table[data-stack] thead th:first-child{padding:0;border:0;background:transparent}
+			:root[data-skin=oxfoundry] .crm-table[data-stack] td,:root[data-skin=oxfoundry] .crm-table[data-stack] td:first-child{padding:.3125rem 1rem;border-bottom:0}
+			:root[data-skin=oxfoundry] .crm-table[data-stack] td[colspan]{padding:1rem}
 			:root[data-skin=oxfoundry] .sidebar{background:var(--bg-deep);padding:0 .75rem}
 			:root[data-skin=oxfoundry] #content{padding:1.25rem 1rem 2rem}
 			:root[data-skin=oxfoundry] .page-header h2{font-size:1.5rem}
