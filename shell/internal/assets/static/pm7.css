@@ -5825,3 +5825,118 @@ a.pm7-sidebar-item--active:focus,
   font-size: .8125rem;
   color: var(--text-secondary);
 }
+
+/* ── Charts (components.Ring / BarList / Columns) ──────────────────────────
+   Pure SVG/CSS data-viz, no JS. Colours are canon tokens only: --track for
+   the track, --text-faint for other people's / past data (decorative grey —
+   the exact number is always printed or in the aria-label), --accent for the
+   caller's own data ("you") and the current period. Added 2026-12: lives here
+   rather than in shell/styles.templ so the inlined chrome stylesheet — and
+   the golden tests that pin it byte-for-byte — never change when a chart
+   does. */
+.gp-ring {
+  display: inline-block;
+  vertical-align: middle;
+}
+.gp-ring-track {
+  fill: none;
+  stroke: var(--track);
+}
+.gp-ring-arc {
+  fill: none;
+  stroke: var(--text-faint);
+}
+.gp-ring-arc-you {
+  stroke: var(--accent);
+}
+.gp-ring-value {
+  fill: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gp-ring-total {
+  fill: var(--text-secondary);
+}
+.gp-barlist {
+  display: flex;
+  flex-direction: column;
+  gap: .875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gp-barlist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .8125rem;
+  color: var(--text-primary);
+}
+.gp-barlist-note {
+  margin-left: .375rem;
+  font-size: .75rem;
+  color: var(--text-secondary);
+}
+.gp-barlist-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.gp-barlist-track {
+  height: .375rem;
+  margin-top: .3125rem;
+  border-radius: .1875rem;
+  background: var(--track);
+  overflow: hidden;
+}
+.gp-barlist-bar {
+  height: 100%;
+  border-radius: .1875rem;
+  background: var(--text-faint);
+}
+.gp-barlist-bar-you {
+  background: var(--accent);
+}
+.gp-columns {
+  display: flex;
+  align-items: flex-start; /* tops align: a wrapped label must not lift its bar */
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gp-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+}
+.gp-col-value {
+  font-size: .75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.gp-col-track {
+  display: flex;
+  align-items: flex-end;
+  width: 1.75rem;
+  height: 6rem;
+}
+.gp-col-bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: .25rem .25rem 0 0;
+  background: var(--text-faint);
+}
+.gp-col-bar-current {
+  background: var(--accent);
+}
+.gp-col-label {
+  font-size: .75rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.gp-col-label-current {
+  color: var(--text-primary);
+  font-weight: 600;
+}
