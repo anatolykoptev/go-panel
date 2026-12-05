@@ -286,7 +286,16 @@ func TestRefreshSession_MintsNothingWithoutAValidSession(t *testing.T) {
 	a := newBcryptAuth(t, store)
 	good := sessionCookie(loginPOST(a, "op@example.com", oldPW))
 	tampered := *good
-	tampered.Value = good.Value[:len(good.Value)-2] + "00"
+	// Flip the second-to-last character: it always carries MAC bits (the last
+	// base64 character may hold only padding bits), and a fixed suffix such as
+	// "00" leaves the cookie unchanged whenever the MAC already ends with it.
+	b := []byte(good.Value)
+	if b[len(b)-2] == 'A' {
+		b[len(b)-2] = 'B'
+	} else {
+		b[len(b)-2] = 'A'
+	}
+	tampered.Value = string(b)
 	garbage := &http.Cookie{Name: good.Name, Value: "not.a-token"}
 	for name, c := range map[string]*http.Cookie{"no cookie": nil, "garbage": garbage, "tampered MAC": &tampered} {
 		rec := httptest.NewRecorder()
