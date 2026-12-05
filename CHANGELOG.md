@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.23.22](https://github.com/anatolykoptev/go-panel/compare/v0.23.21...v0.23.22) (2026-12-05)
+
+
+### Added
+
+* **components:** Group and ListRow — the grouped-list container ([#220](https://github.com/anatolykoptev/go-panel/issues/220)) ([678ec3a](https://github.com/anatolykoptev/go-panel/commit/678ec3ad6cc0c0cd7b21cd9daa93412b66081d51))
+* **components:** Ring, BarList and Columns chart primitives ([#219](https://github.com/anatolykoptev/go-panel/issues/219)) ([68cc050](https://github.com/anatolykoptev/go-panel/commit/68cc050b86e4076e9551319ef49f4208d8014186))
+* **resource:** structured filter values for non-SQL listers ([#209](https://github.com/anatolykoptev/go-panel/issues/209)) ([be0d04a](https://github.com/anatolykoptev/go-panel/commit/be0d04aa0ca601615da6fafe97af2cb5592c4678))
+* **shell:** optional Brand slot (mark + name) in sidebar header and login ([#221](https://github.com/anatolykoptev/go-panel/issues/221)) ([ca69006](https://github.com/anatolykoptev/go-panel/commit/ca690063e616c42d9861b58c61877371dee546bf))
+* **shell:** oxfoundry skin (off by default) ([#222](https://github.com/anatolykoptev/go-panel/issues/222)) ([138a3d2](https://github.com/anatolykoptev/go-panel/commit/138a3d23f05258e4b935555b9f17a5b0036b239f))
+
+
+### Documentation
+
+* actuality sweep (components index, htmx navigation, drift fixes) ([#217](https://github.com/anatolykoptev/go-panel/issues/217)) ([c560195](https://github.com/anatolykoptev/go-panel/commit/c5601959e035da818ee439c141cbd179e886283c))
+
 ## [0.23.21](https://github.com/anatolykoptev/go-panel/compare/v0.23.20...v0.23.21) (2026-11-08)
 
 
