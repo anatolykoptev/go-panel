@@ -118,6 +118,12 @@ type ChromeState struct {
 	// profile block uses ProfileConfig.SettingsURL, which MountSettings fills in.
 	// "" (the zero value) renders nothing extra.
 	SettingsLink string
+
+	// Brand is the optional product identity (mark + name) rendered in the
+	// sidebar header and on the login page, set from Config.Brand. The zero
+	// value (Mark == nil) renders the plain title <h1> exactly as before —
+	// byte-identical output for every consumer that never opts in.
+	Brand Brand
 }
 
 // skinHead returns the skin's layout <head> CSS, or nothing for a skin that adds none.
