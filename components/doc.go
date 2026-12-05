@@ -15,6 +15,9 @@
 //
 //   - Metrics: Grid + StatCardView (StatCard), KPIStrip (KPI), Sparkline. A card
 //     or KPI cell with a same-origin Href is one link to the list behind it.
+//   - Charts: RingView (Ring, a share of a total as a donut), BarListView
+//     (BarList, rows scaled to a GIVEN total — never the largest row),
+//     ColumnsView (Columns, counts over time scaled to the series max).
 //   - Messages: NoticeView (Notice, levels NoticeInfo/Warn/Danger/Muted); renders
 //     nothing when Text is empty.
 //   - Work queues: QueueList and QueueRowView (QueueRow, RowAction), StepperView

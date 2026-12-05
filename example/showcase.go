@@ -10,6 +10,9 @@ import (
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
+// showcaseLeadName is the sample person shown across several showcase widgets.
+const showcaseLeadName = "Anna Belova"
+
 const (
 	showcaseID   = "showcase"
 	showcasePath = "/admin/showcase/"
@@ -54,7 +57,7 @@ func mountShowcase(p *resource.Panel) {
 			}
 			row := components.QueueRow{
 				ID: "q-1", Badge: labelWorking, BadgeTone: components.ToneBlue, Meta: "just now",
-				Title: "Anna Belova", Subtitle: "Coffee shop", Secondary: "Taken by you",
+				Title: showcaseLeadName, Subtitle: "Coffee shop", Secondary: "Taken by you",
 				Actions: []components.RowAction{{Label: "Open", Variant: components.VariantGhost, Href: showcasePath}},
 			}
 			if err := components.QueueRowView(row).Render(r.Context(), w); err != nil {

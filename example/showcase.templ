@@ -17,7 +17,7 @@ func showcaseQueue(d showcaseData) []components.QueueRow {
 	return []components.QueueRow{
 		{
 			ID: "q-1", Badge: "New", BadgeTone: components.ToneGray, Meta: "not opened · 3 h",
-			Title: "Anna Belova", Subtitle: "Coffee shop", Href: showcasePath,
+			Title: showcaseLeadName, Subtitle: "Coffee shop", Href: showcasePath,
 			Secondary: "30 000 · from page «Best coffee shops»",
 			Actions: []components.RowAction{
 				{Label: "Open", Variant: components.VariantGhost, Href: showcasePath},
@@ -82,6 +82,44 @@ func showcaseStepper(d showcaseData) components.Stepper {
 	}
 }
 
+func showcaseRing() components.Ring {
+	return components.Ring{Value: 43, Total: 120, Size: 172, Tone: components.RingToneYou, Center: true}
+}
+
+func showcaseSmallRings() []components.Ring {
+	return []components.Ring{
+		{Value: 22, Total: 30, Size: 40, Tone: components.RingToneYou},
+		{Value: 17, Total: 30, Size: 40},
+		{Value: 2, Total: 30, Size: 40},
+		{Value: 0, Total: 30, Size: 40},
+	}
+}
+
+func showcaseBarList() components.BarList {
+	return components.BarList{
+		Total: 120,
+		Rows: []components.BarRow{
+			{Label: "Ki-Sol Performance", Count: 43, Highlight: true, Note: "You"},
+			{Label: "Bay Area BMW Coding", Count: 43, Note: "tied with you"},
+			{Label: "AutoBros Performance", Count: 18},
+			{Label: "Stevens Creek BMW", Count: 14},
+			{Label: "AutoTech", Count: 13},
+		},
+	}
+}
+
+func showcaseColumns() components.Columns {
+	return components.Columns{
+		Series: []components.Column{
+			{Label: "3 days ago", Value: 3},
+			{Label: "2 days ago", Value: 1},
+			{Label: "24 to 48 h", Value: 6},
+			{Label: "last 24 h", Value: 5},
+		},
+		Current: 3,
+	}
+}
+
 func showcaseTimeline() []components.TimelineItem {
 	return []components.TimelineItem{
 		{Kind: components.TimelineNote, Label: "Note", Body: "Sent the proposal by e-mail, waiting for accounting.", Author: "op", Time: "14 Oct, 21:54"},
@@ -99,7 +137,7 @@ func showcaseListRows(d showcaseData) []components.ListRow {
 	return []components.ListRow{
 		{ID: "lr-1", Title: "BMW DME Unlock", Value: "3"},
 		{Title: "Electrical, diagnostics and coding. Nothing else.", Href: showcasePath, Value: "2"},
-		{Title: "Anna Belova", Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
+		{Title: showcaseLeadName, Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
 		{ID: "lr-answer", Title: "10 questions are waiting on you", Secondary: "The fix drafts need facts only you have.",
 			Action: &components.RowAction{Label: "Answer", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/answer")}},
 		{Title: "A very long row title that keeps going past the width a phone screen can offer so the wrapping is visible", Secondary: "Wraps at word boundaries, never per letter"},
@@ -118,7 +156,7 @@ templ section(title string) {
 templ Showcase(d showcaseData) {
 	<div class="page-header">
 		<h2>Component showcase</h2>
-		<p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p>
+		<p>buttons · chips · charts · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p>
 	</div>
 	@section("Buttons") {
 		<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
@@ -161,6 +199,20 @@ templ Showcase(d showcaseData) {
 		@components.Group("Read most", "Pages read more than once, out of 15 visits") {
 			@components.ListRows(showcaseListRows(d))
 		}
+	}
+	@section("Charts — ring, bar list, columns") {
+		<div class="detail-section" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
+			@components.RingView(showcaseRing())
+			<div style="display:flex;gap:1rem;align-items:flex-end">
+				for _, r := range showcaseSmallRings() {
+					@components.RingView(r)
+				}
+			</div>
+			@components.ColumnsView(showcaseColumns())
+		</div>
+		<div class="detail-section" style="margin-top:1rem">
+			@components.BarListView(showcaseBarList())
+		</div>
 	}
 	@section("Funnel") {
 		<div class="detail-section">

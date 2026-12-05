@@ -25,7 +25,7 @@ func showcaseQueue(d showcaseData) []components.QueueRow {
 	return []components.QueueRow{
 		{
 			ID: "q-1", Badge: "New", BadgeTone: components.ToneGray, Meta: "not opened · 3 h",
-			Title: "Anna Belova", Subtitle: "Coffee shop", Href: showcasePath,
+			Title: showcaseLeadName, Subtitle: "Coffee shop", Href: showcasePath,
 			Secondary: "30 000 · from page «Best coffee shops»",
 			Actions: []components.RowAction{
 				{Label: "Open", Variant: components.VariantGhost, Href: showcasePath},
@@ -90,6 +90,44 @@ func showcaseStepper(d showcaseData) components.Stepper {
 	}
 }
 
+func showcaseRing() components.Ring {
+	return components.Ring{Value: 43, Total: 120, Size: 172, Tone: components.RingToneYou, Center: true}
+}
+
+func showcaseSmallRings() []components.Ring {
+	return []components.Ring{
+		{Value: 22, Total: 30, Size: 40, Tone: components.RingToneYou},
+		{Value: 17, Total: 30, Size: 40},
+		{Value: 2, Total: 30, Size: 40},
+		{Value: 0, Total: 30, Size: 40},
+	}
+}
+
+func showcaseBarList() components.BarList {
+	return components.BarList{
+		Total: 120,
+		Rows: []components.BarRow{
+			{Label: "Ki-Sol Performance", Count: 43, Highlight: true, Note: "You"},
+			{Label: "Bay Area BMW Coding", Count: 43, Note: "tied with you"},
+			{Label: "AutoBros Performance", Count: 18},
+			{Label: "Stevens Creek BMW", Count: 14},
+			{Label: "AutoTech", Count: 13},
+		},
+	}
+}
+
+func showcaseColumns() components.Columns {
+	return components.Columns{
+		Series: []components.Column{
+			{Label: "3 days ago", Value: 3},
+			{Label: "2 days ago", Value: 1},
+			{Label: "24 to 48 h", Value: 6},
+			{Label: "last 24 h", Value: 5},
+		},
+		Current: 3,
+	}
+}
+
 func showcaseTimeline() []components.TimelineItem {
 	return []components.TimelineItem{
 		{Kind: components.TimelineNote, Label: "Note", Body: "Sent the proposal by e-mail, waiting for accounting.", Author: "op", Time: "14 Oct, 21:54"},
@@ -107,7 +145,7 @@ func showcaseListRows(d showcaseData) []components.ListRow {
 	return []components.ListRow{
 		{ID: "lr-1", Title: "BMW DME Unlock", Value: "3"},
 		{Title: "Electrical, diagnostics and coding. Nothing else.", Href: showcasePath, Value: "2"},
-		{Title: "Anna Belova", Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
+		{Title: showcaseLeadName, Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
 		{ID: "lr-answer", Title: "10 questions are waiting on you", Secondary: "The fix drafts need facts only you have.",
 			Action: &components.RowAction{Label: "Answer", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/answer")}},
 		{Title: "A very long row title that keeps going past the width a phone screen can offer so the wrapping is visible", Secondary: "Wraps at word boundaries, never per letter"},
@@ -142,7 +180,7 @@ func section(title string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 111, Col: 42}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 149, Col: 42}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -187,7 +225,7 @@ func Showcase(d showcaseData) templ.Component {
 			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"page-header\"><h2>Component showcase</h2><p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"page-header\"><h2>Component showcase</h2><p>buttons · chips · charts · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -210,7 +248,7 @@ func Showcase(d showcaseData) templ.Component {
 			var templ_7745c5c3_Var5 templ.SafeURL
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinURLErrs(showcasePath)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 132, Col: 51}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/showcase.templ`, Line: 170, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -377,21 +415,47 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"detail-section\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"detail-section\" style=\"display:flex;gap:2rem;flex-wrap:wrap;align-items:center\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.FunnelView(showcaseFunnel()).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.RingView(showcaseRing()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div style=\"display:flex;gap:1rem;align-items:flex-end\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for _, r := range showcaseSmallRings() {
+				templ_7745c5c3_Err = components.RingView(r).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.ColumnsView(showcaseColumns()).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div><div class=\"detail-section\" style=\"margin-top:1rem\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.BarListView(showcaseBarList()).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Funnel").Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Charts — ring, bar list, columns").Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -407,21 +471,21 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"detail-section\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"detail-section\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.StepperView(showcaseStepper(d)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.FunnelView(showcaseFunnel()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Stepper").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Funnel").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -437,21 +501,21 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"detail-section\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"detail-section\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.Timeline(showcaseTimeline()).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.StepperView(showcaseStepper(d)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Timeline").Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Stepper").Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -467,21 +531,21 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"detail-section\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"detail-section\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.OccupancyBoard(showcaseOccupancy(d.Months)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Timeline(showcaseTimeline()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Occupancy board").Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Timeline").Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -497,29 +561,21 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"detail-section\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"detail-section\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.UnitLegend(components.UnitLabels{}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.OccupancyBoard(showcaseOccupancy(d.Months)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p></p>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = components.UnitStrip(showcaseUnits()).Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Unit strip").Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Occupancy board").Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -535,13 +591,29 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"detail-section\"><dl class=\"dl-compact\"><div><dt>Created</dt><dd>13.10.2026 19:54</dd></div><div><dt>Source</dt><dd>example.org</dd></div><div><dt>Client</dt><dd>not created</dd></div></dl></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"detail-section\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.UnitLegend(components.UnitLabels{}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<p></p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.UnitStrip(showcaseUnits()).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Definition list").Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Unit strip").Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -557,13 +629,35 @@ func Showcase(d showcaseData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"detail-section\" style=\"max-width:32rem\"><div style=\"margin-bottom:1rem\"><label for=\"sc-status\" style=\"display:block;margin-bottom:.375rem\">Status</label> <select id=\"sc-status\" class=\"pm7-input\"><option>New</option> <option selected>Working</option> <option>Negotiating</option></select></div><div style=\"margin-bottom:1rem\"><label for=\"sc-name\" style=\"display:block;margin-bottom:.375rem\">Name</label> <input id=\"sc-name\" class=\"pm7-input\" type=\"text\" value=\"Anna Belova\" placeholder=\"Name\"></div><div style=\"margin-bottom:1rem\"><label for=\"sc-when\" style=\"display:block;margin-bottom:.375rem\">Follow up by</label> <input id=\"sc-when\" class=\"pm7-input\" type=\"datetime-local\" value=\"2026-10-15T12:00\"></div><div><label for=\"sc-note\" style=\"display:block;margin-bottom:.375rem\">Note</label> <textarea id=\"sc-note\" class=\"pm7-input\" rows=\"3\" placeholder=\"Note for the team\">Called, asked for a proposal.</textarea></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"detail-section\"><dl class=\"dl-compact\"><div><dt>Created</dt><dd>13.10.2026 19:54</dd></div><div><dt>Source</dt><dd>example.org</dd></div><div><dt>Client</dt><dd>not created</dd></div></dl></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = section("Form controls").Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = section("Definition list").Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var19 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"detail-section\" style=\"max-width:32rem\"><div style=\"margin-bottom:1rem\"><label for=\"sc-status\" style=\"display:block;margin-bottom:.375rem\">Status</label> <select id=\"sc-status\" class=\"pm7-input\"><option>New</option> <option selected>Working</option> <option>Negotiating</option></select></div><div style=\"margin-bottom:1rem\"><label for=\"sc-name\" style=\"display:block;margin-bottom:.375rem\">Name</label> <input id=\"sc-name\" class=\"pm7-input\" type=\"text\" value=\"Anna Belova\" placeholder=\"Name\"></div><div style=\"margin-bottom:1rem\"><label for=\"sc-when\" style=\"display:block;margin-bottom:.375rem\">Follow up by</label> <input id=\"sc-when\" class=\"pm7-input\" type=\"datetime-local\" value=\"2026-10-15T12:00\"></div><div><label for=\"sc-note\" style=\"display:block;margin-bottom:.375rem\">Note</label> <textarea id=\"sc-note\" class=\"pm7-input\" rows=\"3\" placeholder=\"Note for the team\">Called, asked for a proposal.</textarea></div></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = section("Form controls").Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
