@@ -72,7 +72,13 @@ func TestBrand_ZeroConfigLoginUnchanged(t *testing.T) {
 	w := httptest.NewRecorder()
 	p.Handler().ServeHTTP(w, req)
 
+	if w.Code != http.StatusOK {
+		t.Fatalf("login page: got %d, want 200", w.Code)
+	}
 	body := w.Body.String()
+	if !strings.Contains(body, `class="login-form"`) {
+		t.Fatal("login form missing: not the login page")
+	}
 	for _, leak := range []string{"login-brand", "brand-mark"} {
 		if strings.Contains(body, leak) {
 			t.Errorf("unbranded panel login leaks %q", leak)
@@ -98,5 +104,19 @@ func TestBrand_ConfigReachesLayout(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("branded layout missing %q", want)
 		}
+	}
+}
+
+// TestBrand_RenderErrorCarriesBrand: RenderError has no request, so the panel
+// supplies Config.Brand when the caller's chrome state has none.
+//
+// Mutation: deleting the Brand fill at the top of chromeSkinned in
+// resource/render.go turns this test RED.
+func TestBrand_RenderErrorCarriesBrand(t *testing.T) {
+	p := newBrandPanel(t, shell.Brand{Mark: brandTestMark(), Name: "OxAnswer"})
+	w := httptest.NewRecorder()
+	p.RenderError(context.Background(), w, "Admin", nil, templ.Raw("<p>x</p>"), "test-label", "render failed")
+	if body := w.Body.String(); !strings.Contains(body, `<span class="brand-name">OxAnswer</span>`) {
+		t.Errorf("RenderError output lacks the brand: %s", body)
 	}
 }

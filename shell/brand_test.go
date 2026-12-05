@@ -53,6 +53,23 @@ func TestBrand_LayoutRendersMarkAndName(t *testing.T) {
 	}
 }
 
+// TestBrand_CollapsedRailGivesMarkOwnRow: in the 56 px collapsed rail the brand
+// takes its own centred row so the 26 px mark cannot crowd the header controls.
+//
+// Mutation: deleting the `.sidebar.collapsed .brand` and `.sidebar-header
+// {flex-wrap:wrap}` rules from brandStyles in layout.templ turns this RED.
+func TestBrand_CollapsedRailGivesMarkOwnRow(t *testing.T) {
+	html := renderLayout(t, brandCtx("OxAnswer"), nil)
+	for _, want := range []string{
+		`.sidebar.collapsed .sidebar-header{flex-wrap:wrap}`,
+		`.sidebar.collapsed .brand{width:100%;justify-content:center}`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("branded layout missing collapsed-rail rule %q", want)
+		}
+	}
+}
+
 // TestBrand_NameFallsBackToTitle: a Brand with no Name shows the panel title
 // beside the mark.
 func TestBrand_NameFallsBackToTitle(t *testing.T) {

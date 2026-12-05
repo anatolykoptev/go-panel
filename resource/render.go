@@ -237,12 +237,17 @@ func (p *Panel) RenderError(ctx context.Context, w http.ResponseWriter, title st
 // chromeSkinned makes sure a context handed to RenderError (which has no
 // request to read cookies from) still renders in the panel's skin: when the
 // caller's chrome state names no skin/default theme the panel's own are filled
-// in, everything else the caller set is kept. A graphite panel returns ctx as is.
+// in, everything else the caller set is kept. The panel Brand is filled the
+// same way. A graphite, brand-less panel returns ctx as is.
 func (p *Panel) chromeSkinned(ctx context.Context) context.Context {
+	st := shell.ChromeFromContext(ctx)
+	if st.Brand.Mark == nil && p.brand.Mark != nil {
+		st.Brand = p.brand
+		ctx = shell.ContextWithChrome(ctx, st)
+	}
 	if !p.skinned() && p.defTheme == "" {
 		return ctx
 	}
-	st := shell.ChromeFromContext(ctx)
 	if st.Skin == "" {
 		st.Skin = p.skin
 	}
