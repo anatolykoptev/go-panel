@@ -82,6 +82,44 @@ func showcaseStepper(d showcaseData) components.Stepper {
 	}
 }
 
+func showcaseRing() components.Ring {
+	return components.Ring{Value: 43, Total: 120, Size: 172, Tone: components.RingToneYou, Center: true}
+}
+
+func showcaseSmallRings() []components.Ring {
+	return []components.Ring{
+		{Value: 22, Total: 30, Size: 40, Tone: components.RingToneYou},
+		{Value: 17, Total: 30, Size: 40},
+		{Value: 2, Total: 30, Size: 40},
+		{Value: 0, Total: 30, Size: 40},
+	}
+}
+
+func showcaseBarList() components.BarList {
+	return components.BarList{
+		Total: 120,
+		Rows: []components.BarRow{
+			{Label: "Ki-Sol Performance", Count: 43, Highlight: true, Note: "You"},
+			{Label: "Bay Area BMW Coding", Count: 43, Note: "tied with you"},
+			{Label: "AutoBros Performance", Count: 18},
+			{Label: "Stevens Creek BMW", Count: 14},
+			{Label: "AutoTech", Count: 13},
+		},
+	}
+}
+
+func showcaseColumns() components.Columns {
+	return components.Columns{
+		Series: []components.Column{
+			{Label: "3 days ago", Value: 3},
+			{Label: "2 days ago", Value: 1},
+			{Label: "24 to 48 h", Value: 6},
+			{Label: "last 24 h", Value: 5},
+		},
+		Current: 3,
+	}
+}
+
 func showcaseTimeline() []components.TimelineItem {
 	return []components.TimelineItem{
 		{Kind: components.TimelineNote, Label: "Note", Body: "Sent the proposal by e-mail, waiting for accounting.", Author: "op", Time: "14 Oct, 21:54"},
@@ -107,7 +145,7 @@ templ section(title string) {
 templ Showcase(d showcaseData) {
 	<div class="page-header">
 		<h2>Component showcase</h2>
-		<p>buttons · chips · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip</p>
+		<p>buttons · chips · charts · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip</p>
 	</div>
 	@section("Buttons") {
 		<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
@@ -144,6 +182,20 @@ templ Showcase(d showcaseData) {
 	@section("Queue") {
 		<div class="detail-section" style="padding:0">
 			@components.QueueList(showcaseQueue(d))
+		</div>
+	}
+	@section("Charts — ring, bar list, columns") {
+		<div class="detail-section" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
+			@components.RingView(showcaseRing())
+			<div style="display:flex;gap:1rem;align-items:flex-end">
+				for _, r := range showcaseSmallRings() {
+					@components.RingView(r)
+				}
+			</div>
+			@components.ColumnsView(showcaseColumns())
+		</div>
+		<div class="detail-section" style="margin-top:1rem">
+			@components.BarListView(showcaseBarList())
 		</div>
 	}
 	@section("Funnel") {

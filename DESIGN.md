@@ -162,6 +162,7 @@ on the left, use the right; do not rebuild it.
 | An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
 | A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
 | Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
+| A share of a total as a donut; rows scaled to a GIVEN total; counts over time | `components.RingView` (`Ring`), `BarListView` (`BarList`, `BarRow`), `ColumnsView` (`Columns`, `Column`) | [Charts](#charts--componentsring--barlist--columns) |
 | Notes, status changes and events on a record, newest first | `components.Timeline` (`TimelineItem`: note, status change, event) | same |
 | Positions × months with bookings and free gaps | `components.OccupancyBoard` | Occupancy board |
 | The state of places 1..N inside one list row | `components.UnitStrip` / `UnitLegend`, `resource.UnitStripCell` | Unit strip |
@@ -758,3 +759,36 @@ unverified, never as free. `Href` is followed only when it is a same-origin
 path (`/x`, not `//`, `/\`, a scheme or a control character); otherwise the
 tile has no link. Linked tiles take the one focus ring. Inside the stacked-card
 phone layout the strip simply wraps within the card.
+
+### Charts — `components.Ring` / `BarList` / `Columns`
+
+The three data-viz primitives. Pure SVG/CSS, no JS, no chart library
+(CSP/ТСПУ-safe). Their classes (`gp-ring*`, `gp-barlist*`, `gp-columns`,
+`gp-col-*`) live in `pm7.css`, not in the inlined stylesheet, so the chrome
+golden files do not move when a chart does. Colours are canon tokens only:
+`--track` for the track, `--text-faint` for other people's or past data (the
+exact number is always printed or in the aria-label, so the grey is never the
+only carrier), `--accent` for the caller's own data and the current period —
+accent means "you", never a competitor.
+
+- **`Ring{Value, Total, Size, Tone, Center}`** — a share of a total as a
+  donut: arc = Value/Total of the circle, flat ends, starting at 12 o'clock.
+  `RingToneYou` paints the arc in accent; `RingToneGrey` (competitors,
+  assistants) in grey. Stroke interpolates the spec's two canonical sizes
+  (22px at 172px, 6px at 40px). `Center` prints the big value over
+  "of <total>"; small rings leave it off and carry the numbers beside them.
+  Total 0 renders the empty track — no division by zero, no NaN.
+- **`BarList{Rows, Total}`** — compares rows against a SHARED scale: width =
+  Count/Total of the track, where Total is the real total the caller declares
+  (120 answers, 15 visits), **never the largest row**. Scaling to the leader
+  is the lie this component exists to kill: it made a 35% bar render full
+  downstream while the label read "% of 120". `BarRow{Label, Count, Highlight,
+  Note}` — one Highlight row per list (accent, "you"), `Note` a small muted
+  suffix ("tied with you"). No dividers between rows.
+- **`Columns{Series, Current}`** — counts over time, scaled to the SERIES MAX
+  (a time series has no external total; the max is the honest scale). Value
+  printed above each bar, label below, all grey except `Current` (the accent
+  index; negative = none). One chart per page hero, at most.
+
+Use `Funnel` for a stage funnel where the caller owns the percentages; use
+`BarList` when a real total exists and the bars must not lie about it.
