@@ -30,10 +30,11 @@ const (
 // Recognised ChromeState.Skin values. A skin is a complete re-valuing of the
 // design tokens plus structural overrides, selected by data-skin on <html>.
 // SkinGraphite (the zero value) is the canon every consumer has always had and
-// emits nothing extra; SkinIris is the opt-in light-first skin.
+// emits nothing extra; SkinIris and SkinOxfoundry are opt-in light-first skins.
 const (
-	SkinGraphite = "graphite"
-	SkinIris     = "iris"
+	SkinGraphite  = "graphite"
+	SkinIris      = "iris"
+	SkinOxfoundry = "oxfoundry"
 )
 
 // resolveSkin is total, mirroring themeClass: any value that is not a
