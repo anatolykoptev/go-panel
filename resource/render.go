@@ -67,6 +67,7 @@ func (p *Panel) chromeStateFrom(r *http.Request) shell.ChromeState {
 	state.StaticBase = p.basePath + "/static"
 	state.CollapsedGroups = collapsedGroupsFromCookie(r)
 	state.Profile = p.profileFor(r)
+	state.Brand = p.brand
 	return state
 }
 

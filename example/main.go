@@ -18,6 +18,7 @@ import (
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/resource"
+	"github.com/anatolykoptev/go-panel/shell"
 	"github.com/anatolykoptev/go-panel/tenant"
 )
 
@@ -189,6 +190,9 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 		DefaultTheme: theme,
 		Skins:        skins,
 		Strings:      demoStrings(),
+		// The brand slot: a ring-with-check mark beside the product name in the
+		// sidebar header and on the login page.
+		Brand: shell.Brand{Mark: demoBrandMark(), Name: "go-panel demo"},
 	})
 
 	placesResource := resource.Resource{
