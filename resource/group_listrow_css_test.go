@@ -78,7 +78,7 @@ func TestListRowCSS_TrailingStacksAt640(t *testing.T) {
 // .group rule → RED.
 func TestGroupCSS_SurfaceAndRadius(t *testing.T) {
 	rule := cssRuleBody(t, renderedStyles(t), ".group{")
-	if regexp.MustCompile(`(^|;)border[^-:]`).MatchString(rule) {
+	if regexp.MustCompile(`(^|;)border(-top|-right|-bottom|-left)?:`).MatchString(rule) {
 		t.Errorf(".group draws a border — the spec's container has none: %s", rule)
 	}
 	for _, want := range []string{"background:var(--bg-raised)", "border-radius:.875rem", "padding:1.5rem"} {

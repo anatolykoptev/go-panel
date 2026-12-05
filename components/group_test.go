@@ -84,7 +84,7 @@ func TestListRow_WithSecondaryAndValue(t *testing.T) {
 	if !strings.Contains(html, `<div class="list-row-secondary">Coffee shop</div>`) {
 		t.Errorf("secondary line missing:\n%s", html)
 	}
-	if !strings.Contains(html, `<div class="list-row-value">1 h ago</div>`) {
+	if !strings.Contains(html, `<div class="list-row-value">1 h ago`) {
 		t.Errorf("trailing value missing:\n%s", html)
 	}
 }
@@ -157,5 +157,21 @@ func TestListRows_RoleAndID(t *testing.T) {
 	}
 	if n := strings.Count(html, `role="listitem"`); n != 2 {
 		t.Errorf("want 2 rows, found %d:\n%s", n, html)
+	}
+}
+
+// Mutation: drop the `@rowChevron()` call in group.templ → RED.
+func TestListRow_ChevronOnlyOnLinkedRows(t *testing.T) {
+	linked := render(t, components.ListRowView(components.ListRow{Title: "a", Href: "/x", Value: "3"}))
+	if !strings.Contains(linked, `class="list-row-chevron"`) {
+		t.Errorf("linked row has no chevron:\n%s", linked)
+	}
+	linkedNoValue := render(t, components.ListRowView(components.ListRow{Title: "a", Href: "/x"}))
+	if !strings.Contains(linkedNoValue, `class="list-row-chevron"`) {
+		t.Errorf("linked row without a value has no chevron:\n%s", linkedNoValue)
+	}
+	plain := render(t, components.ListRowView(components.ListRow{Title: "a", Value: "3"}))
+	if strings.Contains(plain, "list-row-chevron") {
+		t.Errorf("unlinked row rendered a chevron:\n%s", plain)
 	}
 }

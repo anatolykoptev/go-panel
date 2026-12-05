@@ -91,3 +91,38 @@ func TestExampleList_UsesFilterLabelsAndEmphasis(t *testing.T) {
 		t.Errorf("example list does not show a labelled chip and an emphasised row")
 	}
 }
+
+// The list row's Answer action must hand htmx back a list row, not an
+// unrelated queue row.
+//
+// Mutation: point the "Answer" action in showcase.templ back at
+// /admin/showcase/take → RED.
+func TestShowcase_AnswerActionReturnsListRow(t *testing.T) {
+	h := buildPanel([]byte(testHMACKey), "admin", "demo").Handler()
+	ck := loginCookie(t, h)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, showcasePath, nil)
+	req.AddCookie(ck)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	body := rec.Body.String()
+	i := strings.Index(body, `id="lr-answer"`)
+	if i < 0 {
+		t.Fatal("no lr-answer row on the showcase")
+	}
+	row := body[i:]
+	if !strings.Contains(row[:strings.Index(row, `class="list-row-action"`)+400], `action="/admin/showcase/answer"`) {
+		t.Fatalf("Answer does not post to /admin/showcase/answer")
+	}
+	tok := regexp.MustCompile(`name="_csrf" value="([^"]+)"`).FindStringSubmatch(body)[1]
+	f := url.Values{"_csrf": {tok}}
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/admin/showcase/answer", strings.NewReader(f.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("HX-Request", "true")
+	r.AddCookie(ck)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	out := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(out, `class="list-row"`) || !strings.Contains(out, `id="lr-answer"`) || strings.Contains(out, "queue-row") {
+		t.Errorf("answer response is not a list row (code %d):\n%s", w.Code, out)
+	}
+}

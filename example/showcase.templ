@@ -100,8 +100,8 @@ func showcaseListRows(d showcaseData) []components.ListRow {
 		{ID: "lr-1", Title: "BMW DME Unlock", Value: "3"},
 		{Title: "Electrical, diagnostics and coding. Nothing else.", Href: showcasePath, Value: "2"},
 		{Title: "Anna Belova", Secondary: "Coffee shop · 30 000 · from page «Best coffee shops»", Value: "1 h ago"},
-		{Title: "10 questions are waiting on you", Secondary: "The fix drafts need facts only you have.",
-			Action: &components.RowAction{Label: "Answer", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/take")}},
+		{ID: "lr-answer", Title: "10 questions are waiting on you", Secondary: "The fix drafts need facts only you have.",
+			Action: &components.RowAction{Label: "Answer", Variant: components.VariantPrimary, Post: post(d, "/admin/showcase/answer")}},
 		{Title: "A very long row title that keeps going past the width a phone screen can offer so the wrapping is visible", Secondary: "Wraps at word boundaries, never per letter"},
 	}
 }

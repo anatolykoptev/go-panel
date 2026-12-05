@@ -62,6 +62,21 @@ func mountShowcase(p *resource.Panel) {
 			}
 		},
 	})
+	// "Answer" returns the re-rendered list row it sits in (hx-target is
+	// "closest .list-row"), never a queue row.
+	p.MountAction(resource.ActionSpec{
+		Path: "showcase/answer",
+		Handler: func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("HX-Request") != "true" {
+				http.Redirect(w, r, showcasePath, http.StatusSeeOther)
+				return
+			}
+			row := components.ListRow{ID: "lr-answer", Title: "Questions answered", Secondary: "Drafts can use your facts now.", Value: "Done"}
+			if err := components.ListRowView(row).Render(r.Context(), w); err != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+			}
+		},
+	})
 	p.MountAction(resource.ActionSpec{
 		Path: "showcase/status/{slug}",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
