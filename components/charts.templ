@@ -17,8 +17,6 @@ import (
 
 const (
 	ringMinStroke = 4.0
-	// ringMinSize keeps the radius positive under the stroke floor.
-	ringMinSize = 12
 	// The stroke interpolates between the two canonical sizes from the
 	// design spec: 22 px stroke at 172 px, 6 px at 40 px, flat ends.
 	ringSmallSize   = 40
@@ -69,12 +67,12 @@ func ringSize(r Ring) int {
 	if r.Size <= 0 {
 		return ringLargeSize // the hero size; small rings pass Size 40
 	}
-	return max(ringMinSize, r.Size)
+	return r.Size
 }
 
 func ringStroke(size int) float64 {
 	s := ringSmallStroke + float64(size-ringSmallSize)*(ringLargeStroke-ringSmallStroke)/(ringLargeSize-ringSmallSize)
-	return math.Max(ringMinStroke, s)
+	return math.Min(math.Max(ringMinStroke, s), float64(size)/2)
 }
 
 // ringFraction is the share of the circle the arc covers, clamped to [0,1].
