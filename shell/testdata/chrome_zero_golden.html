@@ -615,11 +615,11 @@
 		.timeline-meta{margin-top:.1875rem;font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary)}
 		/* ── KPI strip (components.KPIStrip): one bordered container, divided cells.
 		   Delta is arrow + text + colour; colour alone never carries direction. */
-		.kpi-strip{display:flex;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised);overflow:hidden;margin-bottom:1.25rem}
-		.kpi-cell{flex:1 1 0;min-width:0;padding:1rem 1.25rem;border-left:1px solid var(--border-subtle);container-type:inline-size}
+		.kpi-strip{container-type:inline-size;display:flex;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised);overflow:hidden;margin-bottom:1.25rem}
+		.kpi-cell{flex:1 1 0;min-width:0;padding:1rem 1.25rem;border-left:1px solid var(--border-subtle)}
 		.kpi-cell:first-child{border-left:0}
 		.kpi-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary)}
-		.kpi-value{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.25rem;font-family:var(--font-mono);font-size:clamp(1rem,16cqi,1.75rem);font-weight:700;line-height:1.2;color:var(--text-primary)}
+		.kpi-value{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.25rem;font-family:var(--font-mono);font-size:clamp(1rem,4cqi,1.75rem);white-space:nowrap;font-weight:700;line-height:1.2;color:var(--text-primary)}
 		.kpi-delta{margin-top:.25rem;font-size:.75rem;font-weight:600;color:var(--text-secondary)}
 		.kpi-delta-up{color:var(--positive)}
 		.kpi-delta-down{color:var(--negative)}
