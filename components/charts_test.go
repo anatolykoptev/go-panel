@@ -254,15 +254,26 @@ func TestColumns_CurrentIsExposedBeyondColour(t *testing.T) {
 	}
 }
 
-// TestRing_TinySizeKeepsPositiveRadius — Size 1..4 must not yield r <= 0.
+// TestRing_TinySizeKeepsPositiveRadius — Size 1..4 must not yield r <= 0 and
+// the SVG must carry the requested edge length, not a clamped one.
 //
-// Mutation: drop the ringMinSize clamp in ringSize → negative r → RED.
+// Mutation: restore `max(ringMinSize, r.Size)` or drop the stroke cap -> RED.
 func TestRing_TinySizeKeepsPositiveRadius(t *testing.T) {
 	html := renderChart(t, components.RingView(components.Ring{Value: 1, Total: 2, Size: 3}))
 	for _, m := range regexp.MustCompile(` r="(-?[0-9.]+)"`).FindAllStringSubmatch(html, -1) {
 		if r, _ := strconv.ParseFloat(m[1], 64); r <= 0 {
 			t.Errorf("radius %s is not positive", m[1])
 		}
+	}
+	for _, want := range []string{`width="3"`, `height="3"`, `viewBox="0 0 3 3"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("svg missing %s", want)
+		}
+	}
+
+	html8 := renderChart(t, components.RingView(components.Ring{Value: 1, Total: 2, Size: 8}))
+	if !strings.Contains(html8, `width="8"`) {
+		t.Errorf("Size 8 ring must render width=8, got html without it")
 	}
 }
 
