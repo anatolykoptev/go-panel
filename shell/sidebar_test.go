@@ -849,12 +849,12 @@ func TestChrome_ZeroFields_GoldenStable(t *testing.T) {
 // TestKPIValueScalesToItsCell confirms a KPI value is sized from its own cell, so four cells in a
 // half-width card do not print "17 of 30" over the next cell (OxAnswer company cards, 2026-12-05).
 // Mutation: a fixed font-size on `:root[data-skin=oxfoundry] .kpi-value` or on `.kpi-value`, or
-// dropping `container-type:inline-size` from `.kpi-cell` -> FAIL.
+// dropping `container-type:inline-size` from `.kpi-strip` -> FAIL.
 func TestKPIValueScalesToItsCell(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinOxfoundry})
 	html := renderLayout(t, ctx, nil)
-	if got := cssDeclaration(t, cssBlockForSelector(t, html, ".kpi-cell"), "container-type"); got != "inline-size" {
-		t.Fatalf(".kpi-cell container-type = %q, want inline-size", got)
+	if got := cssDeclaration(t, cssBlockForSelector(t, html, ".kpi-strip"), "container-type"); got != "inline-size" {
+		t.Fatalf(".kpi-strip container-type = %q, want inline-size (values size from the strip's width)", got)
 	}
 	for _, sel := range []string{".kpi-value", ":root[data-skin=oxfoundry] .kpi-value"} {
 		size := ""
