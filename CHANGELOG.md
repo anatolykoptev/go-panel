@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.25](https://github.com/anatolykoptev/go-panel/compare/v0.23.24...v0.23.25) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** KPI values size from the strip width, never wrap ([#230](https://github.com/anatolykoptev/go-panel/issues/230)) ([c190298](https://github.com/anatolykoptev/go-panel/commit/c19029802c8b6b259d3c7a6230c9e28d29e4b8b3))
+
 ## [0.23.24](https://github.com/anatolykoptev/go-panel/compare/v0.23.23...v0.23.24) (2026-12-06)
 
 
