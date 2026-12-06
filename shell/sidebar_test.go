@@ -468,6 +468,72 @@ func TestGroupCollapseCSSExists(t *testing.T) {
 	}
 }
 
+func cssBlockForSelector(t *testing.T, html, selector string) string {
+	t.Helper()
+	start := strings.Index(html, selector+"{")
+	if start < 0 {
+		t.Fatalf("CSS selector %q missing", selector)
+	}
+	start += len(selector) + 1
+	end := strings.Index(html[start:], "}")
+	if end < 0 {
+		t.Fatalf("CSS selector %q has no closing brace", selector)
+	}
+	return html[start : start+end]
+}
+
+func cssDeclaration(t *testing.T, block, property string) string {
+	t.Helper()
+	for _, decl := range strings.Split(block, ";") {
+		name, value, ok := strings.Cut(decl, ":")
+		if ok && strings.TrimSpace(name) == property {
+			return strings.TrimSpace(value)
+		}
+	}
+	t.Fatalf("CSS declaration %q missing in {%s}", property, block)
+	return ""
+}
+
+func paddingLeftValue(t *testing.T, shorthand string) string {
+	t.Helper()
+	parts := strings.Fields(shorthand)
+	switch len(parts) {
+	case 1:
+		return parts[0]
+	case 2, 3:
+		return parts[1]
+	case 4:
+		return parts[3]
+	default:
+		t.Fatalf("invalid padding shorthand %q", shorthand)
+		return ""
+	}
+}
+
+// TestOxfoundrySidebarGroupLabelAlignsWithItems confirms the oxfoundry group
+// label uses the same left inset as a sidebar item, and that the skin removes
+// the collapse caret (oxfoundry groups do not collapse).
+// Mutation: shell/skin_oxfoundry.templ CSS line
+// `:root[data-skin=oxfoundry] .sidebar-group-label{padding:1rem .75rem .25rem}`
+// reverted to the base `.sidebar-group-label` inset -> the equality assertion goes RED.
+func TestOxfoundrySidebarGroupLabelAlignsWithItems(t *testing.T) {
+	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinOxfoundry})
+	html := renderLayout(t, ctx, nil)
+
+	itemPadding := cssDeclaration(t, cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-item"), "padding")
+	labelPadding := cssDeclaration(t, cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-group-label"), "padding")
+	itemLeft := paddingLeftValue(t, itemPadding)
+	labelLeft := paddingLeftValue(t, labelPadding)
+	if labelLeft != itemLeft {
+		t.Fatalf("oxfoundry sidebar group label left padding %q != sidebar item left padding %q (label padding %q, item padding %q)", labelLeft, itemLeft, labelPadding, itemPadding)
+	}
+
+	after := cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-group-label::after")
+	if got := cssDeclaration(t, after, "content"); got != "none" {
+		t.Fatalf("oxfoundry sidebar group caret content = %q, want none", got)
+	}
+}
+
 // TestOnlyCollapsedGroupGetsAttribute confirms that when multiple groups exist
 // and only one is in CollapsedGroups, only that group carries data-collapsed.
 // Falsification: apply data-collapsed to all groups → second group fails → FAIL.
@@ -664,6 +730,31 @@ func TestMobileDrawerCSSPresent(t *testing.T) {
 	}
 	if !strings.Contains(html, ".sidebar--open{") {
 		t.Fatal("mobile drawer CSS: .sidebar--open rule must be present")
+	}
+}
+
+// TestKPIStripPhoneGridCSS confirms the narrow-phone KPI strip wraps into a
+// two-column grid with 1px rules instead of remaining a horizontal scroller.
+// Mutation: shell/styles.templ CSS line
+// `.kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}`
+// reverted to horizontal scrolling inside @media(max-width:640px) -> RED.
+func TestKPIStripPhoneGridCSS(t *testing.T) {
+	html := renderLayout(t, context.Background(), nil)
+	media := "@media(max-width:640px){"
+	start := strings.Index(html, media)
+	if start < 0 {
+		t.Fatal("phone CSS: @media(max-width:640px) rule must be present")
+	}
+	phoneCSS := html[start:]
+	for _, want := range []string{
+		".kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}",
+		".kpi-cell{border-left:0}",
+		".kpi-cell:nth-child(even){border-left:1px solid var(--border-subtle)}",
+		".kpi-cell:nth-child(n+3){border-top:1px solid var(--border-subtle)}",
+	} {
+		if !strings.Contains(phoneCSS, want) {
+			t.Errorf("phone KPI grid CSS missing %q", want)
+		}
 	}
 }
 
