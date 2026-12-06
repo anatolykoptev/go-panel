@@ -845,3 +845,32 @@ func TestChrome_ZeroFields_GoldenStable(t *testing.T) {
 		t.Fatalf("rendered HTML differs from golden %s\nRefresh with: go test ./shell/ -update", goldenPath)
 	}
 }
+
+// TestKPIValueScalesToItsCell confirms a KPI value is sized from its own cell, so four cells in a
+// half-width card do not print "17 of 30" over the next cell (OxAnswer company cards, 2026-12-05).
+// Mutation: a fixed font-size on `:root[data-skin=oxfoundry] .kpi-value` or on `.kpi-value`, or
+// dropping `container-type:inline-size` from `.kpi-cell` -> FAIL.
+func TestKPIValueScalesToItsCell(t *testing.T) {
+	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinOxfoundry})
+	html := renderLayout(t, ctx, nil)
+	if got := cssDeclaration(t, cssBlockForSelector(t, html, ".kpi-cell"), "container-type"); got != "inline-size" {
+		t.Fatalf(".kpi-cell container-type = %q, want inline-size", got)
+	}
+	for _, sel := range []string{".kpi-value", ":root[data-skin=oxfoundry] .kpi-value"} {
+		size := ""
+		for rest := html; ; {
+			i := strings.Index(rest, sel+"{")
+			if i < 0 {
+				break
+			}
+			rest = rest[i+len(sel)+1:]
+			block, _, _ := strings.Cut(rest, "}")
+			if strings.Contains(block, "font-size:") {
+				size = cssDeclaration(t, block, "font-size") // the last rule with a size wins in the cascade
+			}
+		}
+		if !strings.HasPrefix(size, "clamp(") || !strings.Contains(size, "cqi") {
+			t.Fatalf("%s font-size = %q, want a clamp() on the cell's width (cqi)", sel, size)
+		}
+	}
+}
