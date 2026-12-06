@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.24](https://github.com/anatolykoptev/go-panel/compare/v0.23.23...v0.23.24) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** KPI values scale to their cell ([#228](https://github.com/anatolykoptev/go-panel/issues/228)) ([bcd9714](https://github.com/anatolykoptev/go-panel/commit/bcd97147d7782effd1d47b8220ec10958360c17e))
+
 ## [0.23.23](https://github.com/anatolykoptev/go-panel/compare/v0.23.22...v0.23.23) (2026-12-06)
 
 
