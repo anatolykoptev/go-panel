@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.23](https://github.com/anatolykoptev/go-panel/compare/v0.23.22...v0.23.23) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** oxfoundry sidebar group labels align with items, KPI strip wraps on phones ([#226](https://github.com/anatolykoptev/go-panel/issues/226)) ([5f072d8](https://github.com/anatolykoptev/go-panel/commit/5f072d82f26cb64b15b224509d8d862e7ae98fa7))
+
 ## [0.23.22](https://github.com/anatolykoptev/go-panel/compare/v0.23.21...v0.23.22) (2026-12-05)
 
 
