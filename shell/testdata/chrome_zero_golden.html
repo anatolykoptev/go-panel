@@ -741,6 +741,10 @@
 			.crm-table[data-stack] td[colspan]::before{content:none}
 		}
 		@media(max-width:640px){
+			.kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}
+			.kpi-cell{border-left:0}
+			.kpi-cell:nth-child(even){border-left:1px solid var(--border-subtle)}
+			.kpi-cell:nth-child(n+3){border-top:1px solid var(--border-subtle)}
 			.group{padding:1.125rem}
 			.list-row{grid-template-columns:minmax(0,1fr);gap:.25rem}
 			.list-row-value{justify-self:start}
