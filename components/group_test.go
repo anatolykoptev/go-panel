@@ -160,6 +160,57 @@ func TestListRows_RoleAndID(t *testing.T) {
 	}
 }
 
+// Mutation: in group.templ make the Href+Action branch skip the chevron again
+// (drop the `@rowChevronLink(r.Href)` inside .list-row-action) → RED.
+// Mutation: render the chevron as a bare `@rowChevron()` (no anchor) → RED on
+// the list-row-chevron-link assertions.
+func TestListRow_ChevronIsATappableAnchor(t *testing.T) {
+	// Href+Action: the chevron cue survives next to the control, after it,
+	// and points at the row Href.
+	withAction := render(t, components.ListRowView(components.ListRow{
+		Title: "t", Href: "/admin/x/1",
+		Action: &components.RowAction{Label: "Open", Variant: components.VariantGhost, Href: "/edit"},
+	}))
+	if !strings.Contains(withAction, `class="list-row-chevron"`) {
+		t.Errorf("Href+Action row has no chevron:\n%s", withAction)
+	}
+	if !strings.Contains(withAction, `<a class="list-row-chevron-link" href="/admin/x/1" aria-hidden="true" tabindex="-1">`) {
+		t.Errorf("chevron anchor missing or not pointing at the row Href:\n%s", withAction)
+	}
+	if strings.Index(withAction, "list-row-chevron-link") < strings.Index(withAction, `>Open</a>`) {
+		t.Errorf("chevron must sit after the action control:\n%s", withAction)
+	}
+
+	// Href+Value: same anchor inside the value cell.
+	withValue := render(t, components.ListRowView(components.ListRow{Title: "t", Href: "/admin/x/2", Value: "3"}))
+	if !strings.Contains(withValue, `<a class="list-row-chevron-link" href="/admin/x/2" aria-hidden="true" tabindex="-1">`) {
+		t.Errorf("Href+Value row chevron anchor missing:\n%s", withValue)
+	}
+
+	// Href only: anchor present even without a value or an action.
+	hrefOnly := render(t, components.ListRowView(components.ListRow{Title: "t", Href: "/admin/x/3"}))
+	if !strings.Contains(hrefOnly, `<a class="list-row-chevron-link" href="/admin/x/3" aria-hidden="true" tabindex="-1">`) {
+		t.Errorf("Href-only row chevron anchor missing:\n%s", hrefOnly)
+	}
+
+	// No Href: no chevron, no anchor, even with a value or an action.
+	plain := render(t, components.ListRowView(components.ListRow{Title: "t", Value: "3"}))
+	for _, absent := range []string{"list-row-chevron", "list-row-chevron-link"} {
+		if strings.Contains(plain, absent) {
+			t.Errorf("unlinked row rendered %s:\n%s", absent, plain)
+		}
+	}
+	plainAction := render(t, components.ListRowView(components.ListRow{
+		Title:  "t",
+		Action: &components.RowAction{Label: "Open", Variant: components.VariantGhost, Href: "/edit"},
+	}))
+	for _, absent := range []string{"list-row-chevron", "list-row-chevron-link"} {
+		if strings.Contains(plainAction, absent) {
+			t.Errorf("unlinked action row rendered %s:\n%s", absent, plainAction)
+		}
+	}
+}
+
 // Mutation: drop the `@rowChevron()` call in group.templ → RED.
 func TestListRow_ChevronOnlyOnLinkedRows(t *testing.T) {
 	linked := render(t, components.ListRowView(components.ListRow{Title: "a", Href: "/x", Value: "3"}))

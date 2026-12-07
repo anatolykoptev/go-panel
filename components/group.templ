@@ -83,16 +83,29 @@ templ ListRowView(r ListRow) {
 				} else {
 					<a class={ btnClass(r.Action.Variant) } href={ r.Action.Href }>{ r.Action.Label }</a>
 				}
+				if r.Href != "" {
+					@rowChevronLink(r.Href)
+				}
 			</div>
 		} else if r.Value != "" || r.Href != "" {
 			<div class="list-row-value">
 				{ r.Value }
 				if r.Href != "" {
-					@rowChevron()
+					@rowChevronLink(r.Href)
 				}
 			</div>
 		}
 	</div>
+}
+
+// rowChevronLink renders the chevron as its own anchor to the row Href: the
+// persistent cue is also a second, larger tap target next to the control or
+// value. The title anchor stays the accessible link — this one is aria-hidden
+// and out of the tab order (tabindex -1).
+templ rowChevronLink(href string) {
+	<a class="list-row-chevron-link" href={ href } aria-hidden="true" tabindex="-1">
+		@rowChevron()
+	</a>
 }
 
 // rowChevron is the muted trailing affordance of a linked row (Lucide
