@@ -85,7 +85,7 @@ type Unit struct {
 // UnitLabels is the visible and screen-reader text. Zero fields fall back to
 // English.
 type UnitLabels struct {
-	Place, Legend                                       string
+	Place, Legend                                      string
 	Free, Hold, Sale, RenewalDue, Unverified, Conflict string
 }
 

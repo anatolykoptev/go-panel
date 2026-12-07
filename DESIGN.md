@@ -278,7 +278,7 @@ sentence-case heading and one muted subtitle line. Never nested.
 grouped list inside it: title (medium weight, becomes a link when `Href` is
 set), an optional muted second line, and one trailing thing — a right-aligned
 tabular `Value`, or a `RowAction` control. When both are set the action wins:
-a row states a figure or offers a control, never both. Dividers are hairlines
+a row states a figure or offers a control, never both. A row with an `Href` ends in a muted chevron that is itself a link target (also next to an action control). Dividers are hairlines
 inset to the text column, the last row borderless. Titles wrap at word
 boundaries (`overflow-wrap:break-word`) — never an ellipsis, never per-letter;
 at ≤640px the trailing value stacks under the title. This is what a short
