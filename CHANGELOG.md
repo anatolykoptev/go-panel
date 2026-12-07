@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.27](https://github.com/anatolykoptev/go-panel/compare/v0.23.26...v0.23.27) (2026-12-07)
+
+
+### Fixed
+
+* **resource:** escape the row id in the Delete and Restore hx-post URLs ([#237](https://github.com/anatolykoptev/go-panel/issues/237)) ([dbe1a61](https://github.com/anatolykoptev/go-panel/commit/dbe1a6196bcde7a05b0de9e7af80a76068b31ea5))
+
 ## [0.23.26](https://github.com/anatolykoptev/go-panel/compare/v0.23.25...v0.23.26) (2026-12-07)
 
 
