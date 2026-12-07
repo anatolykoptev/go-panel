@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.26](https://github.com/anatolykoptev/go-panel/compare/v0.23.25...v0.23.26) (2026-12-07)
+
+
+### Fixed
+
+* **components:** honor Ring.Size for tiny rings by capping the stroke ([#232](https://github.com/anatolykoptev/go-panel/issues/232)) ([c8d29d3](https://github.com/anatolykoptev/go-panel/commit/c8d29d37a6d8f6e8fd8e78292df8848211444714))
+* **components:** ListRow shows a tappable chevron on every linked row ([#234](https://github.com/anatolykoptev/go-panel/issues/234)) ([1cbe0b0](https://github.com/anatolykoptev/go-panel/commit/1cbe0b0858138ffae8261273aec1984b523f3123))
+
 ## [0.23.25](https://github.com/anatolykoptev/go-panel/compare/v0.23.24...v0.23.25) (2026-12-06)
 
 
