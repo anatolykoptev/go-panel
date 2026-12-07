@@ -51,7 +51,7 @@ type listPageData struct {
 // PathEscape because id is a database value. A slug with a slash in it does not
 // error, it silently builds a URL pointing somewhere else.
 func rowPath(d listPageData, id string, suffix string) string {
-	return d.BasePath + "/" + d.Resource.Name + "/" + url.PathEscape(id) + suffix
+	return resourceRowPath(d.BasePath, d.Resource.Name, id, suffix)
 }
 
 // rowDetailHref is where a row's FIRST cell links to, or "" for no link.
@@ -1188,9 +1188,9 @@ func listRow(d listPageData, row Row) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var60 string
-				templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.ResolveAttributeValue(d.BasePath + "/" + d.Resource.Name + "/" + row.ID + "/delete")
+				templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.ResolveAttributeValue(resourceRowPath(d.BasePath, d.Resource.Name, row.ID, "/delete"))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `resource/list.templ`, Line: 341, Col: 77}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `resource/list.templ`, Line: 341, Col: 79}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var60)
 				if templ_7745c5c3_Err != nil {
@@ -1315,9 +1315,9 @@ func deletedRow(d listPageData, id string, label string) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var67 string
-		templ_7745c5c3_Var67, templ_7745c5c3_Err = templ.ResolveAttributeValue(d.BasePath + "/" + d.Resource.Name + "/" + id + "/restore")
+		templ_7745c5c3_Var67, templ_7745c5c3_Err = templ.ResolveAttributeValue(resourceRowPath(d.BasePath, d.Resource.Name, id, "/restore"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `resource/list.templ`, Line: 372, Col: 72}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `resource/list.templ`, Line: 372, Col: 74}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var67)
 		if templ_7745c5c3_Err != nil {

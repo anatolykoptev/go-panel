@@ -132,7 +132,7 @@ templ trashRow(d trashPageData, s trashSection, row Row) {
 			<button
 				type="button"
 				class="row-undo"
-				hx-post={ d.BasePath + "/" + s.Resource.Name + "/" + row.ID + "/restore" }
+				hx-post={ resourceRowPath(d.BasePath, s.Resource.Name, row.ID, "/restore") }
 				hx-vals={ csrfVals(d.CSRFToken) }
 				aria-label={ str.RestoreRowLabel(row.ID) }
 			>{ str.Undo }</button>
