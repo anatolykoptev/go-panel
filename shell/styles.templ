@@ -719,9 +719,11 @@ templ layoutStyles() {
 		.list-row-chevron{flex:none;color:var(--text-secondary)}
 		/* The chevron anchor is a tap target, not a visual element: a 44x44 box
 		   whose negative margins collapse its layout footprint back to the 16px
-		   glyph, so neither the row height nor the spacing changes. */
+		   glyph, so neither the row height nor the spacing changes. The action row's
+		   gap equals the box overhang (.875rem) so the tap box never covers the
+		   control beside it. */
 		.list-row-chevron-link{display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;margin:-.875rem;color:var(--text-secondary);text-decoration:none}
-		.list-row-action{display:inline-flex;align-items:center;gap:.5rem;justify-self:end}
+		.list-row-action{display:inline-flex;align-items:center;gap:.875rem}
 		.list-row-action form{margin:0}
 		/* ── Narrow screens. */
 		@media(max-width:767px){
