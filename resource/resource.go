@@ -1723,6 +1723,23 @@ func restoreHandler(p *Panel, r Resource) http.HandlerFunc {
 	}
 }
 
+// resourceRowPath builds a per-row URL under a resource:
+// {basePath}/{resourceName}/{id}{suffix}. It is the single escaping point for
+// every row-level link and hx-post target the framework emits: id is a database
+// value, and a slug containing '/', '?' or '#' concatenated raw either stops
+// matching the {id} single-segment route or, after browser normalisation, aims
+// the POST at a different resource's route. PathEscape rather than the isIDRune
+// allowlist: the allowlist exists for the ?restorable= toast, where dropping a
+// non-id-shaped value is correct, but a valid slugged id must still reach its
+// own row here — escaped, not dropped.
+//
+// Note this cannot fix the id "..": browsers normalise %2e%2e back to a dot
+// segment before the request leaves, so no escaping survives. Consumers keying
+// rows on arbitrary strings must keep ".." out of their ids regardless.
+func resourceRowPath(basePath, resourceName, id, suffix string) string {
+	return basePath + "/" + resourceName + "/" + url.PathEscape(id) + suffix
+}
+
 // restorableIDParam sanitises the ?restorable= value before it reaches a URL in
 // the rendered toast. Anything that is not a plain id is dropped rather than
 // escaped: the parameter exists to name a row this admin just deleted, and a
