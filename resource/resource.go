@@ -1194,7 +1194,7 @@ func (p *Panel) requireTenant(next http.HandlerFunc) http.HandlerFunc {
 		if err != nil || !ok {
 			slog.WarnContext(r.Context(), "resource: tenant-denied",
 				"tenant", t.CitySlug,
-				"path", r.URL.Path,
+				"path", sanitizeForLog(r.URL.Path),
 				"method", r.Method,
 				"err", err,
 			)
@@ -2267,11 +2267,11 @@ func validateFilterGroupLabels(r Resource) {
 // time for the same misconfiguration; this covers a page that mounts without it.
 func (p *Panel) CSRFToken(r *http.Request) string {
 	if len(p.csrfKey) < minCSRFKeyLen {
-		slog.Error("resource: CSRFToken called without a usable Config.CSRFKey", "path", r.URL.Path)
+		slog.Error("resource: CSRFToken called without a usable Config.CSRFKey", "path", sanitizeForLog(r.URL.Path))
 		return ""
 	}
 	if _, ok := p.auth.(sessionCookier); !ok {
-		slog.Error("resource: CSRFToken: authenticator has no SessionCookieName()", "path", r.URL.Path)
+		slog.Error("resource: CSRFToken: authenticator has no SessionCookieName()", "path", sanitizeForLog(r.URL.Path))
 		return ""
 	}
 	return csrf.Issue(p.csrfKey, p.sessionValue(r), csrf.DefaultTTL)
