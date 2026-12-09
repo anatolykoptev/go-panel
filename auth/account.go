@@ -62,6 +62,25 @@ type AccountStore interface {
 	CreateAccount(ctx context.Context, email, name, passwordHash, role string) (id string, created bool, err error)
 }
 
+// CredentialVerifier is an optional extension of AccountStore for a store that
+// checks the password itself, so the bcrypt hash never leaves it (for example a
+// SECURITY DEFINER SQL function: the application's database role then cannot
+// read the hash, and a stolen role cannot guess it offline). When the store
+// given to BcryptConfig implements it, the sign-in path and
+// VerifyAccountPassword call VerifyCredentials instead of GetByEmail plus
+// VerifyPassword.
+//
+// VerifyCredentials returns the account (PasswordHash left empty) when email and
+// password match an active account, and ErrAccountNotFound for a wrong password,
+// an unknown email or an inactive account, indistinguishably. Any other error is
+// a store failure and refuses the sign-in too. The implementation owns the
+// timing equalization between an unknown email and a wrong password. The flows
+// that need the stored hash (ChangePassword, RevokeOtherSessions) keep using
+// GetByEmail and are not supported by a store that withholds it.
+type CredentialVerifier interface {
+	VerifyCredentials(ctx context.Context, email, password string) (*Account, error)
+}
+
 // ErrSessionStale is returned by EpochStore when the caller's session is no
 // longer current: the account's credential epoch moved past the issue time of
 // the session that asked (a password change or sign-out-everywhere already
