@@ -425,6 +425,19 @@ func (a *BcryptTOTPAuth) mfaFromRequest(r *http.Request) (*sessionData, bool) {
 	return a.parseTokenWithDomain(c.Value, mfaPendingMacDomain)
 }
 
+// clearSessionCookie drops the session cookie.
+func (a *BcryptTOTPAuth) clearSessionCookie(w http.ResponseWriter) {
+	//nolint:gosec // Secure is configured per-environment; this only deletes the cookie.
+	http.SetCookie(w, &http.Cookie{
+		Name:     a.cookieName,
+		Path:     a.basePath,
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   a.secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 // clearMFACookie drops the mfa_pending cookie.
 func (a *BcryptTOTPAuth) clearMFACookie(w http.ResponseWriter) {
 	//nolint:gosec // Secure is configured per-environment; this cookie only deletes the mfa pending state.
@@ -436,6 +449,25 @@ func (a *BcryptTOTPAuth) clearMFACookie(w http.ResponseWriter) {
 		Secure:   a.secure,
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+// loginGET serves GET /login. A live session goes to the panel. A cookie whose MAC
+// is good but whose account was revoked (role changed, deactivated, password
+// rotated) must not: Require would send it straight back here, a redirect loop the
+// browser ends with ERR_TOO_MANY_REDIRECTS. It is dropped and the form is shown.
+func (a *BcryptTOTPAuth) loginGET(w http.ResponseWriter, r *http.Request) {
+	if a.liveSession(r) != nil {
+		http.Redirect(w, r, a.basePath+"/", http.StatusSeeOther)
+		return
+	}
+	if _, err := r.Cookie(a.cookieName); err == nil {
+		a.clearSessionCookie(w)
+	}
+	if _, ok := a.mfaFromRequest(r); ok {
+		a.renderMFA(r.Context(), w, "")
+		return
+	}
+	a.renderLogin(r.Context(), w, "")
 }
 
 // LoginHandler implements Authenticator: GET renders the form, POST runs the
@@ -452,15 +484,7 @@ func (a *BcryptTOTPAuth) LoginHandler() http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if r.Method != http.MethodPost {
-			if a.Verified(r) {
-				http.Redirect(w, r, a.basePath+"/", http.StatusSeeOther)
-				return
-			}
-			if _, ok := a.mfaFromRequest(r); ok {
-				a.renderMFA(r.Context(), w, "")
-				return
-			}
-			a.renderLogin(r.Context(), w, "")
+			a.loginGET(w, r)
 			return
 		}
 		const maxLoginBodyBytes = 4096
@@ -838,15 +862,7 @@ func (a *BcryptTOTPAuth) LogoutHandler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		//nolint:gosec // Secure is configured per-environment; logout only deletes the cookie.
-		http.SetCookie(w, &http.Cookie{
-			Name:     a.cookieName,
-			Path:     a.basePath,
-			MaxAge:   -1,
-			HttpOnly: true,
-			Secure:   a.secure,
-			SameSite: http.SameSiteLaxMode,
-		})
+		a.clearSessionCookie(w)
 		a.clearMFACookie(w)
 		http.Redirect(w, r, a.basePath+"/login", http.StatusSeeOther)
 	})

@@ -419,6 +419,46 @@ func TestBcrypt_RequireRevokesDeactivated(t *testing.T) {
 	}
 }
 
+// A role change revokes the session in Require; GET /login must then show the form
+// and drop the cookie, never redirect to the panel (which redirects back: a loop).
+// Mutation: in LoginHandler, test a.Verified(r) instead of a.liveSession(r) → RED.
+func TestBcrypt_LoginGETWithRevokedSessionShowsForm(t *testing.T) {
+	store := newFakeStore()
+	seedAccount(t, store, "u1", "op@example.com", "s3cret", "approver", true)
+	a := newBcryptAuth(t, store)
+	c := sessionCookie(loginPOST(a, "op@example.com", "s3cret"))
+	changed := *store.byID["u1"]
+	changed.Role = "owner" // role changed AFTER login
+	store.add(&changed)
+
+	r := httptest.NewRequest(http.MethodGet, "/admin/login", nil)
+	r.AddCookie(c)
+	w := httptest.NewRecorder()
+	a.LoginHandler().ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /login with a revoked session: want 200 (the form), got %d -> %q", w.Code, w.Header().Get("Location"))
+	}
+	cleared := false
+	for _, sc := range w.Result().Cookies() {
+		if sc.Name == c.Name && sc.MaxAge < 0 {
+			cleared = true
+		}
+	}
+	if !cleared {
+		t.Fatal("GET /login with a revoked session must delete the session cookie")
+	}
+
+	// A live session still goes straight to the panel.
+	c2 := sessionCookie(loginPOST(a, "op@example.com", "s3cret"))
+	r2 := httptest.NewRequest(http.MethodGet, "/admin/login", nil)
+	r2.AddCookie(c2)
+	w2 := httptest.NewRecorder()
+	a.LoginHandler().ServeHTTP(w2, r2)
+	if w2.Code != http.StatusSeeOther {
+		t.Fatalf("GET /login with a live session: want 303 to the panel, got %d", w2.Code)
+	}
+}
+
 func TestBcrypt_RequireRole(t *testing.T) {
 	store := newFakeStore()
 	seedAccount(t, store, "u1", "ed@example.com", "s3cret", "editor", true)
