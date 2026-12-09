@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.28](https://github.com/anatolykoptev/go-panel/compare/v0.23.27...v0.23.28) (2026-12-09)
+
+
+### Fixed
+
+* **auth:** GET /login with a revoked session shows the form instead of looping ([#245](https://github.com/anatolykoptev/go-panel/issues/245)) ([982d63e](https://github.com/anatolykoptev/go-panel/commit/982d63ebfe5ca784dc1f6f98153cbb2c8bd15d4c))
+* **resource:** escape the row id in the form, detail and singleton-redirect URLs ([#244](https://github.com/anatolykoptev/go-panel/issues/244)) ([b7ef114](https://github.com/anatolykoptev/go-panel/commit/b7ef114e4ed817015f00aa333a43a60a9ea64277))
+* **resource:** sanitise r.URL.Path at the four request-path log sites ([#241](https://github.com/anatolykoptev/go-panel/issues/241)) ([e2db146](https://github.com/anatolykoptev/go-panel/commit/e2db146b25416ba8516de08d505605e88ce76b58))
+
 ## [0.23.27](https://github.com/anatolykoptev/go-panel/compare/v0.23.26...v0.23.27) (2026-12-07)
 
 
