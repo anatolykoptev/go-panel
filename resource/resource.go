@@ -1017,7 +1017,7 @@ func mountListRoutes(p *Panel, r Resource, listHandler func(http.ResponseWriter,
 				listHandler(w, req, nav, false)
 				return
 			}
-			editURL := p.basePath + "/" + r.Name + "/" + rows[0].ID + "/edit"
+			editURL := resourceRowPath(p.basePath, r.Name, rows[0].ID, "/edit")
 			if render.IsHTMX(req) {
 				w.Header().Set("HX-Redirect", editURL)
 				w.WriteHeader(http.StatusOK)
@@ -2109,6 +2109,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		// whole affordance and there is no second place to keep in step.
 		if r.Writer != nil && r.Writer.Delete != nil && r.Writer.Restore != nil {
 			data.CSRFToken = csrf.Issue(p.csrfKey, p.sessionValue(req), csrf.DefaultTTL)
+			// A dropped id is intended: the toast is a convenience; the row stays restorable from the trash view.
 			data.RestorableID = restorableIDParam(q.Get("restorable"))
 		}
 

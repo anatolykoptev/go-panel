@@ -38,10 +38,7 @@ type listPageData struct {
 	Selected url.Values
 }
 
-// rowPath builds a per-row URL under this resource: {basePath}/{name}/{id}.
-//
-// PathEscape because id is a database value. A slug with a slash in it does not
-// error, it silently builds a URL pointing somewhere else.
+// rowPath builds a per-row URL under this resource; resourceRowPath owns the escaping rationale.
 func rowPath(d listPageData, id string, suffix string) string {
 	return resourceRowPath(d.BasePath, d.Resource.Name, id, suffix)
 }
@@ -151,7 +148,7 @@ templ listPageContent(d listPageData) {
 		// toast stays, which is the safe direction.
 		<div class="undo-toast" data-undo-after="5000" role="status">
 			<span>{ s.Deleted(d.Resource.Title) }</span>
-			<form method="POST" action={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name + "/" + d.RestorableID + "/restore") }>
+			<form method="POST" action={ templ.SafeURL(rowPath(d, d.RestorableID, "/restore")) }>
 				<input type="hidden" name={ csrfFormField } value={ d.CSRFToken }/>
 				<button type="submit" class="row-undo">{ s.Undo }</button>
 			</form>
@@ -338,7 +335,7 @@ templ listRow(d listPageData, row Row) {
 					<button
 						type="button"
 						class="row-delete"
-						hx-post={ resourceRowPath(d.BasePath, d.Resource.Name, row.ID, "/delete") }
+						hx-post={ rowPath(d, row.ID, "/delete") }
 						hx-vals={ csrfVals(d.CSRFToken) }
 						hx-target="closest tr"
 						hx-swap="outerHTML"
@@ -369,7 +366,7 @@ templ deletedRow(d listPageData, id string, label string) {
 			<button
 				type="button"
 				class="row-undo"
-				hx-post={ resourceRowPath(d.BasePath, d.Resource.Name, id, "/restore") }
+				hx-post={ rowPath(d, id, "/restore") }
 				hx-vals={ csrfVals(d.CSRFToken) }
 				hx-target="closest tr"
 				hx-swap="outerHTML"
