@@ -455,9 +455,17 @@ func (a *BcryptTOTPAuth) clearMFACookie(w http.ResponseWriter) {
 // is good but whose account was revoked (role changed, deactivated, password
 // rotated) must not: Require would send it straight back here, a redirect loop the
 // browser ends with ERR_TOO_MANY_REDIRECTS. It is dropped and the form is shown.
+// When the store cannot answer, the cookie may still be valid: keep it and ask
+// for a retry rather than signing the operator out over an outage.
 func (a *BcryptTOTPAuth) loginGET(w http.ResponseWriter, r *http.Request) {
-	if a.liveSession(r) != nil {
+	sd, unknown := a.checkSession(r)
+	if sd != nil {
 		http.Redirect(w, r, a.basePath+"/", http.StatusSeeOther)
+		return
+	}
+	if unknown {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w, "sign-in check is unavailable; try again in a few seconds", http.StatusServiceUnavailable)
 		return
 	}
 	if _, err := r.Cookie(a.cookieName); err == nil {
@@ -896,35 +904,43 @@ func (a *BcryptTOTPAuth) Require(next http.HandlerFunc) http.HandlerFunc {
 // crypto-valid session live for up to SessionTTL, trading availability
 // for instant revocation under a degraded store.
 func (a *BcryptTOTPAuth) liveSession(r *http.Request) *sessionData {
+	sd, _ := a.checkSession(r)
+	return sd
+}
+
+// checkSession is liveSession that also says when the answer is unknown: unknown
+// is true only when the store failed transiently and the session was denied
+// fail-closed, so a caller can tell "revoked" from "cannot tell right now".
+func (a *BcryptTOTPAuth) checkSession(r *http.Request) (sd *sessionData, unknown bool) {
 	c, err := r.Cookie(a.cookieName)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	sd, ok := a.parseToken(c.Value)
 	if !ok {
-		return nil
+		return nil, false
 	}
 	start := time.Now()
 	acct, err := a.store.GetByID(r.Context(), sd.UserID)
 	if err != nil {
 		if errors.Is(err, ErrAccountNotFound) {
-			return nil // account deleted -> revoke
+			return nil, false // account deleted -> revoke
 		}
 		a.observer.Observe(OpSessionRecheck, OutcomeError, time.Since(start))
 		if a.revocationFailOpen {
 			slog.Warn("auth: session recheck DB error — allowing crypto-valid token (RevocationFailOpen)", "err", err)
-			return sd // fail open only when explicitly requested
+			return sd, false // fail open only when explicitly requested
 		}
 		slog.Warn("auth: session recheck DB error — denying (fail-closed)", "err", err)
-		return nil // fail closed on transient DB error (default)
+		return nil, true // fail closed on transient DB error (default)
 	}
 	if acct == nil || !acct.Active || acct.Role != sd.Role {
-		return nil // deactivated, role changed, or store contract violation -> revoke
+		return nil, false // deactivated, role changed, or store contract violation -> revoke
 	}
 	if acct.PasswordChangedAt != nil && sd.Iat < acct.PasswordChangedAt.UnixMilli() {
-		return nil // password rotated after this token was issued -> revoke
+		return nil, false // password rotated after this token was issued -> revoke
 	}
-	return sd
+	return sd, false
 }
 
 // SessionFromRequest returns the validated, revocation-checked Session for r —

@@ -459,6 +459,30 @@ func TestBcrypt_LoginGETWithRevokedSessionShowsForm(t *testing.T) {
 	}
 }
 
+// A transient store error leaves the session's status unknown: GET /login keeps the
+// cookie (it may be valid) and asks for a retry, neither looping nor signing out.
+// Mutation: drop the `if unknown` branch in loginGET → RED (cookie deleted, 200).
+func TestBcrypt_LoginGETKeepsCookieOnStoreOutage(t *testing.T) {
+	store := newFakeStore()
+	seedAccount(t, store, "u1", "op@example.com", "s3cret", "approver", true)
+	a := newBcryptAuth(t, store)
+	c := sessionCookie(loginPOST(a, "op@example.com", "s3cret"))
+	store.simulateTransientErr(errors.New("connection reset"))
+
+	r := httptest.NewRequest(http.MethodGet, "/admin/login", nil)
+	r.AddCookie(c)
+	w := httptest.NewRecorder()
+	a.LoginHandler().ServeHTTP(w, r)
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("GET /login during a store outage: want 503, got %d", w.Code)
+	}
+	for _, sc := range w.Result().Cookies() {
+		if sc.Name == c.Name {
+			t.Fatal("GET /login during a store outage must not touch the session cookie")
+		}
+	}
+}
+
 func TestBcrypt_RequireRole(t *testing.T) {
 	store := newFakeStore()
 	seedAccount(t, store, "u1", "ed@example.com", "s3cret", "editor", true)
