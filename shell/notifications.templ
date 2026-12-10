@@ -20,6 +20,11 @@ func pollTrigger(n NotificationsChrome) string {
 	return "every " + strconv.Itoa(n.poll()) + "s"
 }
 
+// railBadgeURL is the badge route for the rail count that polls on its own.
+func railBadgeURL(n NotificationsChrome) string {
+	return n.BadgeURL + "?rail=1"
+}
+
 // bellIcon is the 16px bell in currentColor, like the gear: never a glyph.
 templ bellIcon() {
 	<svg class="gp-gear-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -48,9 +53,11 @@ templ notificationState(n NotificationsChrome, oob bool) {
 		id="gp-bell-state"
 		class="gp-bell-state"
 		aria-live="polite"
-		hx-get={ n.BadgeURL }
-		hx-trigger={ pollTrigger(n) }
-		hx-swap="outerHTML"
+		if !n.RailPolls {
+			hx-get={ n.BadgeURL }
+			hx-trigger={ pollTrigger(n) }
+			hx-swap="outerHTML"
+		}
 		if oob {
 			hx-swap-oob="true"
 		}
@@ -60,6 +67,37 @@ templ notificationState(n NotificationsChrome, oob bool) {
 			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
 		}
 	</span>
+}
+
+// NotificationRail is the count inside the sidebar row (the icon rail's, and the
+// single-user sidebar's). It is a display:contents wrapper so the pill keeps its
+// place in the row. In the single-user sidebar it is the polled element; in the
+// profile layout the pip polls and the badge route refreshes this one out of
+// band (NotificationRailOOB).
+templ NotificationRail(n NotificationsChrome, oob bool) {
+	{{ s := i18n.From(ctx) }}
+	<span
+		id="gp-bell-rail"
+		class="gp-bell-rail"
+		if n.RailPolls {
+			hx-get={ railBadgeURL(n) }
+			hx-trigger={ pollTrigger(n) }
+			hx-swap="outerHTML"
+		}
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if n.Unread > 0 {
+			<span class="sidebar-count">{ badgeText(n.Unread) }</span>
+			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
+		}
+	</span>
+}
+
+// NotificationRailOOB is NotificationRail as an out-of-band swap.
+templ NotificationRailOOB(n NotificationsChrome) {
+	@NotificationRail(n, true)
 }
 
 // bellButton opens the dropdown; without JS it would do nothing, so the rail
@@ -78,10 +116,7 @@ templ bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) {
 	<a class={ "sidebar-item", templ.KV("sidebar-rail-only", railOnly) } href={ templ.SafeURL(n.URL) } style="anchor-name: --nav-bell">
 		<span class="sidebar-icon">@bellIcon()</span>
 		<span class="sidebar-label">{ s.Notifications }</span>
-		if n.Unread > 0 {
-			<span class="sidebar-count">{ badgeText(n.Unread) }</span>
-			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
-		}
+		@NotificationRail(n, false)
 		<span class="sidebar-tooltip" style="position-anchor: --nav-bell">{ s.Notifications }</span>
 	</a>
 }
@@ -100,6 +135,8 @@ templ bellPopover(s i18n.Strings) {
 templ notifStyles() {
 	<style>
 		.gp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+		.gp-bell-rail{display:contents}
+		.sidebar.collapsed .gp-bell{display:none}
 		.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}
 		.gp-bell-badge{position:absolute;top:-.125rem;right:-.125rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;background:var(--negative-bg);color:var(--negative);border:1px solid var(--negative);font-family:var(--font-mono);font-size:.6875rem;font-weight:600;line-height:.75rem;text-align:center;font-variant-numeric:tabular-nums}
 		.gp-notif-pop{position:fixed;left:228px;bottom:.75rem;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));display:flex;flex-direction:column;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 8px 24px var(--overlay-bg);z-index:1100;overflow:hidden}

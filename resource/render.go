@@ -171,6 +171,11 @@ func (p *Panel) profileFor(r *http.Request) shell.ProfileConfig {
 	if prof.SettingsURL == "" {
 		prof.SettingsURL = p.settingsURL // "" unless MountSettings set it
 	}
+	if prof.LogoutURL == "" {
+		// The panel's own route, so a custom BasePath signs out where it should
+		// (the shell's fallback is the literal /admin/logout).
+		prof.LogoutURL = p.basePath + "/logout"
+	}
 	s, ok := auth.SessionFrom(r.Context())
 	if !ok {
 		return prof

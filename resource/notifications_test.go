@@ -28,6 +28,9 @@ type fakeNotifSource struct {
 	items   map[string][]resource.Notification
 	idents  []string
 	failAll error
+	// unreadCalls counts Unread calls; panicWrite makes the mark calls panic.
+	unreadCalls int
+	panicWrite  bool
 }
 
 func newFakeNotifSource() *fakeNotifSource {
@@ -42,6 +45,7 @@ func (f *fakeNotifSource) Unread(_ context.Context, ident string) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.seen(ident)
+	f.unreadCalls++
 	if f.failAll != nil {
 		return 0, f.failAll
 	}
@@ -76,6 +80,9 @@ func (f *fakeNotifSource) MarkRead(_ context.Context, ident string, ids []string
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.seen(ident)
+	if f.panicWrite {
+		panic("store exploded")
+	}
 	for i := range f.items[ident] {
 		for _, id := range ids {
 			if f.items[ident][i].ID == id {
@@ -440,5 +447,73 @@ func TestNotifications_SkippedWhenPathTaken(t *testing.T) {
 		if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "data-gp-bell") {
 			t.Errorf("%s: code %d, bell drawn despite a taken path", name, w.Code)
 		}
+	}
+}
+
+// Red-on-revert: call Unread once more in the page handler (or drop the cached
+// count) and a full page costs two source calls.
+func TestNotifications_PageMakesOneUnreadCall(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	before := g.src.unreadCalls
+	if w := g.get("u1", "/admin/notifications/"); w.Code != http.StatusOK {
+		t.Fatalf("page = %d", w.Code)
+	}
+	if got := g.src.unreadCalls - before; got != 1 {
+		t.Errorf("Unread calls for one page = %d, want 1", got)
+	}
+}
+
+// The badge route refreshes both counts: the pip is the poller and the rail
+// count rides along out of band; the single-user sidebar polls the rail instead.
+func TestNotifications_BadgeRefreshesPipAndRail(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	body := g.get("u1", "/admin/notifications/badge/").Body.String()
+	for _, want := range []string{`id="gp-bell-state"`, `hx-get="/admin/notifications/badge/"`, `id="gp-bell-rail" class="gp-bell-rail" hx-swap-oob="true"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("badge response lacks %q: %s", want, body)
+		}
+	}
+	rail := g.get("u1", "/admin/notifications/badge/?rail=1").Body.String()
+	if !strings.Contains(rail, `hx-get="/admin/notifications/badge/?rail=1"`) || strings.Contains(rail, `id="gp-bell-state"`) {
+		t.Errorf("rail-polling response wrong: %s", rail)
+	}
+}
+
+// A panicking or failing write is logged and never escapes: a plain form gets
+// 502, an htmx request gets the dropdown back (htmx would skip a 5xx swap).
+func TestNotifications_WriteFailureIsContained(t *testing.T) {
+	src := twoUserSource()
+	src.panicWrite = true
+	g := newNotifRig(t, src, nil)
+	if w := g.do("u1", http.MethodPost, "/admin/notifications/read", url.Values{"id": {"a1"}}, true, false); w.Code != http.StatusBadGateway {
+		t.Errorf("plain form: %d, want 502", w.Code)
+	}
+	w := g.do("u1", http.MethodPost, "/admin/notifications/read", url.Values{"id": {"a1"}}, true, true)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Alice job waiting") {
+		t.Errorf("htmx: %d, want 200 with the dropdown", w.Code)
+	}
+}
+
+// Red-on-revert: drop the BasePath default in profileFor and a panel mounted
+// at /ops signs out to /admin/logout (404).
+func TestSidebar_LogoutFollowsBasePath(t *testing.T) {
+	store := newTestAccountStore()
+	seedAccount(t, store, "u1", "alice@example.com", "s3cret", "admin")
+	a := auth.NewBcryptTOTPAuth(auth.BcryptConfig{Store: store, HMACKey: []byte("test-hmac-key-32-bytes-long-here"), BasePath: "/ops", SessionTTL: time.Hour})
+	p := resource.New(resource.Config{Title: "P", BasePath: "/ops", Auth: a, CSRFKey: notifCSRFKey})
+	resource.Register(p, openResource("things"))
+	req := httptest.NewRequest(http.MethodPost, "/ops/login", strings.NewReader("email=alice@example.com&password=s3cret"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	lw := httptest.NewRecorder()
+	a.LoginHandler().ServeHTTP(lw, req)
+	page := httptest.NewRequest(http.MethodGet, "/ops/things", nil)
+	for _, c := range lw.Result().Cookies() {
+		page.AddCookie(c)
+	}
+	w := httptest.NewRecorder()
+	p.Handler().ServeHTTP(w, page)
+	body := w.Body.String()
+	if !strings.Contains(body, `action="/ops/logout"`) || strings.Contains(body, `action="/admin/logout"`) {
+		t.Errorf("sidebar logout does not follow BasePath")
 	}
 }

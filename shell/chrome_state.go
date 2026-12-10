@@ -149,19 +149,24 @@ type NotificationsChrome struct {
 	// Unread is the number of unread notifications; negative means the source
 	// could not say (the bell shows no count rather than a wrong one).
 	Unread int
-	// PollSeconds is the badge refresh interval; <= 0 means 45.
+	// PollSeconds is the badge refresh interval; <= 0 means DefaultPollSeconds.
 	PollSeconds int
+	// RailPolls says the sidebar's rail count, not the profile row's pip, is
+	// the polled element (the single-user sidebar has no profile row). Set by the
+	// layout for that sidebar and echoed by the badge route (?rail=1).
+	RailPolls bool
 }
 
 // On reports whether the bell is drawn.
 func (n NotificationsChrome) On() bool { return n.URL != "" }
 
-// defaultPollSeconds is the badge refresh interval when none is set.
-const defaultPollSeconds = 45
+// DefaultPollSeconds is the badge refresh interval when none is set; the
+// resource layer derives its default from it, so there is one number.
+const DefaultPollSeconds = 45
 
 func (n NotificationsChrome) poll() int {
 	if n.PollSeconds <= 0 {
-		return defaultPollSeconds
+		return DefaultPollSeconds
 	}
 	return n.PollSeconds
 }

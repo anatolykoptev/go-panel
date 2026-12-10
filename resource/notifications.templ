@@ -6,10 +6,23 @@ import (
 )
 
 // notifMenuWithState is the dropdown plus an out-of-band replacement of the
-// bell's count, so a mark-read inside the dropdown updates the pip at once.
+// bell's counts (the pip and the rail's), so a mark-read inside the dropdown
+// updates both at once.
 templ notifMenuWithState(d notifView) {
 	@notifMenu(d)
 	@shell.NotificationStateOOB(d.BadgeStatus)
+	@shell.NotificationRailOOB(d.BadgeStatus)
+}
+
+// notifBadge is the polled response: the pip and the rail count, one of which
+// is the poller (BadgeStatus.RailPolls) and the other refreshed out of band.
+templ notifBadge(n shell.NotificationsChrome) {
+	if n.RailPolls {
+		@shell.NotificationRail(n, false)
+	} else {
+		@shell.NotificationState(n)
+		@shell.NotificationRailOOB(n)
+	}
 }
 
 // notifMenu is the dropdown's body: heading with "Mark all read", the recent
@@ -120,11 +133,7 @@ templ notifPage(d notifView, title string) {
 			<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
 				<h2>{ title }</h2>
 				if d.Unread > 0 {
-					<form method="post" action={ templ.SafeURL(d.ReadAllURL) }>
-						<input type="hidden" name={ csrfFormField } value={ d.Token }/>
-						<input type="hidden" name="next" value={ d.Next }/>
-						<button type="submit" class="gp-np-all">{ s.NotificationsMarkAllRead }</button>
-					</form>
+					@notifReadAll(d)
 				}
 			</div>
 		</div>

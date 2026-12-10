@@ -271,7 +271,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 							// Bare Logout — backward-compat for single-user consumers (HMACAuth)
 							// or when Profile.Name is empty.
 							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s, ChromeFromContext(ctx).SettingsActive, ChromeFromContext(ctx).Notifications)
-							<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
+							<form method="POST" action={ templ.SafeURL(profileLogoutURL(ChromeFromContext(ctx).Profile)) } style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
 									<span class="sidebar-label">{ s.Logout }</span>
@@ -326,7 +326,7 @@ templ brandStyles() {
 // all unless Panel.MountSettings (or the default mount) set a link.
 templ bareSettingsLink(url string, s i18n.Strings, active bool, n NotificationsChrome) {
 	if n.On() {
-		@bellRailItem(n, s, false)
+		@bellRailItem(NotificationsChrome{URL: n.URL, MenuURL: n.MenuURL, BadgeURL: n.BadgeURL, Unread: n.Unread, PollSeconds: n.PollSeconds, RailPolls: true}, s, false)
 	}
 	if url != "" {
 		@settingsRailItem(url, s, active, "", false)

@@ -91,12 +91,11 @@ type NotificationsConfig struct {
 
 const (
 	notificationsPath     = "notifications"
-	defaultPollInterval   = 45 * time.Second
+	defaultPollInterval   = shell.DefaultPollSeconds * time.Second
 	minPollInterval       = 15 * time.Second
 	defaultMenuSize       = 8
 	defaultNotifPageSize  = 20
 	maxNotifIDs           = 100
-	maxNotifForm          = 64 << 10
 	notifSourceTimeout    = 3 * time.Second
 	hoursPerDay           = 24
 	daysBeforeAbsoluteDay = 7
@@ -210,8 +209,15 @@ func (a *notifArea) unread(r *http.Request) (n int) {
 
 // chrome is the bell's state for one full-page render.
 func (a *notifArea) chrome(r *http.Request) shell.NotificationsChrome {
+	if n, ok := r.Context().Value(unreadCtxKey{}).(int); ok {
+		return a.chromeWith(n)
+	}
 	return a.chromeWith(a.unread(r))
 }
+
+// unreadCtxKey carries a count the handler already fetched, so a full page makes
+// one Unread call, not one for its own controls and one for the chrome.
+type unreadCtxKey struct{}
 
 func (a *notifArea) chromeWith(unread int) shell.NotificationsChrome {
 	return shell.NotificationsChrome{
@@ -340,7 +346,9 @@ func (a *notifArea) menuHandler(w http.ResponseWriter, r *http.Request) {
 func (a *notifArea) badgeHandler(w http.ResponseWriter, r *http.Request) {
 	shell.SecurityHeaders(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	a.fragment(w, r, shell.NotificationState(a.chrome(r)))
+	n := a.chrome(r)
+	n.RailPolls = r.URL.Query().Get("rail") == "1"
+	a.fragment(w, r, notifBadge(n))
 }
 
 func (a *notifArea) fragment(w http.ResponseWriter, r *http.Request, c templ.Component) {
@@ -362,7 +370,9 @@ func (a *notifArea) pageHandler(w http.ResponseWriter, r *http.Request) {
 	if page > 1 {
 		self += "?page=" + strconv.Itoa(page)
 	}
-	d := a.view(r, items, ok, a.unread(r), self)
+	unread := a.unread(r)
+	r = r.WithContext(context.WithValue(r.Context(), unreadCtxKey{}, unread))
+	d := a.view(r, items, ok, unread, self)
 	if page > 1 {
 		d.Prev = a.url
 		if page > 2 {
@@ -389,16 +399,33 @@ func formIDs(r *http.Request) []string {
 	return ids
 }
 
-func (a *notifArea) write(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, ident string) error) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, maxNotifForm)
+// write runs a mark call against the source (the form is already parsed and
+// capped by MountAction). A failure or a panic is logged and answered with 502
+// for a plain form; an htmx request gets the dropdown as it now stands (the
+// rows are still unread), because htmx skips the swap of a 5xx.
+func (a *notifArea) write(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, ident string) error) (ok bool) {
 	ctx, cancel := sourceCtx(r.Context())
 	defer cancel()
+	defer func() {
+		if rec := recover(); rec != nil {
+			slog.ErrorContext(r.Context(), "resource: NotificationSource write panicked", "panic", rec)
+			ok = a.writeFailed(w, r)
+		}
+	}()
 	if err := fn(ctx, notifIdent(r)); err != nil {
 		slog.WarnContext(r.Context(), "resource: NotificationSource write failed", "err", err)
-		http.Error(w, "could not update notifications", http.StatusBadGateway)
-		return false
+		return a.writeFailed(w, r)
 	}
 	return true
+}
+
+func (a *notifArea) writeFailed(w http.ResponseWriter, r *http.Request) bool {
+	if render.IsHTMX(r) {
+		a.respondMenu(w, r)
+		return false
+	}
+	http.Error(w, "could not update notifications", http.StatusBadGateway)
+	return false
 }
 
 func (a *notifArea) readHandler(w http.ResponseWriter, r *http.Request) {
@@ -442,6 +469,11 @@ func (a *notifArea) afterWrite(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, dest, http.StatusSeeOther) //nolint:gosec // G710: dest is a safeLocalPath result or the panel's own URL
 		return
 	}
+	a.respondMenu(w, r)
+}
+
+// respondMenu answers an htmx request with the fresh dropdown and counts.
+func (a *notifArea) respondMenu(w http.ResponseWriter, r *http.Request) {
 	shell.SecurityHeaders(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	items, ok := a.list(r, NotificationPage{Limit: a.menuSize})

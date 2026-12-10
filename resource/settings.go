@@ -131,7 +131,7 @@ type settingsArea struct {
 	panel *Panel
 	// hideProfileHint is SettingsConfig.HideProfileHint.
 	hideProfileHint bool
-	store auth.AccountStore
+	store           auth.AccountStore
 	// epoch is the store when it implements auth.EpochStore. nil hides the
 	// password change and sign-out-everywhere (they fail closed, never fall
 	// back to an unconditional write).
