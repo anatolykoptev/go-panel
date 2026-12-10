@@ -72,19 +72,58 @@ func BareElementRules(in []byte) ([]string, error) {
 	}
 }
 
-// isBare reports whether the complex selector m names no class, id or
-// attribute outside a :where()/:is()/:not() argument that merely narrows it.
-// Narrowing by a class inside `:where(.x)` still counts as named.
-func isBare(m string) bool {
-	for i := 0; i < len(m); i++ {
-		switch m[i] {
-		case '\\':
-			return false
-		case '.', '#':
-			return false
-		case '[':
-			return false
+// isBare reports whether the complex selector m is not scoped to a library
+// component. A class, an id or a `data-*` attribute (Basecoat's own opt-ins:
+// [data-popover], [data-tooltip]) scopes it, also through :is()/:where()/:has()
+// when every alternative is scoped. Other attributes do not: `[type=button]`,
+// `[hidden]`, `[title]`, `[multiple]`, `[aria-orientation]`, `[role]` select
+// consumer markup, so `abbr:where([title])` or `hr:where([aria-orientation=vertical])`
+// still restyle it. A :not() argument never scopes: `:not(.card)` matches
+// everything else.
+func isBare(m string) bool { return !scoped(m) }
+
+func scoped(m string) bool {
+	found := false
+	for i := 0; i < len(m); {
+		switch c := m[i]; {
+		case c == '\\':
+			i += 2
+		case c == '.' || c == '#':
+			found = true
+			i++
+		case c == '[':
+			j := skipBracket(m, i)
+			if strings.HasPrefix(m[i:j], "[data-") {
+				found = true
+			}
+			i = j
+		case c == '"' || c == '\'':
+			i = skipString(m, i)
+		case c == ':':
+			j := i + 1
+			for j < len(m) && (m[j] == '-' || m[j] == '_' || isAlnum(m[j]) || m[j] == ':') {
+				j++
+			}
+			name := strings.ToLower(strings.TrimLeft(m[i:j], ":"))
+			if j < len(m) && m[j] == '(' {
+				end := matchParen(m, j)
+				switch name {
+				case "is", "where", "matches", "-webkit-any", "-moz-any", "has":
+					all := true
+					for _, alt := range splitTop(m[j+1 : end]) {
+						if !scoped(alt) {
+							all = false
+						}
+					}
+					found = found || all
+				}
+				i = end + 1
+				continue
+			}
+			i = j
+		default:
+			i++
 		}
 	}
-	return true
+	return found
 }
