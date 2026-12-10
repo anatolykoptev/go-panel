@@ -52,7 +52,13 @@ templ notifReadAll(d notifView) {
 	>
 		<input type="hidden" name={ csrfFormField } value={ d.Token }/>
 		<input type="hidden" name="next" value={ d.Next }/>
-		<button type="submit" class="gp-np-all" role="menuitem">{ s.NotificationsMarkAllRead }</button>
+		<button
+			type="submit"
+			class="gp-np-all"
+			if d.MenuTarget {
+				role="menuitem"
+			}
+		>{ s.NotificationsMarkAllRead }</button>
 	</form>
 }
 
@@ -77,21 +83,11 @@ templ notifList(d notifView) {
 	}
 }
 
-// levelKey is the closed set of row levels; anything else renders as info, so
-// an open string never becomes markup (hard rule 5).
-func levelKey(level string) string {
-	switch level {
-	case string(LevelWarning), string(LevelSuccess), string(LevelDanger):
-		return level
-	}
-	return string(LevelInfo)
-}
-
 // levelIcon is a 16px stroke icon per level, ported from Lucide (ISC, see
 // THIRD_PARTY.md): info, triangle-alert, circle-check, circle-x.
 templ levelIcon(level string) {
 	<svg class="gp-np-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-		switch levelKey(level) {
+		switch level {
 			case string(LevelWarning):
 				<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
 				<path d="M12 9v4"></path>
@@ -112,14 +108,15 @@ templ levelIcon(level string) {
 }
 
 // notifRow is one notification. In the dropdown (d.MenuTarget) the primary action
-// is a menuitem, which Basecoat's dropdown-menu navigates by arrow keys and
-// closes the menu on; Mark read is a plain button, so a click on it keeps the
-// menu open and the refreshed list in place. On the full page the row is plain.
+// and Mark read are menuitems, which Basecoat's dropdown-menu navigates by arrow
+// keys. Basecoat closes the menu on a menuitem click, so admin.js keeps it open
+// for Mark read (click and Enter/Space) and restores the arrow position after the
+// refreshed list lands. On the full page the row is plain.
 templ notifRow(d notifView, it notifItem) {
 	{{ s := i18n.From(ctx) }}
 	<li
 		class={ "gp-np-item", templ.KV("unread", it.Unread) }
-		data-level={ levelKey(it.Level) }
+		data-level={ it.Level }
 		if d.MenuTarget {
 			role="none"
 		}
@@ -171,7 +168,14 @@ templ notifRow(d notifView, it notifItem) {
 				<input type="hidden" name={ csrfFormField } value={ d.Token }/>
 				<input type="hidden" name="id" value={ it.ID }/>
 				<input type="hidden" name="next" value={ d.Next }/>
-				<button type="submit" class="gp-np-mark" aria-label={ s.NotificationsMarkRead + ": " + it.Title }>{ s.NotificationsMarkRead }</button>
+				<button
+					type="submit"
+					class="gp-np-mark"
+					aria-label={ s.NotificationsMarkRead + ": " + it.Title }
+					if d.MenuTarget {
+						role="menuitem"
+					}
+				>{ s.NotificationsMarkRead }</button>
 			</form>
 		}
 	</li>

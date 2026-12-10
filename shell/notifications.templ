@@ -157,6 +157,8 @@ templ notifStyles() {
 		.gp-np-foot a{display:inline-block;width:auto;padding:.125rem .375rem;margin:-.125rem -.375rem;border-radius:var(--radius);color:var(--accent-link);text-decoration:none}
 		.gp-np-foot a:hover,.gp-np-foot a.active{background-color:var(--color-accent)}
 		.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+		/* Arrow keys keep DOM focus on the menu and mark the item with .active (aria-activedescendant), so :focus-visible never fires; the fill alone is 1.1:1 on the popover. */
+		.gp-notif-pop [role^=menuitem].active{outline:2px solid var(--ring);outline-offset:-2px}
 		.gp-np-empty{padding:1.25rem .875rem;color:var(--muted-foreground);font-size:.8125rem;text-align:center}
 		/* a row shows its level by the icon and a thin left stripe, never a tinted row; unread = title weight + the Mark read button */
 		.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border);border-left:2px solid var(--tone,var(--border))}

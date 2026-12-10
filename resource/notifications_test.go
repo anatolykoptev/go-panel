@@ -705,8 +705,8 @@ func TestNotifRow_LevelIconAndStripe(t *testing.T) {
 			t.Errorf("%s: primary action role = %q, want menuitem", title, r)
 		}
 		for _, m := range elements(row, func(e *html.Node) bool { return hasClass(e, "gp-np-mark") }) {
-			if r, ok := attr(m, "role"); ok {
-				t.Errorf("%s: Mark read has role %q: a menuitem would close the menu on activation", title, r)
+			if r, _ := attr(m, "role"); r != "menuitem" {
+				t.Errorf("%s: Mark read role = %q, want menuitem (arrow-key reachable)", title, r)
 			}
 			if l, _ := attr(m, "aria-label"); !strings.Contains(l, title) {
 				t.Errorf("%s: Mark read aria-label %q does not name the notification", title, l)
@@ -722,6 +722,31 @@ func TestNotifRow_LevelIconAndStripe(t *testing.T) {
 			t.Errorf("levels %s and %s share one icon", level, other)
 		}
 		seen[d] = level
+	}
+}
+
+// The dropdown's actions are menuitems (Basecoat's arrow-key list); the same
+// rows on the full page are not inside a role=menu, so none of them may claim it.
+//
+// Falsification: emit role="menuitem" unconditionally in notifReadAll or on the
+// Mark read button -> the page half goes RED; drop it in the menu -> the menu half.
+func TestNotif_MenuitemRolesOnlyInMenu(t *testing.T) {
+	g := newNotifRig(t, levelSource(), nil)
+	count := func(url string) (items, markAll int) {
+		doc := parseHTML(t, g.get("u1", url).Body.String())
+		for _, e := range elements(doc, func(e *html.Node) bool { return hasClass(e, "gp-np-all") }) {
+			if r, _ := attr(e, "role"); r == "menuitem" {
+				markAll++
+			}
+		}
+		items = len(elements(doc, func(e *html.Node) bool { r, _ := attr(e, "role"); return r == "menuitem" }))
+		return items, markAll
+	}
+	if items, all := count("/admin/notifications/menu/"); all != 1 || items < 2 {
+		t.Errorf("menu: %d menuitems, %d on Mark all read; want Mark all read and the rows as menuitems", items, all)
+	}
+	if items, all := count("/admin/notifications/"); items != 0 || all != 0 {
+		t.Errorf("full page: %d role=menuitem elements, %d on Mark all read; want none outside a menu", items, all)
 	}
 }
 

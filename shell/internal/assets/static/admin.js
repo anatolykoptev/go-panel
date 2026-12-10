@@ -708,12 +708,43 @@
     });
   }
   new MutationObserver(onToggle).observe(bell,{attributes:true,attributeFilter:['aria-expanded']});
-  // A swap that replaces the focused button (Mark read) drops focus to <body>,
-  // where Basecoat's root keydown handler no longer sees Escape. Put it back on the menu.
+  // Arrow keys: Basecoat marks the item .active and scrolls the popover, but the
+  // list (.gp-np-list) owns the scrolling here, so bring the active row into view in it.
+  new MutationObserver(function(){
+    var id=menu.getAttribute('aria-activedescendant');
+    var el=id&&document.getElementById(id);
+    if(el) el.scrollIntoView({block:'nearest'});
+  }).observe(menu,{attributes:true,attributeFilter:['aria-activedescendant']});
+  // Mark read is a menuitem (arrow-key reachable) but must not close the menu:
+  // Basecoat closes it on any menuitem click and on Enter/Space. A click is stopped
+  // below the menu; Enter/Space is handled here before Basecoat's root handler.
+  // After the swap the old items are gone, so the arrow position is restored by
+  // replaying ArrowDown, the same input a user would give.
+  var body=document.getElementById('gp-notif-body');
+  var markAt=-1;
+  function items(){return menu.querySelectorAll('[role^=menuitem]');}
+  if(body) body.addEventListener('click',function(e){
+    if(e.target.closest('.gp-np-mark')) e.stopPropagation();
+  });
+  menu.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ') return;
+    var id=menu.getAttribute('aria-activedescendant');
+    var el=id&&document.getElementById(id);
+    if(!el||!el.classList.contains('gp-np-mark')) return;
+    e.preventDefault(); e.stopPropagation();
+    markAt=Array.prototype.indexOf.call(items(),el);
+    el.click();
+  });
+  // A swap that replaces the focused button drops focus to <body>, where Basecoat's
+  // root keydown handler no longer sees Escape: put it back on the menu. Every swap
+  // of the list re-reads the items; a keyboard Mark read then restores its position.
   document.body.addEventListener('htmx:afterSettle',function(e){
-    if(e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body'&&bell.getAttribute('aria-expanded')==='true'&&!root.contains(document.activeElement)){
-      menu.focus({preventScroll:true});
-      if(window.basecoat) window.basecoat.refresh(root);
-    }
+    if(!(e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body'&&bell.getAttribute('aria-expanded')==='true')) return;
+    if(!root.contains(document.activeElement)) menu.focus({preventScroll:true});
+    if(window.basecoat) window.basecoat.refresh(root);
+    if(markAt<0) return;
+    var steps=Math.min(markAt,items().length-1)+1;
+    markAt=-1;
+    for(var i=0;i<steps;i++) menu.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
   });
 })();
