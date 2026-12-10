@@ -208,32 +208,6 @@ func pwForm(cur, next, repeat string) url.Values {
 	return url.Values{"current_password": {cur}, "new_password": {next}, "repeat_password": {repeat}}
 }
 
-// F2: a consumer that never calls MountSettings sees no route and no link.
-//
-// Falsification: in resource/page.go finalize, call p.MountSettings when
-// p.settings is nil -> RED (route answers, link rendered).
-func TestSettings_NotMountedMeansNoRouteNoLink(t *testing.T) {
-	base := newTOTPTestStore()
-	i18nSeed(t, base.testAccountStore, "own", "owner@example.com", owner0PW, auth.RoleOwner)
-	a := i18nBcryptAuth(base, nil, auth.RateRule{})
-	p := resource.New(resource.Config{Title: "P", BasePath: "/admin", Auth: a, CSRFKey: i18nCSRFKey})
-	p.SetProfile(shell.ProfileConfig{Name: "Olga"})
-	h := p.Handler()
-	sess := bcryptLogin(t, a, "owner@example.com", owner0PW)
-	for _, path := range []string{"/admin/settings", "/admin/settings/", "/admin/settings/profile/", "/admin/settings/appearance/"} {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, nil)
-		req.AddCookie(sess)
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, req)
-		if rec.Code != http.StatusNotFound {
-			t.Errorf("GET %s = %d on a panel without MountSettings, want 404", path, rec.Code)
-		}
-	}
-	if body := renderSkinned(t, p, sess); strings.Contains(body, "/settings") {
-		t.Error("a Settings link renders without MountSettings")
-	}
-}
-
 func TestSettings_RedirectsToTheFirstPage(t *testing.T) {
 	e := newSettingsEnv(t, settingsOpts{})
 	sess := e.login(t, "owner@example.com", owner0PW)
@@ -855,11 +829,6 @@ func TestSettings_ConfigErrorsAreLoud(t *testing.T) {
 	page := func(id string) resource.SettingsPage {
 		return resource.SettingsPage{ID: id, Title: "T", Body: templ.Raw("x")}
 	}
-	mustPanic("twice", func() {
-		p := mk()
-		p.MountSettings(resource.SettingsConfig{})
-		p.MountSettings(resource.SettingsConfig{})
-	})
 	mustPanic("built-in id", func() { mk().MountSettings(resource.SettingsConfig{Pages: []resource.SettingsPage{page("security")}}) })
 	mustPanic("duplicate id", func() {
 		mk().MountSettings(resource.SettingsConfig{Pages: []resource.SettingsPage{page("a"), page("a")}})

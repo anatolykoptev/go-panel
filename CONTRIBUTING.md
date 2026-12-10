@@ -1,28 +1,39 @@
 # Contributing
 
-Internal/proprietary repo. House rules:
+House rules:
 
 ## Quality gate (required before every PR)
 
 ```
 make check        # build + vet + test -race + golangci-lint + govulncheck
+make gen          # after editing a .templ: regenerate and commit the _templ.go
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same gate. A PR is not mergeable until it
-is green.
+CI (`.github/workflows/ci.yml`) runs the same steps, plus a stale-codegen check
+(`templ generate` must leave `git diff` empty) and `make preflight-db` (the
+Postgres-backed `auth` tests, which need docker). A PR that changes only docs
+takes the docs-only lane and skips that job. A PR is not mergeable until it is
+green.
+
+Docs: a new `.md` gets its row in `docs/INDEX.md` in the same PR; a visual change
+updates the golden files in `shell/testdata/`; a new component in `components/`
+is added to the *Components → Index* table in `DESIGN.md`.
 
 ## Commits & releases
 
 - **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, …).
   release-please derives the next version + CHANGELOG from these, so the prefix is
-  load-bearing: `feat` → minor, `fix` → patch.
+  load-bearing. Below 1.0.0 (`release-please-config.json`: `bump-minor-pre-major`,
+  `bump-patch-for-minor-pre-major`): `feat` and `fix` → patch, a breaking change
+  (`feat!` / `BREAKING CHANGE`) → minor.
 - Releases are cut by merging the release-please PR (it tags `vX.Y.Z`). Consumers
   pin the **tag**, never a SHA pseudo-version.
 
 ## Layering rules (do not break)
 
 - The core `identity` package stays **dependency-light**: interfaces only for
-  `SessionStore`, `RateLimiter`, `Observer`, `EmailSender`, `UserStore`.
+  `UserStore`, `RateLimiter` and `Observer` (plus `session.SessionStore` and
+  `email.EmailSender`, which live in their own dependency-free subpackages).
 - Concrete impls that pull a heavy dependency live in their **own subpackage** so a
   host that does not use them never compiles the dependency:
   - `identity/session` (Redis sessions), `identity/ratelimit` (Redis limiter) —

@@ -1,0 +1,189 @@
+package shell
+
+import (
+	"strconv"
+
+	"github.com/anatolykoptev/go-panel/i18n"
+)
+
+// maxBadgeCount is the largest number the bell prints; above it the pip says "99+".
+const maxBadgeCount = 99
+
+func badgeText(n int) string {
+	if n > maxBadgeCount {
+		return strconv.Itoa(maxBadgeCount) + "+"
+	}
+	return strconv.Itoa(n)
+}
+
+func pollTrigger(n NotificationsChrome) string {
+	return "every " + strconv.Itoa(n.poll()) + "s"
+}
+
+// railBadgeURL is the badge route for the rail count that polls on its own.
+func railBadgeURL(n NotificationsChrome) string {
+	return n.BadgeURL + "?rail=1"
+}
+
+// bellIcon is the 16px bell in currentColor, like the gear: never a glyph.
+templ bellIcon() {
+	<svg class="gp-gear-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+		<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+	</svg>
+}
+
+// NotificationState is the bell's count pip plus its screen-reader text. It is
+// the element the page polls: BadgeURL answers with this same fragment, so the
+// swap replaces it in place (outerHTML) and the live region announces a change.
+// Negative Unread (the source failed) and zero draw nothing.
+templ NotificationState(n NotificationsChrome) {
+	@notificationState(n, false)
+}
+
+// NotificationStateOOB is NotificationState as an htmx out-of-band swap, for a
+// response that also carries something else (the refreshed dropdown).
+templ NotificationStateOOB(n NotificationsChrome) {
+	@notificationState(n, true)
+}
+
+templ notificationState(n NotificationsChrome, oob bool) {
+	{{ s := i18n.From(ctx) }}
+	<span
+		id="gp-bell-state"
+		class="gp-bell-state"
+		aria-live="polite"
+		if !n.RailPolls {
+			hx-get={ n.BadgeURL }
+			hx-trigger={ pollTrigger(n) }
+			hx-swap="outerHTML"
+		}
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if n.Unread > 0 {
+			<span class="badge gp-bell-badge" data-variant="destructive" aria-hidden="true">{ badgeText(n.Unread) }</span>
+			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
+		}
+	</span>
+}
+
+// NotificationRail is the count inside the sidebar row (the icon rail's, and the
+// single-user sidebar's). It is a display:contents wrapper so the pill keeps its
+// place in the row. In the single-user sidebar it is the polled element; in the
+// profile layout the pip polls and the badge route refreshes this one out of
+// band (NotificationRailOOB).
+templ NotificationRail(n NotificationsChrome, oob bool) {
+	{{ s := i18n.From(ctx) }}
+	<span
+		id="gp-bell-rail"
+		class="gp-bell-rail"
+		if n.RailPolls {
+			hx-get={ railBadgeURL(n) }
+			hx-trigger={ pollTrigger(n) }
+			hx-swap="outerHTML"
+		}
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if n.Unread > 0 {
+			<span class="sidebar-count">{ badgeText(n.Unread) }</span>
+			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
+		}
+	</span>
+}
+
+// NotificationRailOOB is NotificationRail as an out-of-band swap.
+templ NotificationRailOOB(n NotificationsChrome) {
+	@NotificationRail(n, true)
+}
+
+// bellButton is the bell as an APG disclosure on a native popover: the button
+// is the invoker (popovertarget), the panel is a popover="auto" in the top layer,
+// which escapes the sidebar's overflow:hidden and, on a phone, its transform. The
+// browser owns open, Escape (focus returns to the bell) and light dismiss; admin.js
+// fetches the list on open and closes the panel when Tab leaves it. The panel is
+// not a menu, so there are no menu roles and no Basecoat dropdown-menu: Tab walks
+// Mark all read, each row's controls and "View all". The initial "View all" link
+// is the no-script and failed-fetch path to the page.
+templ bellButton(n NotificationsChrome, s i18n.Strings) {
+	<button type="button" class="sidebar-gear gp-bell" data-gp-bell data-menu-url={ n.MenuURL } popovertarget="gp-notif-pop" title={ s.Notifications }>
+		@bellIcon()
+		<span class="gp-sr">{ s.Notifications }</span>
+		@NotificationState(n)
+	</button>
+	<div id="gp-notif-pop" popover="auto" class="gp-notif-pop" tabindex="-1">
+		<div id="gp-notif-body">
+			<div class="gp-np-foot"><a href={ templ.SafeURL(n.URL) }>{ s.NotificationsViewAll }</a></div>
+		</div>
+	</div>
+}
+
+// bellRailItem is the bell as a sidebar row: the only entry in the icon rail
+// (the profile row is hidden there) and the single-user sidebar's entry.
+templ bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) {
+	<a class={ "sidebar-item", templ.KV("sidebar-rail-only", railOnly) } href={ templ.SafeURL(n.URL) } style="anchor-name: --nav-bell">
+		<span class="sidebar-icon">@bellIcon()</span>
+		<span class="sidebar-label">{ s.Notifications }</span>
+		@NotificationRail(n, false)
+		<span class="sidebar-tooltip" style="position-anchor: --nav-bell">{ s.Notifications }</span>
+	</a>
+}
+
+// notifStyles is emitted only when the bell is on, so a panel without a
+// NotificationSource keeps byte-identical output (the golden files lock this).
+templ notifStyles() {
+	<style>
+		.gp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+		.gp-bell-rail{display:contents}
+		.sidebar.collapsed .gp-bell{display:none}
+		.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}
+		/* count = Basecoat's badge element (shape, type, data-variant=destructive). In 1.4.5 that variant is text plus a 10%/20% tint of --color-destructive, which the bridge maps to the solid button fill: unreadable on its own tint in dark. So the colours are the status pair --negative on --negative-bg (AA per skin and theme: TestCanon_BellBadgeAA); the pin and size are local too */
+		.gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}
+		/* surface = Basecoat's popover tokens. Native popover=auto (top layer), fixed at the sidebar's edge; a phone gets a bottom sheet. inset is spelled out because the UA [popover] rule says inset:0; overflow:clip rounds the corners without making a scroll container (.gp-np-list is the only scroller) */
+		.gp-notif-pop{position:fixed;inset:auto auto .75rem 228px;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));margin:0;padding:0;gap:0;display:flex;flex-direction:column;background-color:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);overflow:clip;z-index:1100}
+		.gp-notif-pop:not(:popover-open){display:none}
+		.gp-notif-pop:focus{outline:none}
+		#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}
+		.gp-np-head{display:flex;align-items:center;min-height:2.25rem;box-sizing:border-box;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}
+		.gp-np-title{margin:0;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}
+		.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+		.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border);font-size:.75rem}
+		.gp-np-foot a{display:inline-block;padding:.125rem .375rem;margin:-.125rem -.375rem;border-radius:var(--radius);color:var(--accent-link);text-decoration:none}
+		.gp-np-foot a:hover{background-color:var(--color-accent)}
+		.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+		.gp-np-empty{padding:1.25rem .875rem;color:var(--muted-foreground);font-size:.8125rem;text-align:center}
+		/* a row shows its level by the icon and a thin left stripe, never a tinted row; unread = title weight + the Mark read button */
+		.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border);border-left:2px solid var(--tone,var(--border))}
+		.gp-np-item:last-child{border-bottom:none}
+		.gp-np-item[data-level=info]{--tone:var(--info)}
+		.gp-np-item[data-level=warning]{--tone:var(--warning)}
+		.gp-np-item[data-level=success]{--tone:var(--positive)}
+		.gp-np-item[data-level=danger]{--tone:var(--negative)}
+		.gp-np-item form{display:flex;flex:1;min-width:0;margin:0}
+		.gp-np-item form.gp-np-markform{flex:none}
+		.gp-np-link{flex:1;min-width:0;display:flex;align-items:flex-start;gap:.625rem;text-align:left;padding:.625rem .875rem;border:none;border-radius:0;background:transparent;font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+		.gp-np-link:hover{background-color:var(--color-accent);color:var(--color-accent-foreground)}
+		span.gp-np-link{cursor:default}
+		.gp-np-icon{flex:none;width:1rem;height:1rem;margin-top:.125rem;color:var(--tone)}
+		.gp-np-txt{flex:1;min-width:0}
+		.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--muted-foreground)}
+		.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--popover-foreground)}
+		.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted-foreground);overflow-wrap:anywhere}
+		.gp-np-time{display:block;margin-top:.25rem;font-size:.6875rem;font-family:var(--font-mono);color:var(--text-faint)}
+		.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--muted-foreground);background:transparent;border:1px solid var(--input);border-radius:var(--radius);cursor:pointer}
+		.gp-np-mark:hover{color:var(--popover-foreground);background:var(--color-accent)}
+		.gp-np-mark:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+		.gp-np-all{padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}
+		.gp-np-all:hover{background-color:var(--color-accent)}
+		.gp-np-all:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+		.gp-np-pager{display:flex;justify-content:space-between;padding:.75rem 0;font-size:.8125rem}
+		.gp-np-page .gp-np-list{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-elevated)}
+		@media(max-width:767px){
+			.gp-notif-pop{inset:auto .5rem .5rem .5rem;width:auto;max-width:none;max-height:75vh}
+			.gp-np-mark{padding:.5rem .75rem}
+		}
+	</style>
+}

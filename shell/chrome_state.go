@@ -32,10 +32,11 @@ const (
 // Recognised ChromeState.Skin values. A skin is a complete re-valuing of the
 // design tokens plus structural overrides, selected by data-skin on <html>.
 // SkinGraphite (the zero value) is the canon every consumer has always had and
-// emits nothing extra; SkinIris is the opt-in light-first skin.
+// emits nothing extra; SkinIris and SkinOxfoundry are opt-in light-first skins.
 const (
-	SkinGraphite = "graphite"
-	SkinIris     = "iris"
+	SkinGraphite  = "graphite"
+	SkinIris      = "iris"
+	SkinOxfoundry = "oxfoundry"
 )
 
 // resolveSkin is total, mirroring themeClass: any value that is not a
@@ -125,6 +126,56 @@ type ChromeState struct {
 	// empty (the zero value) renders nothing, so a consumer that never flashes is
 	// byte-identical to before.
 	Flash []components.Notice
+
+	// SettingsActive marks the gear as the current page: the request is inside
+	// the settings area (or a page the consumer rendered into its frame). Set by
+	// the resource layer, never by a consumer.
+	SettingsActive bool
+
+	// Brand is the optional product identity (mark + name) rendered in the
+	// sidebar header and on the login page, set from Config.Brand. The zero
+	// value (Mark == nil) renders the plain title <h1> exactly as before —
+	// byte-identical output for every consumer that never opts in.
+	Brand Brand
+
+	// Notifications is the bell's per-request state, filled by the resource
+	// layer when Config.Notifications has a Source. The zero value (URL == "")
+	// renders no bell and no stylesheet, so a panel without a source is
+	// byte-identical to before.
+	Notifications NotificationsChrome
+}
+
+// NotificationsChrome is what the layout needs to draw the bell: where its
+// routes are and the unread count. Set by the resource layer, never by a
+// consumer.
+type NotificationsChrome struct {
+	// URL is the full notifications page; "" means no bell at all.
+	URL string
+	// MenuURL serves the dropdown's HTML fragment, BadgeURL the polled count.
+	MenuURL, BadgeURL string
+	// Unread is the number of unread notifications; negative means the source
+	// could not say (the bell shows no count rather than a wrong one).
+	Unread int
+	// PollSeconds is the badge refresh interval; <= 0 means DefaultPollSeconds.
+	PollSeconds int
+	// RailPolls says the sidebar's rail count, not the profile row's pip, is
+	// the polled element (the single-user sidebar has no profile row). Set by the
+	// layout for that sidebar and echoed by the badge route (?rail=1).
+	RailPolls bool
+}
+
+// On reports whether the bell is drawn.
+func (n NotificationsChrome) On() bool { return n.URL != "" }
+
+// DefaultPollSeconds is the badge refresh interval when none is set; the
+// resource layer derives its default from it, so there is one number.
+const DefaultPollSeconds = 45
+
+func (n NotificationsChrome) poll() int {
+	if n.PollSeconds <= 0 {
+		return DefaultPollSeconds
+	}
+	return n.PollSeconds
 }
 
 // skinHead returns the skin's layout <head> CSS, or nothing for a skin that adds none.
@@ -223,9 +274,22 @@ type ProfileConfig struct {
 	// Populated per-request from Session.Role.
 	Role string
 
-	// SettingsURL is the optional settings page URL. When non-empty, a
-	// Settings link is rendered above Logout in the profile block.
+	// SettingsURL is the optional settings page URL. When non-empty, a gear
+	// button is rendered inside the profile row, beside the name (and a Settings
+	// item in the icon rail, where the row is hidden). The settings area sets it
+	// for you; set it yourself only to point the gear somewhere else.
 	SettingsURL string
+
+	// SettingsBadge, when set, is called per render and a non-empty result
+	// becomes a count pip on the gear (same contract as NavItem.Badge: wrap a
+	// database count in CachedBadge). It is what a consumer hangs a "N waiting"
+	// number on when the page it counts lives behind the gear.
+	SettingsBadge func(ctx context.Context) string
+
+	// LegacySettingsRow keeps the pre-gear layout: Settings as its own row under
+	// the profile block. The gear is the default; this opt-out exists for a
+	// consumer whose stylesheet or tests depend on the old row.
+	LegacySettingsRow bool
 
 	// LogoutURL is the logout endpoint. When empty, defaults to /admin/logout.
 	LogoutURL string

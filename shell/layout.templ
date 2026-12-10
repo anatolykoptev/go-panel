@@ -2,6 +2,7 @@ package shell
 
 import (
 	"context"
+	"strings"
 
 	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
@@ -175,15 +176,30 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
 			<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23141414'/><text x='6' y='22' font-size='18' fill='%234daafc'>⚙</text></svg>"/>
-			<link rel="stylesheet" href="/admin/static/pm7.css"/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/bridge.css") }/>
 			@layoutStyles()
 			@ChromeFromContext(ctx).skinHead(ChromeFromContext(ctx).StaticBase)
+			if ChromeFromContext(ctx).Brand.Mark != nil {
+				@brandStyles()
+			}
+			if ChromeFromContext(ctx).Notifications.On() {
+				@notifStyles()
+			}
 		</head>
 		<body>
 			<div class="app">
 				<aside class={ "sidebar", templ.KV("collapsed", ChromeFromContext(ctx).Collapsed) } id="sidebar">
 					<div class="sidebar-header">
-						<h1>{ title }</h1>
+						if brand := ChromeFromContext(ctx).Brand; brand.Mark != nil {
+							<div class="brand">
+								<span class="brand-mark" aria-hidden="true">@brand.Mark</span>
+								<span class="brand-name">{ brandName(brand, title) }</span>
+							</div>
+						} else {
+							<h1>{ title }</h1>
+						}
 						<div class="sidebar-header-actions">
 							<button type="button" class="theme-toggle" id="theme-toggle" aria-label={ themeToggleLabel(s, ChromeFromContext(ctx).ThemeClass()) } data-label-to-light={ s.SwitchToLightTheme } data-label-to-dark={ s.SwitchToDarkTheme } aria-pressed={ themeTogglePressed(ChromeFromContext(ctx).ThemeClass()) }>
 								<span class="theme-icon-moon" aria-hidden="true">&#9790;</span>
@@ -195,12 +211,16 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					<nav class="sidebar-nav">
 						for _, group := range toNavGroups(nav, ChromeFromContext(ctx).CollapsedGroups) {
 							if group.Label != "" {
-								<div class="sidebar-group"
+								<div
+									class="sidebar-group"
 									if group.Collapsed {
 										data-collapsed="true"
 									}
 								>
-									<button type="button" class="sidebar-group-label" data-group={ group.Label }
+									<button
+										type="button"
+										class="sidebar-group-label"
+										data-group={ group.Label }
 										if group.Collapsed {
 											aria-expanded="false"
 										} else {
@@ -223,6 +243,8 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					<div class="sidebar-bottom">
 						if prof := ChromeFromContext(ctx).Profile; prof.Name != "" {
 							// Profile block — multi-user consumers (BcryptTOTPAuth).
+							// The badge callback runs once and feeds the gear and the rail item.
+							{{ gearBadge := settingsBadgeOf(ctx, prof) }}
 							<div class="sidebar-profile">
 								<div class="sidebar-profile-avatar" aria-hidden="true">{ avatarInitial(prof.Name) }</div>
 								<div class="sidebar-profile-info">
@@ -231,14 +253,16 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 										<div class="sidebar-profile-role">{ prof.Role }</div>
 									}
 								</div>
+								if n := ChromeFromContext(ctx).Notifications; n.On() {
+									@bellButton(n, s)
+								}
+								if prof.SettingsURL != "" && !prof.LegacySettingsRow {
+									@settingsGear(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge)
+								}
 							</div>
-							if prof.SettingsURL != "" {
-								<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
-									<span class="sidebar-icon">&#x2699;</span>
-									<span class="sidebar-label">{ s.Settings }</span>
-									<span class="sidebar-tooltip">{ s.Settings }</span>
-								</a>
-							}
+							@profileRail(prof, s, ChromeFromContext(ctx).SettingsActive, gearBadge, ChromeFromContext(ctx).Notifications)
+							// The space the inline if-block used to leave here: kept so a panel without a bell renders byte-identically.
+							{ "" }
 							<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item sidebar-item--logout" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
@@ -249,8 +273,8 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 						} else {
 							// Bare Logout — backward-compat for single-user consumers (HMACAuth)
 							// or when Profile.Name is empty.
-							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s.Settings)
-							<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
+							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s, ChromeFromContext(ctx).SettingsActive, ChromeFromContext(ctx).Notifications)
+							<form method="POST" action={ templ.SafeURL(profileLogoutURL(ChromeFromContext(ctx).Profile)) } style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
 									<span class="sidebar-label">{ s.Logout }</span>
@@ -269,23 +293,129 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					</div>
 				</main>
 			</div>
-			<script src="/admin/static/htmx.min.js"></script>
-			<script src="/admin/static/pm7.js"></script>
-			<script src="/admin/static/admin.js" defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "htmx.min.js") }></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.js") }></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat/basecoat.min.js") } defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat/dropdown-menu.min.js") } defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "admin.js") } defer></script>
 		</body>
 	</html>
 }
 
+// brandStyles is the CSS for the optional brand block (sidebar header and login
+// page). It is emitted ONLY when ChromeState.Brand is set, so a consumer that
+// never opts in keeps byte-identical output — the golden files lock this.
+// The name uses var(--font-display, ...) with a fallback chain: graphite defines
+// no --font-display (only the skins do), and the chain resolves to --font-sans
+// there rather than dropping the declaration.
+// The name is a span, not the h1 the unbranded header uses: a skin's
+// .sidebar-header h1 rule (iris sets one) would otherwise out-specificity
+// .brand-name and the 18 px / 600 spec would silently lose.
+templ brandStyles() {
+	<style>
+		.brand{display:flex;align-items:center;gap:.625rem;min-width:0}
+		.brand-mark{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;color:var(--text-primary)}
+		.brand-mark svg{width:26px;height:26px;display:block}
+		.brand-name{margin:0;font-family:var(--font-display,var(--font-sans));font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+		.sidebar.collapsed .brand-name{display:none}
+		.sidebar.collapsed .sidebar-header{flex-wrap:wrap}
+		.sidebar.collapsed .brand{width:100%;justify-content:center}
+		.login-brand{display:flex;align-items:center;justify-content:center;gap:.625rem;margin-bottom:1.25rem}
+		.login-brand .brand-name{display:flex;align-items:center}
+	</style>
+}
+
 // bareSettingsLink is the Settings item of the single-user sidebar: nothing at
-// all unless Panel.MountSettings set a link.
-templ bareSettingsLink(url, label string) {
-	if url != "" {
-		<a class="sidebar-item" href={ templ.SafeURL(url) } aria-label={ label }>
-			<span class="sidebar-icon">&#x2699;</span>
-			<span class="sidebar-label">{ label }</span>
-			<span class="sidebar-tooltip">{ label }</span>
-		</a>
+// all unless Panel.MountSettings (or the default mount) set a link.
+templ bareSettingsLink(url string, s i18n.Strings, active bool, n NotificationsChrome) {
+	if n.On() {
+		@bellRailItem(NotificationsChrome{URL: n.URL, MenuURL: n.MenuURL, BadgeURL: n.BadgeURL, Unread: n.Unread, PollSeconds: n.PollSeconds, RailPolls: true}, s, false)
 	}
+	if url != "" {
+		@settingsRailItem(url, s, active, "", false)
+	}
+}
+
+// profileRail is the profile block's rail-only rows: the bell and the Settings
+// item. Both are hidden while the sidebar is expanded (the row above carries
+// them) and are ordinary rail items when it is collapsed.
+templ profileRail(prof ProfileConfig, s i18n.Strings, active bool, badge string, n NotificationsChrome) {
+	if n.On() {
+		@bellRailItem(n, s, true)
+	}
+	if prof.SettingsURL != "" {
+		if prof.LegacySettingsRow {
+			<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
+				<span class="sidebar-icon">&#x2699;</span>
+				<span class="sidebar-label">{ s.Settings }</span>
+				<span class="sidebar-tooltip">{ s.Settings }</span>
+			</a>
+		} else {
+			@settingsRailItem(prof.SettingsURL, s, active, badge, true)
+		}
+	}
+}
+
+// gearIcon is the 16px settings gear, drawn with currentColor so it follows the
+// skin. Never a glyph: a font fallback changes its shape and size per platform.
+templ gearIcon() {
+	<svg class="gp-gear-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+		<circle cx="12" cy="12" r="3"></circle>
+	</svg>
+}
+
+// settingsBadgeOf resolves the gear's count badge: ProfileConfig.SettingsBadge,
+// "" when unset or when it has nothing to say.
+func settingsBadgeOf(ctx context.Context, p ProfileConfig) string {
+	if p.SettingsBadge == nil {
+		return ""
+	}
+	return p.SettingsBadge(ctx)
+}
+
+// settingsGearLabel is the accessible name of the gear: "Settings", or with a
+// badge "Settings, N waiting" (Strings.SettingsWaiting).
+func settingsGearLabel(s i18n.Strings, badge string) string {
+	if badge == "" {
+		return s.Settings
+	}
+	return strings.Replace(s.SettingsWaiting, "%s", badge, 1)
+}
+
+// settingsGear is the gear button inside the profile row, beside the operator's
+// name. In the icon rail the profile row is hidden, so settingsRailItem carries it.
+templ settingsGear(url string, s i18n.Strings, active bool, badge string) {
+	<a
+		class={ "sidebar-gear", templ.KV("active", active) }
+		href={ templ.SafeURL(url) }
+		aria-label={ settingsGearLabel(s, badge) }
+		title={ settingsGearLabel(s, badge) }
+	>
+		@gearIcon()
+		if badge != "" {
+			<span class="sidebar-gear-badge" aria-hidden="true">{ badge }</span>
+		}
+	</a>
+}
+
+// settingsRailItem is the Settings item drawn as a sidebar row. railOnly hides it
+// while the sidebar is expanded (the gear in the profile row is the entry
+// there); the single-user sidebar has no profile row and shows it always.
+templ settingsRailItem(url string, s i18n.Strings, active bool, badge string, railOnly bool) {
+	<a
+		class={ "sidebar-item", templ.KV("sidebar-rail-only", railOnly), templ.KV("active", active) }
+		href={ templ.SafeURL(url) }
+		aria-label={ settingsGearLabel(s, badge) }
+		style="anchor-name: --nav-settings"
+	>
+		<span class="sidebar-icon">@gearIcon()</span>
+		<span class="sidebar-label">{ s.Settings }</span>
+		if badge != "" {
+			<span class="sidebar-count">{ badge }</span>
+		}
+		<span class="sidebar-tooltip" style="position-anchor: --nav-settings">{ settingsGearLabel(s, badge) }</span>
+	</a>
 }
 
 // navLink renders the raw <a> element for a single nav item.
@@ -418,11 +548,22 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 				.login-links a:hover{text-decoration:underline}
 			</style>
 			@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
+			if ChromeFromContext(ctx).Brand.Mark != nil {
+				@brandStyles()
+			}
 		</head>
 		<body>
 			<main class="login-shell">
 				<div class="pm7-card login-card">
 					<div class="pm7-card-content">
+						if brand := ChromeFromContext(ctx).Brand; brand.Mark != nil {
+							<div class="login-brand">
+								<span class="brand-mark" aria-hidden="true">@brand.Mark</span>
+								if brand.Name != "" {
+									<span class="brand-name">{ brand.Name }</span>
+								}
+							</div>
+						}
 						<h1 class="login-title">{ s.LoginHeading }</h1>
 						if errMsg != "" {
 							<div class="login-error" role="alert">{ errMsg }</div>

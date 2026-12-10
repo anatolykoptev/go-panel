@@ -127,6 +127,12 @@ func mountMethod(method string) string {
 // closed instead of silently no-op'ing.
 func (p *Panel) finalize() {
 	p.finalizeOnce.Do(func() {
+		// The settings area is on by default; it mounts here, before finalized
+		// flips, because it goes through MountPage. An explicit MountSettings
+		// came first (it must precede Handler) and is never doubled.
+		p.mountDefaultSettings()
+		p.validateSettingsPages()
+		p.mountNotifications()
 		h := p.indexOverride
 		if h == nil {
 			h = p.guard("", p.handleIndex)

@@ -1,5 +1,120 @@
 # Changelog
 
+## [0.24.3](https://github.com/anatolykoptev/go-panel/compare/v0.24.2...v0.24.3) (2026-12-10)
+
+
+### Added
+
+* **shell:** embed Basecoat 1.4.5; notifications bell on dropdown-menu and badge ([#265](https://github.com/anatolykoptev/go-panel/issues/265)) ([d2c0d0d](https://github.com/anatolykoptev/go-panel/commit/d2c0d0d4718c4658d3333afe3b83f396db777755))
+
+
+### Documentation
+
+* **design:** Basecoat is the component library, not the style ([#267](https://github.com/anatolykoptev/go-panel/issues/267)) ([57ee2a3](https://github.com/anatolykoptev/go-panel/commit/57ee2a3e542707d0123bab4ef31d0a1d25d009ac))
+
+## [0.24.2](https://github.com/anatolykoptev/go-panel/compare/v0.24.1...v0.24.2) (2026-12-10)
+
+
+### Fixed
+
+* **table:** primary column flexes, compact columns nowrap ([#260](https://github.com/anatolykoptev/go-panel/issues/260)) ([688ef1f](https://github.com/anatolykoptev/go-panel/commit/688ef1f97b42632e9af0af8843a0e0a52636df1f))
+
+## [0.24.1](https://github.com/anatolykoptev/go-panel/compare/v0.24.0...v0.24.1) (2026-12-10)
+
+
+### Added
+
+* notifications bell and centre (NotificationSource) ([#255](https://github.com/anatolykoptev/go-panel/issues/255)) ([21a1a67](https://github.com/anatolykoptev/go-panel/commit/21a1a67f076e6918b6d83411117c0ed52d901fd6))
+
+
+### Changed
+
+* **shell:** bell dropdown and count reuse PM7 menu tokens and .badge-negative ([#259](https://github.com/anatolykoptev/go-panel/issues/259)) ([7f37ac1](https://github.com/anatolykoptev/go-panel/commit/7f37ac146b2d04802fc82bb36c683b98a1cc4cbe))
+
+
+### Documentation
+
+* component catalogue, admin-building checklist, tenant as any scope ([#254](https://github.com/anatolykoptev/go-panel/issues/254)) ([f3c3845](https://github.com/anatolykoptev/go-panel/commit/f3c3845f9c17872ab6752ed8b36ffa942701b679))
+
+## [0.24.0](https://github.com/anatolykoptev/go-panel/compare/v0.23.29...v0.24.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **resource:** settings on by default with a gear, consumer frame hooks, generated CAPABILITIES.md ([#249](https://github.com/anatolykoptev/go-panel/issues/249))
+
+### Added
+
+* **resource:** settings on by default with a gear, consumer frame hooks, generated CAPABILITIES.md ([#249](https://github.com/anatolykoptev/go-panel/issues/249)) ([961508a](https://github.com/anatolykoptev/go-panel/commit/961508a285963818eed03cbf90f30338d646c9b0))
+
+## [0.23.29](https://github.com/anatolykoptev/go-panel/compare/v0.23.28...v0.23.29) (2026-12-10)
+
+
+### Added
+
+* **auth:** CredentialVerifier, an AccountStore that compares the password itself ([#248](https://github.com/anatolykoptev/go-panel/issues/248)) ([1eee2c9](https://github.com/anatolykoptev/go-panel/commit/1eee2c9e3fb31c5ba11019de4ad423ae103376cc))
+
+## [0.23.28](https://github.com/anatolykoptev/go-panel/compare/v0.23.27...v0.23.28) (2026-12-09)
+
+
+### Fixed
+
+* **auth:** GET /login with a revoked session shows the form instead of looping ([#245](https://github.com/anatolykoptev/go-panel/issues/245)) ([982d63e](https://github.com/anatolykoptev/go-panel/commit/982d63ebfe5ca784dc1f6f98153cbb2c8bd15d4c))
+* **resource:** escape the row id in the form, detail and singleton-redirect URLs ([#244](https://github.com/anatolykoptev/go-panel/issues/244)) ([b7ef114](https://github.com/anatolykoptev/go-panel/commit/b7ef114e4ed817015f00aa333a43a60a9ea64277))
+* **resource:** sanitise r.URL.Path at the four request-path log sites ([#241](https://github.com/anatolykoptev/go-panel/issues/241)) ([e2db146](https://github.com/anatolykoptev/go-panel/commit/e2db146b25416ba8516de08d505605e88ce76b58))
+
+## [0.23.27](https://github.com/anatolykoptev/go-panel/compare/v0.23.26...v0.23.27) (2026-12-07)
+
+
+### Fixed
+
+* **resource:** escape the row id in the Delete and Restore hx-post URLs ([#237](https://github.com/anatolykoptev/go-panel/issues/237)) ([dbe1a61](https://github.com/anatolykoptev/go-panel/commit/dbe1a6196bcde7a05b0de9e7af80a76068b31ea5))
+
+## [0.23.26](https://github.com/anatolykoptev/go-panel/compare/v0.23.25...v0.23.26) (2026-12-07)
+
+
+### Fixed
+
+* **components:** honor Ring.Size for tiny rings by capping the stroke ([#232](https://github.com/anatolykoptev/go-panel/issues/232)) ([c8d29d3](https://github.com/anatolykoptev/go-panel/commit/c8d29d37a6d8f6e8fd8e78292df8848211444714))
+* **components:** ListRow shows a tappable chevron on every linked row ([#234](https://github.com/anatolykoptev/go-panel/issues/234)) ([1cbe0b0](https://github.com/anatolykoptev/go-panel/commit/1cbe0b0858138ffae8261273aec1984b523f3123))
+
+## [0.23.25](https://github.com/anatolykoptev/go-panel/compare/v0.23.24...v0.23.25) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** KPI values size from the strip width, never wrap ([#230](https://github.com/anatolykoptev/go-panel/issues/230)) ([c190298](https://github.com/anatolykoptev/go-panel/commit/c19029802c8b6b259d3c7a6230c9e28d29e4b8b3))
+
+## [0.23.24](https://github.com/anatolykoptev/go-panel/compare/v0.23.23...v0.23.24) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** KPI values scale to their cell ([#228](https://github.com/anatolykoptev/go-panel/issues/228)) ([bcd9714](https://github.com/anatolykoptev/go-panel/commit/bcd97147d7782effd1d47b8220ec10958360c17e))
+
+## [0.23.23](https://github.com/anatolykoptev/go-panel/compare/v0.23.22...v0.23.23) (2026-12-06)
+
+
+### Fixed
+
+* **shell:** oxfoundry sidebar group labels align with items, KPI strip wraps on phones ([#226](https://github.com/anatolykoptev/go-panel/issues/226)) ([5f072d8](https://github.com/anatolykoptev/go-panel/commit/5f072d82f26cb64b15b224509d8d862e7ae98fa7))
+
+## [0.23.22](https://github.com/anatolykoptev/go-panel/compare/v0.23.21...v0.23.22) (2026-12-05)
+
+
+### Added
+
+* **components:** Group and ListRow — the grouped-list container ([#220](https://github.com/anatolykoptev/go-panel/issues/220)) ([678ec3a](https://github.com/anatolykoptev/go-panel/commit/678ec3ad6cc0c0cd7b21cd9daa93412b66081d51))
+* **components:** Ring, BarList and Columns chart primitives ([#219](https://github.com/anatolykoptev/go-panel/issues/219)) ([68cc050](https://github.com/anatolykoptev/go-panel/commit/68cc050b86e4076e9551319ef49f4208d8014186))
+* **resource:** structured filter values for non-SQL listers ([#209](https://github.com/anatolykoptev/go-panel/issues/209)) ([be0d04a](https://github.com/anatolykoptev/go-panel/commit/be0d04aa0ca601615da6fafe97af2cb5592c4678))
+* **shell:** optional Brand slot (mark + name) in sidebar header and login ([#221](https://github.com/anatolykoptev/go-panel/issues/221)) ([ca69006](https://github.com/anatolykoptev/go-panel/commit/ca690063e616c42d9861b58c61877371dee546bf))
+* **shell:** oxfoundry skin (off by default) ([#222](https://github.com/anatolykoptev/go-panel/issues/222)) ([138a3d2](https://github.com/anatolykoptev/go-panel/commit/138a3d23f05258e4b935555b9f17a5b0036b239f))
+
+
+### Documentation
+
+* actuality sweep (components index, htmx navigation, drift fixes) ([#217](https://github.com/anatolykoptev/go-panel/issues/217)) ([c560195](https://github.com/anatolykoptev/go-panel/commit/c5601959e035da818ee439c141cbd179e886283c))
+
 ## [0.23.21](https://github.com/anatolykoptev/go-panel/compare/v0.23.20...v0.23.21) (2026-11-08)
 
 

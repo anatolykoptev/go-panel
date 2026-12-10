@@ -112,18 +112,32 @@ func rowActionsFor(r Resource, row Row) []RowAction {
 // when the consumer's Path result could leave the panel. The base path is
 // prefixed, but a "../" segment (plain, or percent-encoded, which browsers
 // normalise the same way) would climb out of it, and so would a backslash,
-// which browsers read as "/". Such a button is skipped with a warning rather
+// which browsers read as "/", or a raw space or control character (see
+// hasControlOrSpace). Such a button is skipped with a warning rather
 // than rendered.
 func rowActionTarget(d listPageData, a RowAction, row Row) string {
 	rel := strings.TrimLeft(a.Path(row.ID), "/")
 	pathPart, _, _ := strings.Cut(rel, "?")
 	pathPart, _, _ = strings.Cut(pathPart, "#")
-	if strings.ContainsAny(rel, "\\\x00\r\n\t") || !cleanPathSegments(pathPart) {
+	if strings.ContainsAny(rel, "\\") || hasControlOrSpace(rel) || !cleanPathSegments(pathPart) {
 		slog.Warn("resource: RowAction Path escapes the panel base path; button skipped",
 			"resource", d.Resource.Name, "key", a.Key)
 		return ""
 	}
 	return d.BasePath + "/" + rel
+}
+
+// hasControlOrSpace reports whether s holds an ASCII control character or a
+// raw space. Browsers strip leading and trailing C0/space from a URL and drop
+// tabs and newlines inside it, so a segment such as ".. " would normalise to
+// ".." after this guard has accepted it. A real space in a path is "%20".
+func hasControlOrSpace(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] <= ' ' || s[i] == 0x7f {
+			return true
+		}
+	}
+	return false
 }
 
 // cleanPathSegments reports whether no segment of p is "." or "..", after

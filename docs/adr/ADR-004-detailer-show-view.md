@@ -41,6 +41,15 @@ Add `Detailer func(ctx context.Context, id string) ([]DetailSection, error)` to
   from constant inputs — never for raw DB or user text.  `DetailSection.RawHTML` is
   rendered via `templ.Raw`; the consumer guarantees it is XSS-free.
 
+> **Amendment (2026-12-04, from the code):** the shipped closure is
+> `Detailer func(ctx context.Context, r *http.Request, id string) ([]DetailSection, error)`
+> — the request was added so a `RawHTML` section can mint a CSRF token or read the
+> session. A resource may instead set only `FetchRow`, and `Register` synthesizes the
+> Detailer from `Sort.Columns` (`resource.EffectiveDetailer`); when both are set,
+> `Detailer` wins. A row's first cell now links to the detail page on its own when
+> `Row.ID` is set (`Row.Href` overrides). `DetailSection` also carries a `Table`
+> (`DetailTable`, rendered as `.crm-table--static`); see DESIGN.md, "Detail views".
+
 ## Status-chip CSS (bundled in this PR)
 
 The same PR adds two reusable CSS chip families to `shell/styles.templ`:

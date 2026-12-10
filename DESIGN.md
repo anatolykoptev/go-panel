@@ -4,7 +4,7 @@ The design system every admin built on go-panel inherits. Written from the code,
 not from intent: every token, class and component named here was read out of
 `shell/styles.templ`, `resource/list.templ` and `components/`.
 
-Consumers (go-grad, go-job, oxpulse-admin) do not get to invent a second system.
+Consumers (go-grad, go-job, go-nerv; oxpulse-admin and new admins to come) do not get to invent a second system.
 If a page needs something this document does not name, the change belongs
 **upstream in go-panel**, not in a hand-rolled block downstream. That rule is the
 whole point of the file — see [The reuse rule](#the-reuse-rule).
@@ -23,6 +23,15 @@ light** (VS Code Light Modern family: hue-flat neutrals, the same single blue,
 the same six status roles). The theme is the `sb-t` cookie, not the OS; a
 missing or unrecognised cookie renders dark. Where a page and this file
 disagree, the page is wrong.
+
+## Component library, not style
+
+Basecoat is the component library: markup structure, behaviour (JS), accessibility
+and states. It is not the style. go-panel keeps its own visual language: the
+graphite, iris and oxfoundry tokens, spacing, radii, type, density and page
+layouts. Where a Basecoat default differs from today's look, ours wins, through the
+token bridge (`bridge.css`) or our own rule. No restyling toward the shadcn look; a
+visible pixel change needs a reason (a defect fixed or an owner request).
 
 ## Tokens
 
@@ -139,6 +148,62 @@ Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/styles.templ
 
 ## Components
 
+### Index — look here before writing markup
+
+Everything in this table already exists. Each row names the thing, where it is
+described below (or in its own doc), and the one case it is for. If your need is
+on the left, use the right; do not rebuild it.
+
+| You need | Use | Described in |
+|---|---|---|
+| A list of rows: sort, filter, page, links, badges | `resource.Resource` + `resource.Register` | [The reuse rule](#the-reuse-rule) |
+| Mode / period / status selector | `Filter.Filters` with `Allowed`, `Resource.Views`; labels via `FilterLabels`, `FilterGroupLabels`, `ViewsLabel` | Filter chips |
+| A link from a list row to its record | `Row.ID` (first cell links to `{base}/{name}/{id}` when the resource has a `Detailer` or `FetchRow`); `Row.Href` overrides, for another resource's page | [Links and history](#links-and-history) |
+| A link from a cell to another resource | `Resource.Relations` (BelongsTo; batch `ResolveLabels` / `ResolveTargets`), or `resource.CrossLinkCell`, `CrossLinkCellInt`, `FilterLinkCell` (these take `resource.BasePathFrom(ctx)`) | [Links and history](#links-and-history) |
+| A record page | `Resource.Detailer` / `FetchRow` → `DetailSection` (`DetailItem`, `DetailTable`, `RawHTML`) | Detail views |
+| Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`; per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
+| Soft delete and undo | `Writer.Delete` + `Writer.Restore` (+ `Resource.TrashLister`): the Trash page and the undo toast appear on their own | `resource/trash.go` |
+| A page that is not a list (dashboard, wizard, preview) | `Panel.MountPage` + `Panel.RenderPage` | [What NOT to do](#what-not-to-do) |
+| A POST target (a button that changes state) | `Panel.MountAction` (checks auth, role, CSRF, parses the form); the button is `components.PostAction` | [Interaction](#interaction) |
+| A coloured status chip | `.badge` + `components.Tone` (closed set) | Badges |
+| A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
+| Metric tiles; a slim metric strip | `components.Grid` + `StatCardView`; `components.KPIStrip` (cell `KPI`); both take `Href` to open the list behind the number; `components.Sparkline` for a bare trend line | Stat cards |
+| An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
+| A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
+| Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
+| A share of a total as a donut; rows scaled to a GIVEN total; counts over time | `components.RingView` (`Ring`), `BarListView` (`BarList`, `BarRow`), `ColumnsView` (`Columns`, `Column`) | [Charts](#charts--componentsring--barlist--columns) |
+| Notes, status changes and events on a record, newest first | `components.Timeline` (`TimelineItem`: note, status change, event) | same |
+| Positions × months with bookings and free gaps | `components.OccupancyBoard` | Occupancy board |
+| The state of places 1..N inside one list row | `components.UnitStrip` / `UnitLegend`, `resource.UnitStripCell` | Unit strip |
+| Label/value metadata | `.dl-compact` | Definition list |
+| A titled white panel grouping a page section; a short read-only list inside it | `components.Group`; `components.ListRows` / `ListRowView` (`ListRow`) | Group and list rows |
+| A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
+| A bell with unread count and a list of things waiting for the operator | `Config.Notifications` with a `resource.NotificationSource` (the bell, the dropdown and `{base}/notifications/` appear on their own) | [Notifications bell](#notifications-bell) |
+| Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
+| The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
+| A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
+| Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
+| Another language for the chrome and forms | `Config.Strings` (`resource.RussianStrings()`, `DefaultStrings()`), `Config.Locales` | `i18n/`, `locale/` |
+| The same resources as MCP tools | `mcp.Run` (`{name}_list`, `{name}_get`) | `mcp/mcp.go` |
+
+A runnable page that renders the work-queue components, the settings primitives,
+the occupancy board and the unit strip: `example/` (`/admin/showcase/`,
+`/admin/today/`).
+
+### Table columns — `resource.ColumnKind` (ADR-009)
+
+A list column is sized by what it is for, not by the text in it: the **primary**
+column (first by default) takes the free width, never narrower than
+`--col-primary-min`, two lines then an ellipsis with the full text in the tooltip;
+**compact** columns (dates, ids, status) hug their content on one line;
+**numeric** (`Align:"right"`) is compact, right-aligned with tabular figures;
+**actions** hugs and right-aligns. Override with `Resource.ColumnKinds` keyed by
+`Column.Key`. `Cell.Sub` is a muted second line under a cell (label + operator),
+`Cell.Title` the tooltip, `resource.TimeCell(t)` a compact date ("Dec 13, 02:24")
+with the ISO instant as its tooltip. Do not put `white-space:nowrap` or widths in
+consumer cells: declare the kind. Inside Settings a page whose body holds a table
+uses the full content width; forms and prose stay at 48rem.
+
 ### Tables — `.crm-table`
 
 The one table style. One `--bg-raised` surface (radius 10) over a `--bg-deep`
@@ -227,6 +292,24 @@ carries nothing to a screen reader and reads as an accident at narrow widths; a
 full 1px border (the status pair mixed 40/60) over the solid status background
 states the same severity with the whole element. No `rgba`.
 
+### Group and list rows — `components.Group` / `components.ListRow`
+
+`Group(title, subtitle)` is the one container: a `--bg-raised` rounded panel
+(radius 14, **no border**), padding 24px (18px at ≤640px), the title a
+sentence-case heading and one muted subtitle line. Never nested.
+
+`ListRow{Title, Href, Secondary, Value, Action}` is one row of the plain
+grouped list inside it: title (medium weight, becomes a link when `Href` is
+set), an optional muted second line, and one trailing thing — a right-aligned
+tabular `Value`, or a `RowAction` control. When both are set the action wins:
+a row states a figure or offers a control, never both. A row with an `Href` ends in a muted chevron that is itself a link target (also next to an action control). Dividers are hairlines
+inset to the text column, the last row borderless. Titles wrap at word
+boundaries (`overflow-wrap:break-word`) — never an ellipsis, never per-letter;
+at ≤640px the trailing value stacks under the title. This is what a short
+read-only list uses instead of an outlined `.crm-table` (the table stays for
+matrix data); an interactive queue with badges and several actions is still
+`QueueList`.
+
 ### Cards — `.pm7-card` / `.pm7-card-content`
 
 From `pm7.css`, not from `styles.templ`. Use for a bounded block on a
@@ -261,6 +344,79 @@ Form controls (`.pm7-input` select/input/textarea/datetime-local) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
 
+### Sidebar and chrome
+
+`shell.Layout` draws the page: a collapsible sidebar (full or icon rail, cookie
+`sb-c`), nav groups that fold (`sb-g`), the profile block, the theme toggle and a
+content slot; the login page is `shell.LoginPage`, the second factor
+`shell.MFAPage`. Nothing here is built by a consumer, it is configured:
+
+- **Entries.** A `Resource` adds its own (`Icon`, `Group`; `Badge` is a live count
+  or label, wrap a database count in `shell.CachedBadge(ttl, fn)`). A `MountPage`
+  page adds its entry with `Panel.AddNav(shell.NavItem{ID, Label, Icon, URL,
+  Group, Tooltip, Badge, Visible})` and renders with the same `ID` as
+  `activeID` so it is highlighted.
+- **Role.** `RequiredRole` on a resource, page or action gates the route (403)
+  and hides the entry from roles that cannot open it (`RoleAuthenticator`, which
+  `BcryptTOTPAuth` implements; `HMACAuth` has no roles, and a role on a panel
+  using it panics in `Register`). `Visible` only hides the link; it is never a
+  gate.
+- **Profile.** With `BcryptTOTPAuth` the block shows the operator's name (resolve
+  it with `Config.ProfileName`) and role; `Panel.SetProfile` sets `SettingsURL`
+  and `LogoutURL`. With `HMACAuth` it is a bare Sign out link.
+- **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
+  `sb-t` for light/dark, `Config.Skin` / `Config.Skins` for graphite and iris
+  (see [Skins](#skins)).
+
+### Notifications bell
+
+On when `Config.Notifications.Source` is set (`resource.NotificationSource`:
+`Unread`, `List`, `MarkRead`, `MarkAllRead`, all scoped by the signed-in identity);
+the data lives in the consumer's store. Decision record:
+[ADR-007](docs/adr/ADR-007-notifications.md).
+
+- **Where.** A 32 px bell button in the profile row, left of the settings gear
+  (same `.sidebar-gear` box, so it follows every skin); in the icon rail it is an
+  ordinary rail item linking to the page; a single-user sidebar shows it as a
+  row above Settings. A panel without a source emits no markup and no CSS.
+- **Pip.** The Basecoat `.badge` (`data-variant="destructive"`) pinned to the bell by `.gp-bell-badge`, mono 11 px,
+  coloured `--negative` on `--negative-bg` (Basecoat's soft destructive tint is unreadable in dark with the
+  bridge's solid `--destructive`; `TestCanon_BellBadgeAA` pins the pair in every skin and theme). "99+" above
+  99, nothing at zero or when the source failed. Its text is `aria-hidden`; a `.gp-sr` sibling carries
+  "3 unread" inside the button's name, and the wrapper `#gp-bell-state` is `aria-live="polite"`.
+- **Panel.** An APG disclosure, not a menu: the bell button is the invoker (`popovertarget="gp-notif-pop"`) of
+  `#gp-notif-pop`, a native `popover="auto"` in the top layer (it escapes the sidebar's `overflow:hidden` and,
+  on a phone, its transform). The browser owns open, Escape (focus returns to the bell) and outside click;
+  `admin.js` (about 30 lines) fetches the list by htmx on every open (never stale), closes the panel when Tab
+  leaves it, and, when a list swap replaces the focused control (Mark read), moves focus to the same row's
+  first control (or to the replacement View all when it was focused). No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
+  menus (the user menu), and its arrow-key, Tab-closes and click-closes rules fought a list of links and
+  buttons. Surface, border, radius and shadow are Basecoat's popover tokens through `bridge.css`. Fixed beside
+  the sidebar, 24 rem wide, `max-height` capped, `overflow:clip` (`.gp-np-list` is the only scroller); a
+  bottom sheet under 768 px. Level = a 16 px icon, a 2 px left stripe in the status role (`--info`,
+  `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; no row tint, read or
+  unread (the unread row is the bold title).
+- **Keyboard.** Enter or Space on the bell opens it and focus stays on the bell. Tab walks Mark all read, then
+  each row's primary control and its Mark read, then View all; Shift+Tab back to the bell keeps it open; Tab
+  past View all, Escape or an outside click closes it. In the phone sheet (under 768 px), which covers the
+  bell, focus moves into the panel on open (Mark all read, else View all) and Shift+Tab back to the bell closes
+  it. No arrow keys and no type-ahead. Mark read and Mark
+  all read keep the panel open. A row's focused control shows the `:focus-visible` ring. In the phone drawer
+  the first Escape closes only the panel and the second closes the drawer. Without JS the initial "View all"
+  link and the rail item reach the page.
+- **Click.** An unread row with a same-origin URL is a POST (`notifications/open`)
+  that marks it read and redirects; a read row is a plain link; a row with no
+  safe URL is text with a "Mark read" button. Only same-origin paths are ever
+  followed or linked.
+- **Page.** `{base}/notifications/`: the same rows, "Mark all read", Prev/Next
+  (`?page=`), 20 per page.
+- **Refresh.** The pip polls `{base}/notifications/badge/` every 45 s
+  (`NotificationsConfig.PollInterval`, floor 15 s) through `hx-trigger`; no
+  websocket. Mark actions answer an htmx request with the refreshed dropdown plus
+  an out-of-band pip.
+- **Safety.** All three mark routes are `MountAction` (auth, CSRF, form cap); the
+  identity is the session's `UserID` (`""` for `HMACAuth`), never a form field.
+
 ### Definition list — `.dl-compact`
 
 `<dl class="dl-compact"><div><dt>…</dt><dd>…</dd></div>…</dl>`: mono 11px label
@@ -268,12 +424,40 @@ over a 14px value, for record metadata.
 
 ### Work-queue components — `components.QueueList` / `QueueRowView`, `FunnelView`, `StepperView`, `Timeline`, `KPIStrip`
 
-Pure templ, auto-escaped, importing only templ + stdlib. Colour is always a
-closed `components.Tone` (never a class string) and always accompanied by text.
-A control that changes state is a `components.PostAction`: a real
+Pure templ, auto-escaped, importing only templ + stdlib (enforced by
+`components/boundary_test.go`). Colour is always a closed `components.Tone`
+(`ToneNeutral`, `Blue`, `Green`, `Red`, `Orange`, `Purple`, `Yellow`, `Gray`;
+an unknown value renders neutral, never a stray class) and always accompanied by
+text. A button look is a closed `components.Variant` (`VariantSecondary`,
+`Primary`, `Ghost`, `Danger`). A control that changes state is a
+`components.PostAction{URL, Token, Fields, Target, Swap}`: a real
 `<form method=post>` with `hx-post` on top (works without JS, answers 303), and
-the CSRF token comes from `Panel.CSRFToken(r)`. `/admin/showcase/` in
+the CSRF token comes from `Panel.CSRFToken(r)` (an empty token renders no
+`_csrf` field, so the POST is refused with 403). `/admin/showcase/` in
 `example/` renders each of them.
+
+- **`QueueList(rows)` / `QueueRowView(row)`**: an action queue, rows not table.
+  `QueueRow{ID, Badge, BadgeTone, Meta, Title, Subtitle, Href, Secondary,
+  Actions}`; at most three `RowAction{Label, Variant, Href | Post}` render (more
+  is a toolbar, not a queue; one primary per row). Set `ID` so an htmx response
+  can re-render one row with `QueueRowView` (a `PostAction` row targets
+  `closest .queue-row` by default).
+- **`StepperView(Stepper{Label, Steps, Terminal, Hint, Labels})`**: an ordered
+  lifecycle. `Step{Label, State, Tone, Post}`, state `StepDone`, `StepCurrent`,
+  `StepNext`, `StepUpcoming`; a step with `Post` is a button, otherwise a
+  `<span>`. `Terminal` is a detached outcome (lost, cancelled). `Labels` is the
+  screen-reader text (set all three for a non-English UI).
+- **`FunnelView(Funnel{Bars, Note})`**: labelled bars, `FunnelBar{Label, Count,
+  Percent, Tone}`. Length is `Count` relative to the largest bar; the caller owns
+  the printed `Percent`.
+- **`Timeline(items)`**: `TimelineItem{Kind, Label, Body, From, To, Author,
+  Time}` with kind `TimelineNote`, `TimelineStatus` (From to To chips),
+  `TimelineEvent`. The caller orders the items, newest first.
+- **`KPIStrip(cells)`**: `KPI{Label, Value, Delta, Trend, Note, Spark, Href}` in
+  one bordered strip; use it above a queue, `Grid` of `StatCardView` for a
+  dashboard. `Trend` is `TrendUp|Down|New|None` (arrow plus text plus colour).
+- **`Sparkline(values []int)`**: the bare inline-SVG trend line `StatCard.Spark`
+  and `KPI.Spark` draw; oldest to newest, any length.
 
 ### Lists on phones, emphasis, chip labels
 
@@ -296,12 +480,64 @@ intended shape.
 
 ## Interaction
 
-**htmx, no inline handlers.** The admin CSP drops inline event handlers, so
-`onclick` is dead on arrival. Filters use `hx-get` + `hx-target` + `hx-push-url`
-on a `<form>`; a selector is a `<button type="submit" name=… value=…>`, which
-keeps the page bookmarkable and working without scripting.
+**htmx, no inline handlers.** The admin CSP (`shell.SecurityHeaders`:
+`script-src 'self' 'unsafe-eval'`, no `'unsafe-inline'`) drops inline event
+handlers, so `onclick` is dead on arrival. Filters use `hx-get` + `hx-target` +
+`hx-push-url` on a `<form>`; a selector is a `<button type="submit" name=…
+value=…>`, which keeps the page bookmarkable and working without scripting.
 
-**CSRF** is `csrf.FormField = "_csrf"` on every mutating POST.
+### Navigation, fragments and the Back button
+
+Every page is a full document that works on a plain GET (typed URL, bookmark,
+middle-click, no JS). htmx only upgrades the in-page moves of a list.
+
+- **Full page vs fragment.** A list URL (`{base}/{name}?…`) returns the full
+  page (`shell.Layout`). The same list, requested by htmx, returns only the
+  list region: sort headers, filter form and pagination issue `hx-get` to
+  `{base}/{name}/rows`, which swaps `#<name>-region`. A request to `/rows`
+  without `HX-Request` answers `303` to the list page with the same query, so a
+  copied or reloaded `/rows` URL is never a bare table.
+- **The address bar and Back.** The `/rows` response carries an `HX-Push-Url`
+  header naming the list page URL, so each sort, filter or page move pushes a
+  real, bookmarkable history entry and Back returns to the previous state. When
+  htmx misses its history cache on Back it re-requests the page URL with
+  `HX-History-Restore-Request: true`; the server treats that as a full-page
+  request, so Back never lands on a layout-less fragment. Load more
+  (`append=1`) appends rows in place and pushes nothing.
+- **Your own page** (`Panel.MountPage`) is always the full page: render it with
+  `Panel.RenderPage(w, r, title, activeID, content)`, which adds the sidebar,
+  theme and security headers. Navigation to it is an ordinary link; do not
+  hand-roll `hx-push-url` or a history shim for it. If a part of such a page
+  must swap in place, branch on `render.IsHTMX(r)` and write the part alone
+  with `render.Fragment` (it always writes the bare component), keeping the
+  full page as the plain-GET answer.
+- **A state change** is a `Panel.MountAction` route. A plain form post gets a
+  `303` redirect (post/redirect/get); an htmx post can answer with a fragment
+  for `hx-target`, or an `HX-Redirect` header (`render.IsHTMX(r)` tells the
+  two apart). The button is `components.PostAction`: a real
+  `<form method=post>` with `hx-post` on top, so it works without JS.
+
+**CSRF** is `csrf.FormField = "_csrf"` on every mutating POST; the token comes
+from `Panel.CSRFToken(r)`. `Writer` saves and deletes, `MountAction` and
+`MountSettingsAction` verify it for you; a handler under `MountPage` must check
+it itself (`MountPage` never does, whatever its `Method`).
+
+### Links and history
+
+- **Row → record:** set `Row.ID`. When the resource has a `Detailer` or
+  `FetchRow`, the first cell becomes a link to `{base}/{name}/{id}` (the
+  framework builds the path; the `Lister` never hardcodes `/admin`). Set
+  `Row.Href` only when the record page belongs to a different resource. It is
+  URL-sanitised, never passed through `templ.SafeURL`.
+- **Cell → another resource:** declare `Resource.Relations` (`ForeignKey`, a
+  batch `ResolveLabels`, or `ResolveTargets` when the key is not the target's
+  ID), or call `resource.CrossLinkCell(basePath, resource, id, label)`,
+  `CrossLinkCellInt`, `FilterLinkCell` (opens another list pre-filtered) with
+  `resource.BasePathFrom(ctx)`.
+- **Tile → list:** `StatCard.Href`, `KPI.Href`, `UnitStrip` tile `Href`: same-origin
+  paths only.
+- **Detail page:** has a back link to its list; an unknown id is a 404 and
+  `ErrDetailNotFound` from the `Detailer` produces the same.
 
 ## The reuse rule
 
@@ -366,6 +602,11 @@ A skin is an opt-in re-valuing of the tokens above plus structural overrides.
 **Graphite** (everything documented so far) is the default and the zero value.
 **Iris** is the second skin: light-first, drawn in pen.dev for the go-grad
 sales manager. Source: `shell/skin_iris.templ`, `shell/skin_fonts.go`.
+**OxFoundry** (`shell.SkinOxfoundry`) is the third, for the Ox product family:
+canvas `#F2F4F7`, borderless white groups at radius 14, Inter only (display sizes
+use Inter with -0.015em tracking; Inter Display is not shipped), sentence-case
+labels, a soft accent tint for the selected nav item. Off by default like every
+skin. Source: `shell/skin_oxfoundry.templ`.
 
 ### Opting in
 
@@ -394,14 +635,29 @@ A consumer's own `LoginTempl` is its own page and is not skinned.
 
 ### Settings area and the theme choice
 
-`Panel.MountSettings(resource.SettingsConfig{...})` mounts a settings *area*, the
-GitHub / Linear / Stripe shape: `{base}/settings` redirects (302) to the first page
-the operator may see, each page is `{base}/settings/<id>/`, and a left
-sub-navigation lists them in two groups (a horizontally scrolling row at ≤767px).
-It also points the sidebar's «Настройки» item at the area: `ProfileConfig.SettingsURL`
-when the consumer left it empty, and an item of its own in the single-user sidebar.
-A panel that never calls `MountSettings` serves no route, renders no link and is
-byte-identical to before (goldens in `shell/testdata/`; `TestSettings_NotMountedMeansNoRouteNoLink`).
+The settings *area* (the GitHub / Linear / Stripe shape) is **on by default**: every
+panel mounts it at the first `Handler()` call, with no call from the consumer.
+`{base}/settings` redirects (302) to the first page the operator may see, each
+page is `{base}/settings/<id>/`, and a left sub-navigation lists them in two
+groups (a horizontally scrolling row at ≤767px). A **gear** button in the sidebar's
+profile row, right of the operator's name, opens it (see [The gear](#the-gear)).
+
+- **Account rows come with the authenticator.** `*auth.BcryptTOTPAuth` exposes its
+  store (`AccountStore()`), so profile e-mail, change password and sign out
+  elsewhere work with no wiring; `HMACAuth` has no per-operator identity and gets
+  Appearance only. A store that cannot back a row (no `auth.EpochStore`, no
+  `CSRFKey` of 32 bytes) simply does not get it, and the default logs why.
+- **Opt out:** `p.MountSettings(resource.SettingsConfig{Disabled: true})`. No route,
+  no link.
+- **Extend, never double-mount.** `MountSettings` may be called any number of
+  times before `Handler()`: pages are appended, a `Store` fills in an area that had
+  none, a duplicate page ID panics. `Panel.AddSettingsPage(page)` registers one
+  page and mounts the default area first when nothing has. An explicit
+  `MountSettings(SettingsConfig{})` with no `Store` means no account rows even
+  though the authenticator could supply one. The default yields (logs, never
+  panics) to a Resource or `MountPage` already named `settings`.
+- The sidebar's gear (and the single-user sidebar's Settings item) point at the area
+  (`ProfileConfig.SettingsURL` when the consumer left it empty).
 
 | Group | Page | Shown when |
 |---|---|---|
@@ -473,6 +729,35 @@ through `chromeStateFrom` (`RenderPage`, list, detail, forms, validation re-rend
 and MFA get it from `withSkin`, which is on for a panel that is skinned **or** offers a choice;
 `RenderError` follows it when the caller passes the request's context. The light/dark toggle is
 independent (`sb-t`); the Режим radios and the sidebar toggle share `setTheme`, so they stay in step.
+
+### Consumer pages in the frame, and the gear
+
+A consumer page the framework body cannot express still sits inside the frame:
+
+| Need | Hook |
+|---|---|
+| A page whose body you render | `SettingsPage{ID, Title, BodyFunc}` (above) |
+| A page served at its OWN route (own handler, own status codes, own gate) | `SettingsPage{ID, Title, URL: "/admin/queue/", RequiredRole}`: a sub-nav entry only, no `/settings/<id>/` route; `RequiredRole` hides the link, the route keeps its own gate |
+| A count on that entry | `SettingsPage.Badge func(ctx) string` (contract of `NavItem.Badge`; wrap a count in `shell.CachedBadge`) |
+| Render any body inside the frame (a POST result, a form that re-renders with errors) | `Panel.RenderSettings(w, r, activeID, status, title, subtitle, body)`; `title == ""` leaves the heading to the body |
+| A Resource (a list of rows) inside the frame | `Resource.SettingsPage = "<id>"` of a `URL` entry equal to its list path: list, detail and forms render in the frame with that entry active, and the Resource adds no sidebar item. `Register` order does not matter; at the first `Handler()` it panics unless the entry is URL-backed, its URL is the Resource's list path and its `RequiredRole` equals the Resource's |
+| Header actions on that list | `Resource.Header` (the list header slot), not a second mechanism |
+
+#### The gear
+
+`shell.ProfileConfig` carries it: with `SettingsURL` set (the area does it) the
+profile row ends in a 32 x 32 button with a 16 px SVG gear (stroke 1.75,
+`currentColor`, never a glyph), hover `--accent-glow`, focus ring as every sidebar
+control. It is `.active` (`--accent-soft` ground, `--accent-text`; no `aria-current`, the
+sub-navigation entry carries it) on any page of the area, on a `URL` entry's page and on
+anything rendered through `RenderSettings`. `ProfileConfig.SettingsBadge func(ctx)
+string` draws a `--warning` count pip on its top-right corner and names it:
+`aria-label`/`title` become `Strings.SettingsWaiting` ("Settings, 2 waiting").
+Collapsed (icon-rail) mode hides the profile row, so the same entry is also drawn
+as an ordinary rail item (`.sidebar-rail-only`, tooltip and badge kept). The
+single-user sidebar shows that rail item always. `ProfileConfig.LegacySettingsRow`
+brings back the pre-gear separate row. Goldens: the `i18n` goldens carry the gear;
+`chrome_zero_golden.html` moved by CSS only.
 
 **Roadmap (phase 2, not built):** profile editing with confirmation, a device list, notification
 channels, interface language, an audit log, and a shared staff / roles / invitations primitive.
@@ -556,7 +841,8 @@ visible change. Try it: `PANEL_SKIN=iris ADMIN_HMAC_KEY=... go run ./example`
 No API changed: a zero-value consumer compiles and behaves identically. Only
 visuals change when the go-panel version is bumped.
 
-Checked consumers: **go-grad** (v0.23.17) — `var(--text-muted)`, `var(--red)`, `var(--pm7-*)`,
+Checked consumers (at the time of the migration; go-grad has since moved to
+v0.23.21 and go-nerv, v0.23.18, also imports go-panel): **go-grad** (v0.23.17) — `var(--text-muted)`, `var(--red)`, `var(--pm7-*)`,
 `.badge-*`, `.pm7-card` and `.crm-table` all still resolve; its two
 `border-left:3px solid var(--red)` `pm7-card` blocks are go-grad's own and stay
 side stripes until go-grad moves them to `components.NoticeView`. **go-job**
@@ -634,3 +920,36 @@ phone layout the strip simply wraps within the card.
   is shown. A request that is not a full-page render never consumes it.
 - `resource.BadgeCell(tone, text)` and `resource.DiffCell(from, to)` return the
   markup for `Cell{HTML: true}`; both escape their text, and the tone is closed.
+
+### Charts — `components.Ring` / `BarList` / `Columns`
+
+The three data-viz primitives. Pure SVG/CSS, no JS, no chart library
+(CSP/ТСПУ-safe). Their classes (`gp-ring*`, `gp-barlist*`, `gp-columns`,
+`gp-col-*`) live in `pm7.css`, not in the inlined stylesheet, so the chrome
+golden files do not move when a chart does. Colours are canon tokens only:
+`--track` for the track, `--text-faint` for other people's or past data (the
+exact number is always printed or in the aria-label, so the grey is never the
+only carrier), `--accent` for the caller's own data and the current period —
+accent means "you", never a competitor.
+
+- **`Ring{Value, Total, Size, Tone, Center}`** — a share of a total as a
+  donut: arc = Value/Total of the circle, flat ends, starting at 12 o'clock.
+  `RingToneYou` paints the arc in accent; `RingToneGrey` (competitors,
+  assistants) in grey. Stroke interpolates the spec's two canonical sizes
+  (22px at 172px, 6px at 40px). `Center` prints the big value over
+  "of <total>"; small rings leave it off and carry the numbers beside them.
+  Total 0 renders the empty track — no division by zero, no NaN.
+- **`BarList{Rows, Total}`** — compares rows against a SHARED scale: width =
+  Count/Total of the track, where Total is the real total the caller declares
+  (120 answers, 15 visits), **never the largest row**. Scaling to the leader
+  is the lie this component exists to kill: it made a 35% bar render full
+  downstream while the label read "% of 120". `BarRow{Label, Count, Highlight,
+  Note}` — one Highlight row per list (accent, "you"), `Note` a small muted
+  suffix ("tied with you"). No dividers between rows.
+- **`Columns{Series, Current}`** — counts over time, scaled to the SERIES MAX
+  (a time series has no external total; the max is the honest scale). Value
+  printed above each bar, label below, all grey except `Current` (the accent
+  index; negative = none). One chart per page hero, at most.
+
+Use `Funnel` for a stage funnel where the caller owns the percentages; use
+`BarList` when a real total exists and the bars must not lie about it.
