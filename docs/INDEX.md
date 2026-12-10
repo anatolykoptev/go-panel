@@ -60,6 +60,8 @@ Read ADR-003 before changing anything in the framework core.
 | [ADR-005](adr/ADR-005-role-gating.md) | Role-gated resources via the `RoleAuthenticator` capability |
 | [ADR-006](adr/ADR-006-default-on.md) | What a mature admin ships on is on by default with an opt-out; the table and the three exceptions |
 | [ADR-007](adr/ADR-007-notifications.md) | Notifications bell and centre: a consumer-owned `NotificationSource`, what is ported from Filament and what is not |
+| [ADR-008](adr/ADR-008-ui-base-library.md) | The visual layer moves off frozen PM7 UI onto Basecoat as the component library (not the style); scoring, spike, migration plan, amendments |
+| [ADR-009](adr/ADR-009-table-columns.md) | List tables: our engine, the Filament/TanStack column model, `ColumnKind` |
 
 ## Subsystem design
 
