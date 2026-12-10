@@ -1,5 +1,4 @@
 # go-panel — developer quality gate. `make check` is the pre-merge contract.
-.RECIPEPREFIX = >
 .PHONY: check build vet test race lint vuln gen generate preflight-db vendor-ui vendorui-test modzipcheck
 
 # GOWORK=off — this repo must build standalone; a workspace file in an outer
@@ -9,29 +8,29 @@ export GOWORK = off
 check: build vet race vendorui-test modzipcheck lint vuln
 
 build:
-> go build ./...
+	go build ./...
 
 vet:
-> go vet ./...
+	go vet ./...
 
 test:
-> go test -timeout=20m ./...
+	go test -timeout=20m ./...
 
 race:
-> go test -race -timeout=20m ./...
+	go test -race -timeout=20m ./...
 
 lint:
-> golangci-lint run
+	golangci-lint run
 
 # Pinned (not @latest) so a new govulncheck release can't silently change what
 # gates the merge — bump the pin deliberately.
 vuln:
-> go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
 # gen: regenerate all _templ.go files from their .templ sources.
 # Requires: go tool templ (tool directive in go.mod, resolved via go mod tidy).
 gen:
-> go tool templ generate ./...
+	go tool templ generate ./...
 
 # generate: alias of gen — the name the fleet gate and CI docs use.
 generate: gen
@@ -43,12 +42,12 @@ generate: gen
 # CI step for the same reason (a red DB step should not masquerade as a
 # generic build/test failure).
 preflight-db:
-> ./scripts/preflight-db.sh
+	./scripts/preflight-db.sh
 
 # vendorui-test: tools/vendorui is a nested module (its parser dependency never
 # reaches a consumer), so the root `go test ./...` does not see it.
 vendorui-test:
-> cd tools/vendorui && go test -race ./...
+	cd tools/vendorui && go test -race ./...
 
 # modzipcheck: pack the module as the Go proxy does (x/mod/zip drops every file
 # under a vendor/ directory, nested modules and symlinks), unzip it, and build a
@@ -56,7 +55,7 @@ vendorui-test:
 # the published zip omits; v0.24.3 shipped that way. Nested module so x/mod never
 # reaches a consumer.
 modzipcheck:
-> cd tools/modzipcheck && go run . ../..
+	cd tools/modzipcheck && go run . ../..
 
 # vendor-ui: re-vendor Basecoat from the npm tarball, verifying the pinned
 # sha256 of every input, and refresh shell/internal/assets/VENDOR.md.
@@ -70,11 +69,11 @@ ASSETS := shell/internal/assets
 VENDOR_TMP := /tmp/go-panel-vendor-ui-$(BASECOAT_VERSION)
 BASECOAT_TARBALL := https://registry.npmjs.org/basecoat-css/-/basecoat-css-$(BASECOAT_VERSION).tgz
 vendor-ui:
-> set -eu; mkdir -p "$(VENDOR_TMP)"; \
-> (cd "$(VENDOR_TMP)" && npm pack --silent basecoat-css@$(BASECOAT_VERSION) >/dev/null && tar xzf basecoat-css-$(BASECOAT_VERSION).tgz); \
-> src="$(VENDOR_TMP)/package"; root="$$PWD"; cd tools/vendorui; \
-> run() { go run . "$$@" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(BASECOAT_VERSION); }; \
-> run strip --class sidebar --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
-> run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
-> run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
-> run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"
+	set -eu; mkdir -p "$(VENDOR_TMP)"; \
+	(cd "$(VENDOR_TMP)" && npm pack --silent basecoat-css@$(BASECOAT_VERSION) >/dev/null && tar xzf basecoat-css-$(BASECOAT_VERSION).tgz); \
+	src="$(VENDOR_TMP)/package"; root="$$PWD"; cd tools/vendorui; \
+	run() { go run . "$$@" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(BASECOAT_VERSION); }; \
+	run strip --class sidebar --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
+	run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
+	run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
+	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"
