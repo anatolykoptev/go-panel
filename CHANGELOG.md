@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2](https://github.com/anatolykoptev/go-panel/compare/v0.24.1...v0.24.2) (2026-12-10)
+
+
+### Fixed
+
+* **table:** primary column flexes, compact columns nowrap ([#260](https://github.com/anatolykoptev/go-panel/issues/260)) ([688ef1f](https://github.com/anatolykoptev/go-panel/commit/688ef1f97b42632e9af0af8843a0e0a52636df1f))
+
 ## [0.24.1](https://github.com/anatolykoptev/go-panel/compare/v0.24.0...v0.24.1) (2026-12-10)
 
 
