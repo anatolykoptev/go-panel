@@ -672,79 +672,51 @@
   document.addEventListener('keydown',function(e){
     if(e.key!=='Escape') return;
     if(!sb||!sb.classList.contains('sidebar--open')) return;
+    // an open bell panel takes this Escape first (the browser closes it); the drawer waits for the next one
+    if(document.querySelector('#gp-notif-pop:popover-open')) return;
     closeDrawer();
     if(toggle) toggle.focus();
   });
 })();
 
 ;(function(){
-  // Notifications bell. Open, close, Escape, outside click and arrow keys belong
-  // to Basecoat's dropdown-menu (#gp-bell-menu); this block adds the two things it
-  // cannot know. (1) The list is fetched by htmx each time the trigger flips to
-  // aria-expanded=true (never stale), then basecoat.refresh re-reads the freshly
-  // loaded items so ArrowDown reaches the first one on the very first open.
-  // (2) The popover lives inside the sidebar (overflow:hidden, and a transform in
-  // the phone drawer), so it is promoted to the top layer (popover="manual") while
-  // open. The count pip polls on its own (hx-trigger). The markup exists only when
-  // a NotificationSource is configured, so this is inert otherwise.
-  var root=document.getElementById('gp-bell-menu');
-  if(!root) return;
-  var bell=root.querySelector(':scope > button');
-  var pop=root.querySelector(':scope > [data-popover]');
-  var menu=pop&&pop.querySelector('[role=menu]');
-  if(!bell||!pop||!menu) return;
-  function onToggle(){
-    var open=bell.getAttribute('aria-expanded')==='true';
-    if(!open){
-      if(pop.matches(':popover-open')) pop.hidePopover();
-      return;
-    }
-    if(!pop.matches(':popover-open')) pop.showPopover();
-    // Basecoat focused the menu before it was shown (display:none ignores focus); do it now.
-    menu.focus({preventScroll:true});
-    if(!window.htmx) return;
-    htmx.ajax('GET',bell.getAttribute('data-menu-url'),{target:'#gp-notif-body',swap:'innerHTML'}).then(function(){
-      if(window.basecoat) window.basecoat.refresh(root);
-    });
+  // Notifications bell: a disclosure on a native popover="auto". The browser owns
+  // open (popovertarget), Escape (focus returns to the bell) and outside click; this
+  // block adds three things it cannot know. (1) The list is fetched by htmx every
+  // time the panel opens (never stale). (2) Tab leaving the panel closes it (a
+  // disclosure, not a modal). (3) A list swap that replaces the focused control
+  // (Mark read) would drop focus to <body>: the focused row's index is read before
+  // the swap and focus moves to the same row's first control after it. No state
+  // outlives one swap. The markup exists only when a NotificationSource is set.
+  var bell=document.querySelector('[data-gp-bell]');
+  var pop=document.getElementById('gp-notif-pop');
+  if(!bell||!pop) return;
+  var at=-1;
+  pop.addEventListener('toggle',function(e){
+    if(e.newState==='closed') at=-1;
+    else if(window.htmx) htmx.ajax('GET',bell.dataset.menuUrl,{target:'#gp-notif-body',swap:'innerHTML'});
+  });
+  function leave(e){
+    var to=e.relatedTarget;
+    if(pop.matches(':popover-open')&&to&&!pop.contains(to)&&to!==bell) pop.hidePopover();
   }
-  new MutationObserver(onToggle).observe(bell,{attributes:true,attributeFilter:['aria-expanded']});
-  // Arrow keys: Basecoat marks the item .active and scrolls the popover, but the
-  // list (.gp-np-list) owns the scrolling here, so bring the active row into view in it.
-  new MutationObserver(function(){
-    var id=menu.getAttribute('aria-activedescendant');
-    var el=id&&document.getElementById(id);
-    if(el) el.scrollIntoView({block:'nearest'});
-  }).observe(menu,{attributes:true,attributeFilter:['aria-activedescendant']});
-  // Mark read is a menuitem (arrow-key reachable) but must not close the menu:
-  // Basecoat closes it on any menuitem click and on Enter/Space. A click is stopped
-  // below the menu; Enter/Space is handled here before Basecoat's root handler.
-  // After the swap the old items are gone, so the arrow position is restored by
-  // replaying ArrowDown, the same input a user would give.
-  var body=document.getElementById('gp-notif-body');
-  var markAt=-1;
-  function items(){return menu.querySelectorAll('[role^=menuitem]');}
-  if(body) body.addEventListener('click',function(e){
-    if(e.target.closest('.gp-np-mark')) e.stopPropagation();
+  pop.addEventListener('focusout',leave);
+  bell.addEventListener('focusout',leave);
+  function isBody(e){return e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body';}
+  document.body.addEventListener('htmx:beforeSwap',function(e){
+    var a=document.activeElement;
+    if(!isBody(e)||a===pop||!pop.contains(a)) return;
+    var li=a.closest('.gp-np-item');
+    at=li?Array.prototype.indexOf.call(li.parentNode.children,li):0;
   });
-  menu.addEventListener('keydown',function(e){
-    if(e.key!=='Enter'&&e.key!==' ') return;
-    var id=menu.getAttribute('aria-activedescendant');
-    var el=id&&document.getElementById(id);
-    if(!el||!el.classList.contains('gp-np-mark')) return;
-    e.preventDefault(); e.stopPropagation();
-    markAt=Array.prototype.indexOf.call(items(),el);
-    el.click();
-  });
-  // A swap that replaces the focused button drops focus to <body>, where Basecoat's
-  // root keydown handler no longer sees Escape: put it back on the menu. Every swap
-  // of the list re-reads the items; a keyboard Mark read then restores its position.
   document.body.addEventListener('htmx:afterSettle',function(e){
-    if(!(e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body'&&bell.getAttribute('aria-expanded')==='true')) return;
-    if(!root.contains(document.activeElement)) menu.focus({preventScroll:true});
-    if(window.basecoat) window.basecoat.refresh(root);
-    if(markAt<0) return;
-    var steps=Math.min(markAt,items().length-1)+1;
-    markAt=-1;
-    for(var i=0;i<steps;i++) menu.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+    if(!isBody(e)||at<0) return;
+    var i=at; at=-1;
+    var a=document.activeElement;
+    if(!pop.matches(':popover-open')||a!==pop&&pop.contains(a)) return;
+    var rows=pop.querySelectorAll('.gp-np-item');
+    var t=null;
+    for(var k=i;k<rows.length&&!t;k++) t=rows[k].querySelector('a,button');
+    (t||pop.querySelector('.gp-np-foot a')||pop).focus();
   });
 })();

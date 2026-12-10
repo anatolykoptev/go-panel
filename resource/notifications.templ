@@ -36,7 +36,7 @@ templ notifMenu(d notifView) {
 		}
 	</div>
 	@notifList(d)
-	<div class="gp-np-foot"><a href={ templ.SafeURL(d.PageURL) } role="menuitem">{ s.NotificationsViewAll }</a></div>
+	<div class="gp-np-foot"><a href={ templ.SafeURL(d.PageURL) }>{ s.NotificationsViewAll }</a></div>
 }
 
 templ notifReadAll(d notifView) {
@@ -55,9 +55,6 @@ templ notifReadAll(d notifView) {
 		<button
 			type="submit"
 			class="gp-np-all"
-			if d.MenuTarget {
-				role="menuitem"
-			}
 		>{ s.NotificationsMarkAllRead }</button>
 	</form>
 }
@@ -72,9 +69,6 @@ templ notifList(d notifView) {
 	} else {
 		<ul
 			class="gp-np-list"
-			if d.MenuTarget {
-				role="none"
-			}
 		>
 			for _, it := range d.Items {
 				@notifRow(d, it)
@@ -107,19 +101,15 @@ templ levelIcon(level string) {
 	</svg>
 }
 
-// notifRow is one notification. In the dropdown (d.MenuTarget) the primary action
-// and Mark read are menuitems, which Basecoat's dropdown-menu navigates by arrow
-// keys. Basecoat closes the menu on a menuitem click, so admin.js keeps it open
-// for Mark read (click and Enter/Space) and restores the arrow position after the
-// refreshed list lands. On the full page the row is plain.
+// notifRow is one notification: a plain list item with native links and buttons
+// that Tab reaches in reading order (primary control, then its Mark read). In the
+// dropdown (d.MenuTarget) the Mark read form is posted by htmx so the panel stays
+// open on the refreshed list; on the full page it is a normal form post.
 templ notifRow(d notifView, it notifItem) {
 	{{ s := i18n.From(ctx) }}
 	<li
 		class={ "gp-np-item", templ.KV("unread", it.Unread) }
 		data-level={ it.Level }
-		if d.MenuTarget {
-			role="none"
-		}
 	>
 		if it.Href != "" && it.Unread {
 			<form method="post" action={ templ.SafeURL(d.OpenURL) }>
@@ -129,9 +119,6 @@ templ notifRow(d notifView, it notifItem) {
 				<button
 					type="submit"
 					class="gp-np-link"
-					if d.MenuTarget {
-						role="menuitem"
-					}
 				>
 					@levelIcon(it.Level)
 					<span class="gp-np-txt">@notifText(it)</span>
@@ -141,9 +128,6 @@ templ notifRow(d notifView, it notifItem) {
 			<a
 				class="gp-np-link"
 				href={ templ.SafeURL(it.Href) }
-				if d.MenuTarget {
-					role="menuitem"
-				}
 			>
 				@levelIcon(it.Level)
 				<span class="gp-np-txt">@notifText(it)</span>
@@ -172,9 +156,6 @@ templ notifRow(d notifView, it notifItem) {
 					type="submit"
 					class="gp-np-mark"
 					aria-label={ s.NotificationsMarkRead + ": " + it.Title }
-					if d.MenuTarget {
-						role="menuitem"
-					}
 				>{ s.NotificationsMarkRead }</button>
 			</form>
 		}

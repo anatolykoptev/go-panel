@@ -589,51 +589,52 @@ func within(n, root *html.Node) bool {
 	return false
 }
 
-// Basecoat's dropdown-menu.js binds `:scope > button` and `:scope > [data-popover]
-// [role=menu]`; a popover that sits outside the root is a dead menu.
+// The bell is an APG disclosure on a native popover: the button is the invoker
+// of #gp-notif-pop (popovertarget), the panel is popover="auto" (light dismiss,
+// Escape, focus return are the browser's), and nothing declares a menu: no
+// aria-haspopup, aria-expanded, aria-controls or Basecoat dropdown-menu hooks
+// (data-popover would trigger Basecoat's popover rules).
 //
-// Falsification: render the popover as a sibling of the root (the old
-// bellPopover placement) -> RED.
-func TestBell_BasecoatDropdownMarkup(t *testing.T) {
+// Falsification: put popover="manual" or a role=menu on the panel, or
+// aria-haspopup="menu" back on the trigger -> RED.
+func TestBell_PopoverMarkup(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	doc := parseHTML(t, g.get("u1", "/admin/things").Body.String())
-	roots := elements(doc, func(e *html.Node) bool {
-		id, _ := attr(e, "id")
-		return e.Data == "div" && id == "gp-bell-menu" && hasClass(e, "dropdown-menu")
-	})
-	if len(roots) != 1 {
-		t.Fatalf("want one div.dropdown-menu#gp-bell-menu, got %d", len(roots))
+	btns := elements(doc, func(e *html.Node) bool { _, ok := attr(e, "data-gp-bell"); return e.Data == "button" && ok })
+	if len(btns) != 1 {
+		t.Fatalf("want one bell button, got %d", len(btns))
 	}
-	root := roots[0]
-	kids := childElements(root)
-	if len(kids) != 2 || kids[0].Data != "button" || kids[1].Data != "div" {
-		t.Fatalf("root children = %d elements, want a button then a [data-popover]", len(kids))
+	btn := btns[0]
+	if v, _ := attr(btn, "popovertarget"); v != "gp-notif-pop" {
+		t.Errorf("trigger popovertarget = %q, want gp-notif-pop", v)
 	}
-	btn, pop := kids[0], kids[1]
-	if v, _ := attr(btn, "aria-haspopup"); v != "menu" {
-		t.Errorf("trigger aria-haspopup = %q, want menu", v)
+	if v, _ := attr(btn, "type"); v != "button" {
+		t.Errorf("trigger type = %q, want button", v)
 	}
-	if v, _ := attr(btn, "aria-controls"); v != "gp-notif-menu" {
-		t.Errorf("trigger aria-controls = %q, want gp-notif-menu", v)
-	}
-	if _, ok := attr(pop, "data-popover"); !ok {
-		t.Error("second child lacks data-popover")
-	}
-	if v, _ := attr(pop, "popover"); v != "manual" {
-		t.Errorf("popover attribute = %q, want manual (top layer, escapes the sidebar's overflow)", v)
-	}
-	menus := elements(pop, func(e *html.Node) bool {
-		id, _ := attr(e, "id")
-		r, _ := attr(e, "role")
-		return r == "menu" && id == "gp-notif-menu"
-	})
-	if len(menus) != 1 {
-		t.Fatalf("popover holds %d role=menu#gp-notif-menu, want 1", len(menus))
-	}
-	for _, e := range elements(doc, func(e *html.Node) bool { id, _ := attr(e, "id"); return id == "gp-notif-pop" }) {
-		if !within(e, root) {
-			t.Error("#gp-notif-pop is outside the dropdown-menu root")
+	for _, name := range []string{"aria-haspopup", "aria-expanded", "aria-controls", "aria-hidden"} {
+		if _, ok := attr(btn, name); ok {
+			t.Errorf("trigger carries %s: the browser exposes the popover state, a menu claim is wrong", name)
 		}
+	}
+	pops := elements(doc, func(e *html.Node) bool { id, _ := attr(e, "id"); return id == "gp-notif-pop" })
+	if len(pops) != 1 {
+		t.Fatalf("want one #gp-notif-pop, got %d", len(pops))
+	}
+	pop := pops[0]
+	if v, _ := attr(pop, "popover"); v != "auto" {
+		t.Errorf("popover = %q, want auto (light dismiss and Escape are the browser's)", v)
+	}
+	if _, ok := attr(pop, "data-popover"); ok {
+		t.Error("panel has data-popover: Basecoat's popover rules would hide it")
+	}
+	if bodies := elements(pop, func(e *html.Node) bool { id, _ := attr(e, "id"); return id == "gp-notif-body" }); len(bodies) != 1 {
+		t.Errorf("panel holds %d #gp-notif-body, want 1", len(bodies))
+	}
+	if links := elements(pop, func(e *html.Node) bool { h, _ := attr(e, "href"); return e.Data == "a" && h != "" }); len(links) != 1 {
+		t.Errorf("panel holds %d links before the fetch, want the one View all fallback", len(links))
+	}
+	if len(elements(doc, func(e *html.Node) bool { return hasClass(e, "dropdown-menu") })) != 0 {
+		t.Error("the bell must not use Basecoat's dropdown-menu root")
 	}
 }
 
@@ -655,7 +656,7 @@ func levelSource() *fakeNotifSource {
 }
 
 // Each row shows its level by an icon and data-level (which the stripe reads);
-// an unknown level is info; the primary action is a menuitem and Mark read is not.
+// an unknown level is info.
 //
 // Falsification: drop the levelIcon call from notifRow, or the role="menuitem"
 // from the primary action, or give Mark read a role -> RED.
@@ -701,13 +702,7 @@ func TestNotifRow_LevelIconAndStripe(t *testing.T) {
 		if len(links) != 1 {
 			t.Fatalf("%s: %d primary actions", title, len(links))
 		}
-		if r, _ := attr(links[0], "role"); r != "menuitem" && links[0].Data != "span" {
-			t.Errorf("%s: primary action role = %q, want menuitem", title, r)
-		}
 		for _, m := range elements(row, func(e *html.Node) bool { return hasClass(e, "gp-np-mark") }) {
-			if r, _ := attr(m, "role"); r != "menuitem" {
-				t.Errorf("%s: Mark read role = %q, want menuitem (arrow-key reachable)", title, r)
-			}
 			if l, _ := attr(m, "aria-label"); !strings.Contains(l, title) {
 				t.Errorf("%s: Mark read aria-label %q does not name the notification", title, l)
 			}
@@ -725,28 +720,24 @@ func TestNotifRow_LevelIconAndStripe(t *testing.T) {
 	}
 }
 
-// The dropdown's actions are menuitems (Basecoat's arrow-key list); the same
-// rows on the full page are not inside a role=menu, so none of them may claim it.
+// The panel is a disclosure, not a menu: none of the three outputs (the page's
+// bell, the dropdown body, the full page) may carry a menu role or aria-haspopup,
+// since that would promise arrow-key behaviour nothing implements.
 //
-// Falsification: emit role="menuitem" unconditionally in notifReadAll or on the
-// Mark read button -> the page half goes RED; drop it in the menu -> the menu half.
-func TestNotif_MenuitemRolesOnlyInMenu(t *testing.T) {
+// Falsification: add role="menuitem" (or role="none"/"menu", aria-haspopup) to any
+// control in notifRow, notifReadAll, the bell or the View all link -> RED.
+func TestNotif_NoMenuRolesAnywhere(t *testing.T) {
 	g := newNotifRig(t, levelSource(), nil)
-	count := func(url string) (items, markAll int) {
+	for _, url := range []string{"/admin/things", "/admin/notifications/menu/", "/admin/notifications/"} {
 		doc := parseHTML(t, g.get("u1", url).Body.String())
-		for _, e := range elements(doc, func(e *html.Node) bool { return hasClass(e, "gp-np-all") }) {
-			if r, _ := attr(e, "role"); r == "menuitem" {
-				markAll++
-			}
+		bad := elements(doc, func(e *html.Node) bool {
+			r, _ := attr(e, "role")
+			_, hp := attr(e, "aria-haspopup")
+			return r == "menu" || r == "menuitem" || r == "none" || hp
+		})
+		if len(bad) != 0 {
+			t.Errorf("%s: %d elements with a menu role or aria-haspopup, want none", url, len(bad))
 		}
-		items = len(elements(doc, func(e *html.Node) bool { r, _ := attr(e, "role"); return r == "menuitem" }))
-		return items, markAll
-	}
-	if items, all := count("/admin/notifications/menu/"); all != 1 || items < 2 {
-		t.Errorf("menu: %d menuitems, %d on Mark all read; want Mark all read and the rows as menuitems", items, all)
-	}
-	if items, all := count("/admin/notifications/"); items != 0 || all != 0 {
-		t.Errorf("full page: %d role=menuitem elements, %d on Mark all read; want none outside a menu", items, all)
 	}
 }
 

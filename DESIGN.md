@@ -375,22 +375,24 @@ the data lives in the consumer's store. Decision record:
   bridge's solid `--destructive`; `TestCanon_BellBadgeAA` pins the pair in every skin and theme). "99+" above
   99, nothing at zero or when the source failed. Its text is `aria-hidden`; a `.gp-sr` sibling carries
   "3 unread" inside the button's name, and the wrapper `#gp-bell-state` is `aria-live="polite"`.
-- **Dropdown.** Basecoat `dropdown-menu`: `div.dropdown-menu` holds the bell button (`aria-haspopup="menu"`)
-  and `#gp-notif-pop[data-popover][popover=manual]` > `#gp-notif-menu[role=menu]`. The popover is shown in the
-  top layer by `admin.js` (`showPopover()`), because the sidebar clips and, on a phone, transforms its
-  children; surface, border and radius are Basecoat's popover tokens through `bridge.css`. Fixed beside the
-  sidebar, 24 rem wide, `max-height` capped; a bottom sheet under 768 px. Fetched by htmx on every open
-  (never stale), then `basecoat.refresh()` re-reads the items so ArrowUp/ArrowDown/Home/End work. Rows are
-  unread first as the source orders them; level = a 16 px icon, a 2 px left stripe in the status role
-  (`--info`, `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; there is
-  no row tint, read or unread (the unread row is the bold title). The primary action of a row, its "Mark read", "Mark all
-  read" and "View all" are `role="menuitem"` (only inside the menu; the full page has plain buttons), so
-  ArrowUp/ArrowDown/Home/End reach all of them and the active one carries a 2 px `--ring` outline
-  (focus stays on the menu, so `:focus-visible` never fires). Basecoat closes the menu on any menuitem
-  click and on Enter/Space; `admin.js` keeps it open for Mark read, restores the arrow position after the
-  list swap and scrolls the active row into `.gp-np-list`. Escape and an outside click close it; Escape
-  returns focus to the bell; Tab leaves the menu (Basecoat). Without JS the rail item and
-  "View all" reach the page.
+- **Panel.** An APG disclosure, not a menu: the bell button is the invoker (`popovertarget="gp-notif-pop"`) of
+  `#gp-notif-pop`, a native `popover="auto"` in the top layer (it escapes the sidebar's `overflow:hidden` and,
+  on a phone, its transform). The browser owns open, Escape (focus returns to the bell) and outside click;
+  `admin.js` (about 30 lines) fetches the list by htmx on every open (never stale), closes the panel when Tab
+  leaves it, and, when a list swap replaces the focused control (Mark read), moves focus to the same row's
+  first control. No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
+  menus (the user menu), and its arrow-key, Tab-closes and click-closes rules fought a list of links and
+  buttons. Surface, border, radius and shadow are Basecoat's popover tokens through `bridge.css`. Fixed beside
+  the sidebar, 24 rem wide, `max-height` capped, `overflow:clip` (`.gp-np-list` is the only scroller); a
+  bottom sheet under 768 px. Level = a 16 px icon, a 2 px left stripe in the status role (`--info`,
+  `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; no row tint, read or
+  unread (the unread row is the bold title).
+- **Keyboard.** Enter or Space on the bell opens it and focus stays on the bell. Tab walks Mark all read, then
+  each row's primary control and its Mark read, then View all; Shift+Tab back to the bell keeps it open; Tab
+  past View all, Escape or an outside click closes it. No arrow keys and no type-ahead. Mark read and Mark
+  all read keep the panel open. A row's focused control shows the `:focus-visible` ring. In the phone drawer
+  the first Escape closes only the panel and the second closes the drawer. Without JS the initial "View all"
+  link and the rail item reach the page.
 - **Click.** An unread row with a same-origin URL is a POST (`notifications/open`)
   that marks it read and redirects; a read row is a plain link; a row with no
   safe URL is text with a "Mark read" button. Only same-origin paths are ever
