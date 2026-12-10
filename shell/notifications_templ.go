@@ -196,14 +196,14 @@ func notificationState(n NotificationsChrome, oob bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if n.Unread > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<span class=\"badge badge-negative gp-bell-badge\" aria-hidden=\"true\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<span class=\"badge gp-bell-badge\" data-variant=\"destructive\" aria-hidden=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(badgeText(n.Unread))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 66, Col: 92}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 66, Col: 104}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
@@ -378,8 +378,13 @@ func NotificationRailOOB(n NotificationsChrome) templ.Component {
 	})
 }
 
-// bellButton opens the dropdown; without JS it would do nothing, so the rail
-// item and the menu's "View all" link are the no-script path to the page.
+// bellButton is the bell as a Basecoat dropdown-menu: the root holds the trigger
+// button and the popover (:scope > button, :scope > [data-popover] > [role=menu]),
+// which is the contract basecoat's dropdown-menu.js binds. The popover sits inside
+// the root, so it is promoted to the top layer (popover="manual", driven by
+// admin.js) to escape the sidebar's overflow:hidden and, on a phone, its transform.
+// Without JS it would do nothing, so the rail item and the menu's "View all" link
+// are the no-script path to the page.
 func bellButton(n NotificationsChrome, s i18n.Strings) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -401,27 +406,27 @@ func bellButton(n NotificationsChrome, s i18n.Strings) templ.Component {
 			templ_7745c5c3_Var15 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<button type=\"button\" class=\"sidebar-gear gp-bell\" data-gp-bell data-menu-url=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"dropdown-menu gp-bell-menu\" id=\"gp-bell-menu\"><button type=\"button\" class=\"sidebar-gear gp-bell\" data-gp-bell data-menu-url=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.ResolveAttributeValue(n.MenuURL)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 106, Col: 90}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 112, Col: 91}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"gp-notif-pop\" title=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"gp-notif-menu\" title=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.ResolveAttributeValue(s.Notifications)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 106, Col: 190}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 112, Col: 190}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 		if templ_7745c5c3_Err != nil {
@@ -442,7 +447,7 @@ func bellButton(n NotificationsChrome, s i18n.Strings) templ.Component {
 		var templ_7745c5c3_Var18 string
 		templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(s.Notifications)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 108, Col: 39}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 114, Col: 40}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 		if templ_7745c5c3_Err != nil {
@@ -456,7 +461,20 @@ func bellButton(n NotificationsChrome, s i18n.Strings) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</button><div data-popover popover=\"manual\" aria-hidden=\"true\" id=\"gp-notif-pop\" class=\"gp-notif-pop\"><div role=\"menu\" id=\"gp-notif-menu\" aria-label=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var19 string
+		templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.ResolveAttributeValue(s.Notifications)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 118, Col: 67}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\"><div id=\"gp-notif-body\"></div></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -482,43 +500,43 @@ func bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) templ.Co
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var19 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var19 == nil {
-			templ_7745c5c3_Var19 = templ.NopComponent
+		templ_7745c5c3_Var20 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var20 == nil {
+			templ_7745c5c3_Var20 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var20 = []any{"sidebar-item", templ.KV("sidebar-rail-only", railOnly)}
-		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var20...)
+		var templ_7745c5c3_Var21 = []any{"sidebar-item", templ.KV("sidebar-rail-only", railOnly)}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var21...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<a class=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<a class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var21 string
-		templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var20).String())
+		var templ_7745c5c3_Var22 string
+		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var21).String())
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 1, Col: 0}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var22 templ.SafeURL
-		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(n.URL))
+		var templ_7745c5c3_Var23 templ.SafeURL
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(n.URL))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 116, Col: 97}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 128, Col: 97}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" style=\"anchor-name: --nav-bell\"><span class=\"sidebar-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\" style=\"anchor-name: --nav-bell\"><span class=\"sidebar-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -526,20 +544,20 @@ func bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</span> <span class=\"sidebar-label\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</span> <span class=\"sidebar-label\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var23 string
-		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(s.Notifications)
+		var templ_7745c5c3_Var24 string
+		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(s.Notifications)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 118, Col: 47}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 130, Col: 47}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -547,65 +565,20 @@ func bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<span class=\"sidebar-tooltip\" style=\"position-anchor: --nav-bell\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<span class=\"sidebar-tooltip\" style=\"position-anchor: --nav-bell\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var24 string
-		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(s.Notifications)
+		var templ_7745c5c3_Var25 string
+		templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(s.Notifications)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 120, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 132, Col: 85}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</span></a>")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		return nil
-	})
-}
-
-// bellPopover is the dropdown's container. It lives outside the sidebar on
-// purpose: the sidebar is overflow:hidden and, on a phone, transformed, which
-// would clip or re-anchor a fixed child.
-func bellPopover(s i18n.Strings) templ.Component {
-	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
-			return templ_7745c5c3_CtxErr
-		}
-		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-		if !templ_7745c5c3_IsBuffer {
-			defer func() {
-				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err == nil {
-					templ_7745c5c3_Err = templ_7745c5c3_BufErr
-				}
-			}()
-		}
-		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var25 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var25 == nil {
-			templ_7745c5c3_Var25 = templ.NopComponent
-		}
-		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<div id=\"gp-notif-pop\" class=\"gp-notif-pop\" role=\"dialog\" aria-label=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var26 string
-		templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.ResolveAttributeValue(s.Notifications)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/notifications.templ`, Line: 128, Col: 87}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var26)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "\" tabindex=\"-1\" hidden><div id=\"gp-notif-body\"></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</span></a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -631,12 +604,12 @@ func notifStyles() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var27 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var27 == nil {
-			templ_7745c5c3_Var27 = templ.NopComponent
+		templ_7745c5c3_Var26 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var26 == nil {
+			templ_7745c5c3_Var26 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<style>\n\t\t.gp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}\n\t\t.gp-bell-rail{display:contents}\n\t\t.sidebar.collapsed .gp-bell{display:none}\n\t\t.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}\n\t\t/* count = go-panel's .badge-negative; only the pin and size are local */\n\t\t.gp-bell-badge{position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}\n\t\t/* surface = PM7 menu content (pm7.css .pm7-menu-content) via the --pm7-menu-* tokens themed in this sheet. PM7Menu itself is not used: its popup must sit inside the trigger's element, which the sidebar clips, and it binds its items once while this list is swapped by htmx */\n\t\t.gp-notif-pop{position:fixed;left:228px;bottom:.75rem;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));display:flex;flex-direction:column;padding:0;margin:0;background-color:var(--pm7-menu-bg);border:1px solid var(--pm7-border);border-radius:var(--pm7-menu-radius);box-shadow:var(--pm7-menu-shadow);z-index:1100;overflow:hidden}\n\t\t.gp-notif-pop[hidden]{display:none}\n\t\t.gp-notif-pop:focus{outline:none}\n\t\t#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}\n\t\t.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .375rem;border-bottom:1px solid var(--pm7-border)}\n\t\t.gp-np-title{margin:0}\n\t\t.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}\n\t\t.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border-subtle);font-size:.75rem}\n\t\t.gp-np-foot a{color:var(--accent-link);text-decoration:none}\n\t\t.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\n\t\t.gp-np-empty{padding:1.25rem .875rem;color:var(--text-muted);font-size:.8125rem;text-align:center}\n\t\t.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border-subtle);border-left:3px solid var(--tone-line,var(--border))}\n\t\t.gp-np-item:last-child{border-bottom:none}\n\t\t.gp-np-item.unread{background:var(--tone-bg,var(--row-hover-bg))}\n\t\t.gp-np-info{--tone-line:var(--info);--tone-bg:var(--info-bg)}\n\t\t.gp-np-warning{--tone-line:var(--warning);--tone-bg:var(--warning-bg)}\n\t\t.gp-np-success{--tone-line:var(--positive);--tone-bg:var(--positive-bg)}\n\t\t.gp-np-danger{--tone-line:var(--negative);--tone-bg:var(--negative-bg)}\n\t\t.gp-np-item form{display:flex;flex:1;min-width:0;margin:0}\n\t\t.gp-np-item form.gp-np-markform{flex:none}\n\t\t.gp-np-link{flex:1;min-width:0;display:block;text-align:left;padding:.625rem .875rem;background:transparent;border:none;font:inherit;color:inherit;text-decoration:none;cursor:pointer}\n\t\t.gp-np-link:hover{background:var(--row-hover-bg)}\n\t\tspan.gp-np-link{cursor:default}\n\t\t.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--text-secondary)}\n\t\t.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--text-primary)}\n\t\t.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--text-muted);overflow-wrap:anywhere}\n\t\t.gp-np-time{display:block;margin-top:.25rem;font-size:.6875rem;font-family:var(--font-mono);color:var(--text-faint)}\n\t\t.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--text-secondary);background:transparent;border:1px solid var(--border-control);border-radius:var(--radius);cursor:pointer}\n\t\t.gp-np-mark:hover{color:var(--text-primary);background:var(--accent-glow)}\n\t\t.gp-np-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n\t\t.gp-np-all{padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}\n\t\t.gp-np-all:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n\t\t.gp-np-pager{display:flex;justify-content:space-between;padding:.75rem 0;font-size:.8125rem}\n\t\t.gp-np-page .gp-np-list{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-elevated)}\n\t\t@media(max-width:767px){\n\t\t\t.gp-notif-pop{left:.5rem;right:.5rem;bottom:.5rem;width:auto;max-width:none;max-height:75vh}\n\t\t\t.gp-np-mark{padding:.5rem .75rem}\n\t\t}\n\t</style>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<style>\n\t\t.gp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}\n\t\t.gp-bell-rail{display:contents}\n\t\t.sidebar.collapsed .gp-bell{display:none}\n\t\t.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}\n\t\t/* the dropdown-menu root is only a wrapper: the trigger keeps its place in the profile row */\n\t\t.gp-bell-menu{display:contents}\n\t\t/* count = Basecoat's destructive badge; only the pin and size are local */\n\t\t.gp-bell-badge{position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}\n\t\t/* surface = Basecoat's popover tokens. Top layer (popover=manual), fixed at the sidebar's edge; a phone gets a bottom sheet. inset is spelled out because the UA [popover] rule says inset:0 */\n\t\t.gp-notif-pop{position:fixed;inset:auto auto .75rem 228px;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));margin:0;padding:0;gap:0;display:flex;flex-direction:column;background-color:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);overflow:hidden;z-index:1100}\n\t\t.gp-notif-pop:not(:popover-open){display:none}\n\t\t.gp-notif-pop [role=menu]{display:flex;flex-direction:column;min-height:0;flex:1}\n\t\t#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}\n\t\t.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}\n\t\t.gp-np-title{margin:0;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}\n\t\t.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}\n\t\t.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border);font-size:.75rem}\n\t\t.gp-np-foot a{display:inline-block;width:auto;padding:.125rem .375rem;margin:-.125rem -.375rem;border-radius:var(--radius);color:var(--accent-link);text-decoration:none}\n\t\t.gp-np-foot a:hover,.gp-np-foot a.active{background-color:var(--color-accent)}\n\t\t.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}\n\t\t.gp-np-empty{padding:1.25rem .875rem;color:var(--muted-foreground);font-size:.8125rem;text-align:center}\n\t\t/* a row shows its level by the icon and a thin left stripe, never a tinted row; unread = title weight + the Mark read button */\n\t\t.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border);border-left:2px solid var(--tone,var(--border))}\n\t\t.gp-np-item:last-child{border-bottom:none}\n\t\t.gp-np-item[data-level=info]{--tone:var(--info)}\n\t\t.gp-np-item[data-level=warning]{--tone:var(--warning)}\n\t\t.gp-np-item[data-level=success]{--tone:var(--positive)}\n\t\t.gp-np-item[data-level=danger]{--tone:var(--negative)}\n\t\t.gp-np-item form{display:flex;flex:1;min-width:0;margin:0}\n\t\t.gp-np-item form.gp-np-markform{flex:none}\n\t\t/* Basecoat's menuitem rule makes the item a nowrap, clipped flex row; a notification wraps */\n\t\t.gp-np-link{flex:1;min-width:0;display:flex;align-items:flex-start;gap:.625rem;width:auto;text-align:left;padding:.625rem .875rem;border:none;border-radius:0;font:inherit;color:inherit;text-decoration:none;cursor:pointer;white-space:normal;overflow:visible;text-overflow:clip}\n\t\t.gp-np-link:hover,.gp-np-link.active{background-color:var(--color-accent);color:var(--color-accent-foreground)}\n\t\tspan.gp-np-link{cursor:default}\n\t\t.gp-np-icon{flex:none;width:1rem;height:1rem;margin-top:.125rem;color:var(--tone)}\n\t\t.gp-np-txt{flex:1;min-width:0}\n\t\t.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--muted-foreground)}\n\t\t.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--popover-foreground)}\n\t\t.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted-foreground);overflow-wrap:anywhere}\n\t\t.gp-np-time{display:block;margin-top:.25rem;font-size:.6875rem;font-family:var(--font-mono);color:var(--text-faint)}\n\t\t.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--muted-foreground);background:transparent;border:1px solid var(--input);border-radius:var(--radius);cursor:pointer}\n\t\t.gp-np-mark:hover{color:var(--popover-foreground);background:var(--color-accent)}\n\t\t.gp-np-mark:focus-visible{outline:2px solid var(--ring);outline-offset:2px}\n\t\t.gp-np-all{width:auto;padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}\n\t\t.gp-np-all:hover,.gp-np-all.active{background-color:var(--color-accent)}\n\t\t.gp-np-all:focus-visible{outline:2px solid var(--ring);outline-offset:2px}\n\t\t.gp-np-pager{display:flex;justify-content:space-between;padding:.75rem 0;font-size:.8125rem}\n\t\t.gp-np-page .gp-np-list{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-elevated)}\n\t\t@media(max-width:767px){\n\t\t\t.gp-notif-pop{inset:auto .5rem .5rem .5rem;width:auto;max-width:none;max-height:75vh}\n\t\t\t.gp-np-mark{padding:.5rem .75rem}\n\t\t}\n\t</style>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

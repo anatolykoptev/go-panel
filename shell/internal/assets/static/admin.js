@@ -678,36 +678,34 @@
 })();
 
 ;(function(){
-  // Notifications bell: open/close the dropdown that .gp-notif-pop holds.
-  // The list is fetched by htmx on every open (so it is never stale); the
-  // count pip polls on its own (hx-trigger). Escape and an outside click close
-  // it and Escape returns focus to the bell. The markup exists only when a
-  // NotificationSource is configured, so these listeners are inert otherwise.
-  var pop=document.getElementById('gp-notif-pop');
-  if(!pop) return;
-  var bell=null;
-  function close(refocus){
-    pop.hidden=true;
-    if(bell){bell.setAttribute('aria-expanded','false'); if(refocus) bell.focus();}
-  }
-  function open(btn){
-    bell=btn;
-    pop.hidden=false;
-    btn.setAttribute('aria-expanded','true');
-    if(window.htmx){
-      htmx.ajax('GET',btn.getAttribute('data-menu-url'),{target:'#gp-notif-body',swap:'innerHTML'}).then(function(){pop.focus();});
-    }
-  }
-  document.addEventListener('click',function(e){
-    var btn=e.target.closest('[data-gp-bell]');
-    if(btn){
-      e.preventDefault();
-      if(pop.hidden) open(btn); else close(true);
+  // Notifications bell. Open, close, Escape, outside click and arrow keys belong
+  // to Basecoat's dropdown-menu (#gp-bell-menu); this block adds the two things it
+  // cannot know. (1) The list is fetched by htmx each time the trigger flips to
+  // aria-expanded=true (never stale), then basecoat.refresh re-reads the freshly
+  // loaded items so ArrowDown reaches the first one on the very first open.
+  // (2) The popover lives inside the sidebar (overflow:hidden, and a transform in
+  // the phone drawer), so it is promoted to the top layer (popover="manual") while
+  // open. The count pip polls on its own (hx-trigger). The markup exists only when
+  // a NotificationSource is configured, so this is inert otherwise.
+  var root=document.getElementById('gp-bell-menu');
+  if(!root) return;
+  var bell=root.querySelector(':scope > button');
+  var pop=root.querySelector(':scope > [data-popover]');
+  var menu=pop&&pop.querySelector('[role=menu]');
+  if(!bell||!pop||!menu) return;
+  function onToggle(){
+    var open=bell.getAttribute('aria-expanded')==='true';
+    if(!open){
+      if(pop.matches(':popover-open')) pop.hidePopover();
       return;
     }
-    if(!pop.hidden && !pop.contains(e.target)) close(false);
-  });
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Escape' && !pop.hidden){e.preventDefault(); close(true);}
-  });
+    if(!pop.matches(':popover-open')) pop.showPopover();
+    // Basecoat focused the menu before it was shown (display:none ignores focus); do it now.
+    menu.focus({preventScroll:true});
+    if(!window.htmx) return;
+    htmx.ajax('GET',bell.getAttribute('data-menu-url'),{target:'#gp-notif-body',swap:'innerHTML'}).then(function(){
+      if(window.basecoat) window.basecoat.refresh(root);
+    });
+  }
+  new MutationObserver(onToggle).observe(bell,{attributes:true,attributeFilter:['aria-expanded']});
 })();

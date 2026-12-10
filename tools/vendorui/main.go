@@ -1,0 +1,106 @@
+// Command vendorui prepares the third-party UI assets go-panel embeds.
+//
+//	vendorui strip --class sidebar --in basecoat.cdn.min.css --out vendor/basecoat.css [row flags]
+//	vendorui copy  --in dropdown-menu.min.js --out vendor/basecoat/dropdown-menu.min.js [row flags]
+//
+// Row flags (--vendor-md FILE --name N --version V --source URL --transform T)
+// refresh the matching line of shell/internal/assets/VENDOR.md with the sha256
+// of the input and of the output, so a re-vendor is a deterministic rerun and
+// the table can never drift from the bytes.
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		fatal("usage: vendorui strip|copy [flags]")
+	}
+	cmd := os.Args[1]
+	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
+	var (
+		in        = fs.String("in", "", "input file")
+		out       = fs.String("out", "", "output file")
+		class     = fs.String("class", "", "strip: class name whose selectors are removed")
+		wantSHA   = fs.String("want-sha256", "", "fail unless the input has this sha256")
+		vendorMD  = fs.String("vendor-md", "", "VENDOR.md to refresh a row in")
+		name      = fs.String("name", "", "row: asset path")
+		version   = fs.String("version", "", "row: upstream version")
+		source    = fs.String("source", "", "row: source URL")
+		transform = fs.String("transform", "", "row: transform applied (default: verbatim / strip --class X)")
+	)
+	_ = fs.Parse(os.Args[2:])
+	if *in == "" || *out == "" {
+		fatal("--in and --out are required")
+	}
+	src, err := os.ReadFile(*in)
+	check(err)
+	inSum := sum(src)
+	if *wantSHA != "" && inSum != *wantSHA {
+		fatal(fmt.Sprintf("input sha256 %s, want %s", inSum, *wantSHA))
+	}
+	var dst []byte
+	tr := *transform
+	switch cmd {
+	case "strip":
+		if *class == "" {
+			fatal("strip needs --class")
+		}
+		dst, err = Strip(src, *class)
+		check(err)
+		if tr == "" {
+			tr = "strip --class " + *class
+		}
+	case "copy":
+		dst = src
+		if tr == "" {
+			tr = "verbatim"
+		}
+	default:
+		fatal("unknown subcommand " + cmd)
+	}
+	check(os.MkdirAll(filepath.Dir(*out), 0o755))
+	check(os.WriteFile(*out, dst, 0o644))
+	if *vendorMD != "" {
+		row := fmt.Sprintf("| `%s` | %s | %s | `%s` | `%s` | %s |", *name, *version, *source, inSum, sum(dst), tr)
+		check(upsertRow(*vendorMD, *name, row))
+	}
+	fmt.Printf("%s: %d -> %d bytes, sha256 %s\n", *out, len(src), len(dst), sum(dst))
+}
+
+func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+
+// upsertRow replaces the table row whose first cell is `name`.
+func upsertRow(path, name, row string) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(b), "\n")
+	prefix := "| `" + name + "` |"
+	for i, l := range lines {
+		if strings.HasPrefix(l, prefix) {
+			lines[i] = row
+			return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
+		}
+	}
+	return fmt.Errorf("%s has no row for %s", path, name)
+}
+
+func check(err error) {
+	if err != nil {
+		fatal(err.Error())
+	}
+}
+
+func fatal(msg string) {
+	fmt.Fprintln(os.Stderr, "vendorui:", msg)
+	os.Exit(1)
+}

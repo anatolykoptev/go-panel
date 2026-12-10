@@ -310,7 +310,8 @@ templ layoutStyles() {
 		.notice-danger{background:var(--negative-bg);color:var(--negative);border-color:color-mix(in srgb,var(--negative) 40%,var(--negative-bg))}
 		.notice-info strong,.notice-warn strong,.notice-danger strong{color:inherit}
 		.notice-muted{border-color:var(--border-subtle);background:transparent;color:var(--text-secondary);font-size:.75rem}
-		.badge{display:inline-flex;align-items:center;padding:.125rem .5rem;border:1px solid transparent;border-radius:var(--radius);font-family:var(--font-mono);font-size:.75rem;font-weight:500;line-height:1.4;letter-spacing:.02em;white-space:nowrap;background:var(--neutral-bg);color:var(--neutral);border-color:var(--border)}
+		/* :where([data-variant]) keeps specificity (0,1,0) and leaves Basecoat's own variant badges (.badge[data-variant=destructive]) to Basecoat */
+		.badge:not(:where([data-variant])){display:inline-flex;align-items:center;padding:.125rem .5rem;border:1px solid transparent;border-radius:var(--radius);font-family:var(--font-mono);font-size:.75rem;font-weight:500;line-height:1.4;letter-spacing:.02em;white-space:nowrap;background:var(--neutral-bg);color:var(--neutral);border-color:var(--border)}
 		/* Canon status pairs: solid dim background + bright text of the same hue. The legacy
 		   colour class names are kept and mapped onto the roles; the role names are aliases. */
 		.badge-blue,.badge-info{background:var(--info-bg);color:var(--info);border-color:transparent}

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/csrf"
 	"github.com/anatolykoptev/go-panel/resource"
+	"golang.org/x/net/html"
 )
 
 var notifCSRFKey = []byte("0123456789abcdef0123456789abcdef")
@@ -203,7 +205,7 @@ func TestNotifications_BellHiddenWithoutSourceOrWhenDisabled(t *testing.T) {
 func TestNotifications_BadgeCountRendered(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	body := g.get("u1", "/admin/things").Body.String()
-	for _, want := range []string{`class="badge badge-negative gp-bell-badge" aria-hidden="true">1<`, "1 unread", `data-gp-bell`, `id="gp-notif-pop"`, `hx-trigger="every 45s"`} {
+	for _, want := range []string{`class="badge gp-bell-badge" data-variant="destructive" aria-hidden="true">1<`, "1 unread", `data-gp-bell`, `id="gp-notif-pop"`, `hx-trigger="every 45s"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -311,7 +313,7 @@ func TestNotifications_UnsafeURLAndMarkupAreInert(t *testing.T) {
 			t.Errorf("menu contains %q", bad)
 		}
 	}
-	if !strings.Contains(body, "gp-np-info") {
+	if !strings.Contains(body, `data-level="info"`) || strings.Contains(body, `data-level="pwn"`) {
 		t.Error("an unknown level did not fall back to info")
 	}
 }
@@ -515,5 +517,243 @@ func TestSidebar_LogoutFollowsBasePath(t *testing.T) {
 	body := w.Body.String()
 	if !strings.Contains(body, `action="/ops/logout"`) || strings.Contains(body, `action="/admin/logout"`) {
 		t.Errorf("sidebar logout does not follow BasePath")
+	}
+}
+
+// --- Basecoat dropdown-menu bell -------------------------------------------
+
+func parseHTML(t *testing.T, body string) *html.Node {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func attr(n *html.Node, key string) (string, bool) {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val, true
+		}
+	}
+	return "", false
+}
+
+func hasClass(n *html.Node, class string) bool {
+	v, _ := attr(n, "class")
+	for _, c := range strings.Fields(v) {
+		if c == class {
+			return true
+		}
+	}
+	return false
+}
+
+// walk visits every element under n (depth first).
+func walk(n *html.Node, f func(*html.Node)) {
+	if n.Type == html.ElementNode {
+		f(n)
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		walk(c, f)
+	}
+}
+
+func elements(n *html.Node, match func(*html.Node) bool) []*html.Node {
+	var out []*html.Node
+	walk(n, func(e *html.Node) {
+		if match(e) {
+			out = append(out, e)
+		}
+	})
+	return out
+}
+
+func childElements(n *html.Node) []*html.Node {
+	var out []*html.Node
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.ElementNode {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func within(n, root *html.Node) bool {
+	for ; n != nil; n = n.Parent {
+		if n == root {
+			return true
+		}
+	}
+	return false
+}
+
+// Basecoat's dropdown-menu.js binds `:scope > button` and `:scope > [data-popover]
+// [role=menu]`; a popover that sits outside the root is a dead menu.
+//
+// Falsification: render the popover as a sibling of the root (the old
+// bellPopover placement) -> RED.
+func TestBell_BasecoatDropdownMarkup(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	doc := parseHTML(t, g.get("u1", "/admin/things").Body.String())
+	roots := elements(doc, func(e *html.Node) bool {
+		id, _ := attr(e, "id")
+		return e.Data == "div" && id == "gp-bell-menu" && hasClass(e, "dropdown-menu")
+	})
+	if len(roots) != 1 {
+		t.Fatalf("want one div.dropdown-menu#gp-bell-menu, got %d", len(roots))
+	}
+	root := roots[0]
+	kids := childElements(root)
+	if len(kids) != 2 || kids[0].Data != "button" || kids[1].Data != "div" {
+		t.Fatalf("root children = %d elements, want a button then a [data-popover]", len(kids))
+	}
+	btn, pop := kids[0], kids[1]
+	if v, _ := attr(btn, "aria-haspopup"); v != "menu" {
+		t.Errorf("trigger aria-haspopup = %q, want menu", v)
+	}
+	if v, _ := attr(btn, "aria-controls"); v != "gp-notif-menu" {
+		t.Errorf("trigger aria-controls = %q, want gp-notif-menu", v)
+	}
+	if _, ok := attr(pop, "data-popover"); !ok {
+		t.Error("second child lacks data-popover")
+	}
+	if v, _ := attr(pop, "popover"); v != "manual" {
+		t.Errorf("popover attribute = %q, want manual (top layer, escapes the sidebar's overflow)", v)
+	}
+	menus := elements(pop, func(e *html.Node) bool {
+		id, _ := attr(e, "id")
+		r, _ := attr(e, "role")
+		return r == "menu" && id == "gp-notif-menu"
+	})
+	if len(menus) != 1 {
+		t.Fatalf("popover holds %d role=menu#gp-notif-menu, want 1", len(menus))
+	}
+	for _, e := range elements(doc, func(e *html.Node) bool { id, _ := attr(e, "id"); return id == "gp-notif-pop" }) {
+		if !within(e, root) {
+			t.Error("#gp-notif-pop is outside the dropdown-menu root")
+		}
+	}
+}
+
+func levelSource() *fakeNotifSource {
+	src := newFakeNotifSource()
+	mk := func(id, title string, level resource.NotificationLevel, read bool) resource.Notification {
+		n := notif(id, title, read)
+		n.Level = level
+		return n
+	}
+	src.items["u1"] = []resource.Notification{
+		mk("i", "info row", resource.LevelInfo, false),
+		mk("w", "warning row", resource.LevelWarning, false),
+		mk("s", "success row", resource.LevelSuccess, true),
+		mk("d", "danger row", resource.LevelDanger, false),
+		mk("b", "bogus row", "bogus", false),
+	}
+	return src
+}
+
+// Each row shows its level by an icon and data-level (which the stripe reads);
+// an unknown level is info; the primary action is a menuitem and Mark read is not.
+//
+// Falsification: drop the levelIcon call from notifRow, or the role="menuitem"
+// from the primary action, or give Mark read a role -> RED.
+func TestNotifRow_LevelIconAndStripe(t *testing.T) {
+	g := newNotifRig(t, levelSource(), nil)
+	doc := parseHTML(t, g.get("u1", "/admin/notifications/menu/").Body.String())
+	rows := elements(doc, func(e *html.Node) bool { return e.Data == "li" && hasClass(e, "gp-np-item") })
+	want := map[string]string{"info row": "info", "warning row": "warning", "success row": "success", "danger row": "danger", "bogus row": "info"}
+	if len(rows) != len(want) {
+		t.Fatalf("got %d rows, want %d", len(rows), len(want))
+	}
+	paths := map[string]string{}
+	for _, row := range rows {
+		var title string
+		walk(row, func(e *html.Node) {
+			if hasClass(e, "gp-np-t") && e.FirstChild != nil {
+				title = e.FirstChild.Data
+			}
+		})
+		level, _ := attr(row, "data-level")
+		if level != want[title] {
+			t.Errorf("%s: data-level = %q, want %q", title, level, want[title])
+		}
+		icons := elements(row, func(e *html.Node) bool { return e.Data == "svg" && hasClass(e, "gp-np-icon") })
+		if len(icons) != 1 {
+			t.Errorf("%s: %d svg.gp-np-icon, want 1", title, len(icons))
+			continue
+		}
+		if v, _ := attr(icons[0], "aria-hidden"); v != "true" {
+			t.Errorf("%s: icon is not aria-hidden", title)
+		}
+		var d strings.Builder
+		walk(icons[0], func(e *html.Node) {
+			v, _ := attr(e, "d")
+			c, _ := attr(e, "r")
+			d.WriteString(e.Data + v + c)
+		})
+		if prev, dup := paths[level]; dup && prev != d.String() {
+			t.Errorf("%s: icon differs between rows of the same level", title)
+		}
+		paths[level] = d.String()
+		links := elements(row, func(e *html.Node) bool { return hasClass(e, "gp-np-link") })
+		if len(links) != 1 {
+			t.Fatalf("%s: %d primary actions", title, len(links))
+		}
+		if r, _ := attr(links[0], "role"); r != "menuitem" && links[0].Data != "span" {
+			t.Errorf("%s: primary action role = %q, want menuitem", title, r)
+		}
+		for _, m := range elements(row, func(e *html.Node) bool { return hasClass(e, "gp-np-mark") }) {
+			if r, ok := attr(m, "role"); ok {
+				t.Errorf("%s: Mark read has role %q: a menuitem would close the menu on activation", title, r)
+			}
+			if l, _ := attr(m, "aria-label"); !strings.Contains(l, title) {
+				t.Errorf("%s: Mark read aria-label %q does not name the notification", title, l)
+			}
+		}
+	}
+	if len(paths) != 4 {
+		t.Errorf("rows use %d distinct level icons, want 4", len(paths))
+	}
+	seen := map[string]string{}
+	for level, d := range paths {
+		if other, dup := seen[d]; dup {
+			t.Errorf("levels %s and %s share one icon", level, other)
+		}
+		seen[d] = level
+	}
+}
+
+// Level is shown by icon and stripe; a tinted row is out, and the styles stand
+// on Basecoat's tokens, not PM7's.
+//
+// Falsification: add `.gp-np-item.unread{background:var(--tone-bg)}` or a
+// `var(--pm7-menu-bg)` to notifStyles -> RED.
+func TestNotifStyles_NoFullRowTint(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	body := g.get("u1", "/admin/things").Body.String()
+	var css string
+	for _, m := range regexp.MustCompile(`(?s)<style>(.*?)</style>`).FindAllStringSubmatch(body, -1) {
+		if strings.Contains(m[1], ".gp-np-item") {
+			css = m[1]
+		}
+	}
+	if css == "" {
+		t.Fatal("no notification styles in the page")
+	}
+	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
+	for _, r := range regexp.MustCompile(`([^{}@]+)\{([^{}]*)\}`).FindAllStringSubmatch(css, -1) {
+		if strings.Contains(r[1], ".unread") && regexp.MustCompile(`background`).MatchString(r[2]) {
+			t.Errorf("rule %q sets a background: unread must not tint the row", strings.TrimSpace(r[1]))
+		}
+	}
+	for _, bad := range []string{"--tone-bg", "var(--pm7-", "-bg)"} {
+		if strings.Contains(css, bad) {
+			t.Errorf("notification styles contain %q", bad)
+		}
+	}
+	if !strings.Contains(css, "border-left:2px solid var(--tone") {
+		t.Error("the thin left stripe is gone")
 	}
 }

@@ -63,7 +63,7 @@ templ notificationState(n NotificationsChrome, oob bool) {
 		}
 	>
 		if n.Unread > 0 {
-			<span class="badge badge-negative gp-bell-badge" aria-hidden="true">{ badgeText(n.Unread) }</span>
+			<span class="badge gp-bell-badge" data-variant="destructive" aria-hidden="true">{ badgeText(n.Unread) }</span>
 			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
 		}
 	</span>
@@ -100,14 +100,26 @@ templ NotificationRailOOB(n NotificationsChrome) {
 	@NotificationRail(n, true)
 }
 
-// bellButton opens the dropdown; without JS it would do nothing, so the rail
-// item and the menu's "View all" link are the no-script path to the page.
+// bellButton is the bell as a Basecoat dropdown-menu: the root holds the trigger
+// button and the popover (:scope > button, :scope > [data-popover] > [role=menu]),
+// which is the contract basecoat's dropdown-menu.js binds. The popover sits inside
+// the root, so it is promoted to the top layer (popover="manual", driven by
+// admin.js) to escape the sidebar's overflow:hidden and, on a phone, its transform.
+// Without JS it would do nothing, so the rail item and the menu's "View all" link
+// are the no-script path to the page.
 templ bellButton(n NotificationsChrome, s i18n.Strings) {
-	<button type="button" class="sidebar-gear gp-bell" data-gp-bell data-menu-url={ n.MenuURL } aria-haspopup="dialog" aria-expanded="false" aria-controls="gp-notif-pop" title={ s.Notifications }>
-		@bellIcon()
-		<span class="gp-sr">{ s.Notifications }</span>
-		@NotificationState(n)
-	</button>
+	<div class="dropdown-menu gp-bell-menu" id="gp-bell-menu">
+		<button type="button" class="sidebar-gear gp-bell" data-gp-bell data-menu-url={ n.MenuURL } aria-haspopup="menu" aria-expanded="false" aria-controls="gp-notif-menu" title={ s.Notifications }>
+			@bellIcon()
+			<span class="gp-sr">{ s.Notifications }</span>
+			@NotificationState(n)
+		</button>
+		<div data-popover popover="manual" aria-hidden="true" id="gp-notif-pop" class="gp-notif-pop">
+			<div role="menu" id="gp-notif-menu" aria-label={ s.Notifications }>
+				<div id="gp-notif-body"></div>
+			</div>
+		</div>
+	</div>
 }
 
 // bellRailItem is the bell as a sidebar row: the only entry in the icon rail
@@ -121,15 +133,6 @@ templ bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) {
 	</a>
 }
 
-// bellPopover is the dropdown's container. It lives outside the sidebar on
-// purpose: the sidebar is overflow:hidden and, on a phone, transformed, which
-// would clip or re-anchor a fixed child.
-templ bellPopover(s i18n.Strings) {
-	<div id="gp-notif-pop" class="gp-notif-pop" role="dialog" aria-label={ s.Notifications } tabindex="-1" hidden>
-		<div id="gp-notif-body"></div>
-	</div>
-}
-
 // notifStyles is emitted only when the bell is on, so a panel without a
 // NotificationSource keeps byte-identical output (the golden files lock this).
 templ notifStyles() {
@@ -138,45 +141,52 @@ templ notifStyles() {
 		.gp-bell-rail{display:contents}
 		.sidebar.collapsed .gp-bell{display:none}
 		.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}
-		/* count = go-panel's .badge-negative; only the pin and size are local */
+		/* the dropdown-menu root is only a wrapper: the trigger keeps its place in the profile row */
+		.gp-bell-menu{display:contents}
+		/* count = Basecoat's destructive badge; only the pin and size are local */
 		.gp-bell-badge{position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}
-		/* surface = PM7 menu content (pm7.css .pm7-menu-content) via the --pm7-menu-* tokens themed in this sheet. PM7Menu itself is not used: its popup must sit inside the trigger's element, which the sidebar clips, and it binds its items once while this list is swapped by htmx */
-		.gp-notif-pop{position:fixed;left:228px;bottom:.75rem;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));display:flex;flex-direction:column;padding:0;margin:0;background-color:var(--pm7-menu-bg);border:1px solid var(--pm7-border);border-radius:var(--pm7-menu-radius);box-shadow:var(--pm7-menu-shadow);z-index:1100;overflow:hidden}
-		.gp-notif-pop[hidden]{display:none}
-		.gp-notif-pop:focus{outline:none}
+		/* surface = Basecoat's popover tokens. Top layer (popover=manual), fixed at the sidebar's edge; a phone gets a bottom sheet. inset is spelled out because the UA [popover] rule says inset:0 */
+		.gp-notif-pop{position:fixed;inset:auto auto .75rem 228px;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));margin:0;padding:0;gap:0;display:flex;flex-direction:column;background-color:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);overflow:hidden;z-index:1100}
+		.gp-notif-pop:not(:popover-open){display:none}
+		.gp-notif-pop [role=menu]{display:flex;flex-direction:column;min-height:0;flex:1}
 		#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}
-		.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .375rem;border-bottom:1px solid var(--pm7-border)}
-		.gp-np-title{margin:0}
+		.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}
+		.gp-np-title{margin:0;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}
 		.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
-		.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border-subtle);font-size:.75rem}
-		.gp-np-foot a{color:var(--accent-link);text-decoration:none}
-		.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-		.gp-np-empty{padding:1.25rem .875rem;color:var(--text-muted);font-size:.8125rem;text-align:center}
-		.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border-subtle);border-left:3px solid var(--tone-line,var(--border))}
+		.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border);font-size:.75rem}
+		.gp-np-foot a{display:inline-block;width:auto;padding:.125rem .375rem;margin:-.125rem -.375rem;border-radius:var(--radius);color:var(--accent-link);text-decoration:none}
+		.gp-np-foot a:hover,.gp-np-foot a.active{background-color:var(--color-accent)}
+		.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+		.gp-np-empty{padding:1.25rem .875rem;color:var(--muted-foreground);font-size:.8125rem;text-align:center}
+		/* a row shows its level by the icon and a thin left stripe, never a tinted row; unread = title weight + the Mark read button */
+		.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border);border-left:2px solid var(--tone,var(--border))}
 		.gp-np-item:last-child{border-bottom:none}
-		.gp-np-item.unread{background:var(--tone-bg,var(--row-hover-bg))}
-		.gp-np-info{--tone-line:var(--info);--tone-bg:var(--info-bg)}
-		.gp-np-warning{--tone-line:var(--warning);--tone-bg:var(--warning-bg)}
-		.gp-np-success{--tone-line:var(--positive);--tone-bg:var(--positive-bg)}
-		.gp-np-danger{--tone-line:var(--negative);--tone-bg:var(--negative-bg)}
+		.gp-np-item[data-level=info]{--tone:var(--info)}
+		.gp-np-item[data-level=warning]{--tone:var(--warning)}
+		.gp-np-item[data-level=success]{--tone:var(--positive)}
+		.gp-np-item[data-level=danger]{--tone:var(--negative)}
 		.gp-np-item form{display:flex;flex:1;min-width:0;margin:0}
 		.gp-np-item form.gp-np-markform{flex:none}
-		.gp-np-link{flex:1;min-width:0;display:block;text-align:left;padding:.625rem .875rem;background:transparent;border:none;font:inherit;color:inherit;text-decoration:none;cursor:pointer}
-		.gp-np-link:hover{background:var(--row-hover-bg)}
+		/* Basecoat's menuitem rule makes the item a nowrap, clipped flex row; a notification wraps */
+		.gp-np-link{flex:1;min-width:0;display:flex;align-items:flex-start;gap:.625rem;width:auto;text-align:left;padding:.625rem .875rem;border:none;border-radius:0;font:inherit;color:inherit;text-decoration:none;cursor:pointer;white-space:normal;overflow:visible;text-overflow:clip}
+		.gp-np-link:hover,.gp-np-link.active{background-color:var(--color-accent);color:var(--color-accent-foreground)}
 		span.gp-np-link{cursor:default}
-		.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--text-secondary)}
-		.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--text-primary)}
-		.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--text-muted);overflow-wrap:anywhere}
+		.gp-np-icon{flex:none;width:1rem;height:1rem;margin-top:.125rem;color:var(--tone)}
+		.gp-np-txt{flex:1;min-width:0}
+		.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--muted-foreground)}
+		.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--popover-foreground)}
+		.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted-foreground);overflow-wrap:anywhere}
 		.gp-np-time{display:block;margin-top:.25rem;font-size:.6875rem;font-family:var(--font-mono);color:var(--text-faint)}
-		.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--text-secondary);background:transparent;border:1px solid var(--border-control);border-radius:var(--radius);cursor:pointer}
-		.gp-np-mark:hover{color:var(--text-primary);background:var(--accent-glow)}
-		.gp-np-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-		.gp-np-all{padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}
-		.gp-np-all:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+		.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--muted-foreground);background:transparent;border:1px solid var(--input);border-radius:var(--radius);cursor:pointer}
+		.gp-np-mark:hover{color:var(--popover-foreground);background:var(--color-accent)}
+		.gp-np-mark:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+		.gp-np-all{width:auto;padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}
+		.gp-np-all:hover,.gp-np-all.active{background-color:var(--color-accent)}
+		.gp-np-all:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 		.gp-np-pager{display:flex;justify-content:space-between;padding:.75rem 0;font-size:.8125rem}
 		.gp-np-page .gp-np-list{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-elevated)}
 		@media(max-width:767px){
-			.gp-notif-pop{left:.5rem;right:.5rem;bottom:.5rem;width:auto;max-width:none;max-height:75vh}
+			.gp-notif-pop{inset:auto .5rem .5rem .5rem;width:auto;max-width:none;max-height:75vh}
 			.gp-np-mark{padding:.5rem .75rem}
 		}
 	</style>

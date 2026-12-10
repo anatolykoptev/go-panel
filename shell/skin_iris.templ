@@ -222,8 +222,8 @@ templ irisChrome() {
 		:root[data-skin=iris] .btn-ghost{color:var(--accent-text)}
 		:root[data-skin=iris] .btn:disabled,:root[data-skin=iris] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 		:root[data-skin=iris] input.pm7-input,:root[data-skin=iris] select.pm7-input,:root[data-skin=iris] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
-		:root[data-skin=iris] .badge{gap:.4375rem;padding:0;border:0;border-radius:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:600;letter-spacing:0;color:var(--neutral)}
-		:root[data-skin=iris] .badge::before{content:"";flex:none;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--neutral-signal)}
+		:root[data-skin=iris] .badge:not(:where([data-variant])){gap:.4375rem;padding:0;border:0;border-radius:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:600;letter-spacing:0;color:var(--neutral)}
+		:root[data-skin=iris] .badge:not(:where([data-variant]))::before{content:"";flex:none;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--neutral-signal)}
 		:root[data-skin=iris] .badge-blue,:root[data-skin=iris] .badge-info{background:transparent;color:var(--info)}
 		:root[data-skin=iris] .badge-blue::before,:root[data-skin=iris] .badge-info::before{background:var(--info-signal)}
 		:root[data-skin=iris] .badge-green,:root[data-skin=iris] .badge-positive{background:transparent;color:var(--positive)}

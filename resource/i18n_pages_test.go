@@ -461,6 +461,10 @@ var (
 	// by shell's own golden; repeating it per page would bury the markup.
 	styleBlockRE  = regexp.MustCompile(`(?s)<style[^>]*>.*?</style>`)
 	scriptLabelRE = regexp.MustCompile(` data-label-(?:to-light|to-dark|show|hide)="[^"]*"`)
+	// assetHashRE is the content fingerprint of an asset URL (shell.AssetURL).
+	// The golden pins that the URL is versioned, not which bytes it names, so a
+	// changed script or stylesheet does not rewrite every page's golden.
+	assetHashRE = regexp.MustCompile(`\?v=[0-9a-f]{12}`)
 )
 
 func i18nNormalize(s string) string {
@@ -470,6 +474,7 @@ func i18nNormalize(s string) string {
 	s = strings.ReplaceAll(s, "&#39;", "'")
 	s = styleBlockRE.ReplaceAllString(s, "<style>CSS</style>")
 	s = scriptLabelRE.ReplaceAllString(s, "")
+	s = assetHashRE.ReplaceAllString(s, "?v=HASH")
 	// ...and the login page's reveal script now reads the label from them.
 	s = strings.ReplaceAll(s, "btn.getAttribute(show?'data-label-hide':'data-label-show')", "show?'Hide password':'Show password'")
 	s = csrfTokenRE.ReplaceAllString(s, "CSRF")

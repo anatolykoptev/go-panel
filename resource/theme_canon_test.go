@@ -1,13 +1,18 @@
 package resource_test
 
 import (
+	"context"
 	"fmt"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/anatolykoptev/go-panel/shell"
 )
 
 // Guards for the fleet admin canon v2.1 (graphite dark + graphite light).
@@ -499,5 +504,85 @@ func TestCanon_Pm7HasNoStaleBlues(t *testing.T) {
 	}
 	if !strings.Contains(css, ".pm7-button:focus-visible {\n  outline: 2px solid var(--accent") {
 		t.Error(".pm7-button:focus-visible lost the single 2px accent ring")
+	}
+}
+
+// skinTokenBlocks renders a skin's <head> CSS and returns the light and dark
+// token blocks it declares.
+func skinTokenBlocks(t *testing.T, sk shell.Skin) (light, dark map[string]string) {
+	t.Helper()
+	var b strings.Builder
+	if err := sk.Head("/admin/static").Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+	css := b.String()
+	return blockTokens(t, css, ":root[data-skin="+sk.Name+"]{"), blockTokens(t, css, ":root.dark[data-skin="+sk.Name+"]{")
+}
+
+// The bell's count is a Basecoat destructive badge: --destructive-foreground on
+// --destructive, resolved through the token bridge and each skin's own blocks
+// (skin light overlays graphite light; skin dark overlays graphite dark, which
+// sits under the skin's light block exactly as the cascade orders them).
+//
+// Falsification: set --destructive-foreground in bridge.css to #fca5a5, or map
+// --destructive to a light colour -> below 4.5:1 -> RED.
+func TestCanon_DestructiveBadgeAA(t *testing.T) {
+	bridge := httptest.NewRecorder()
+	http.StripPrefix("/admin/static", shell.StaticHandler()).ServeHTTP(bridge, httptest.NewRequest(http.MethodGet, "/admin/static/css/bridge.css", nil))
+	if bridge.Code != http.StatusOK {
+		t.Fatalf("bridge.css: %d", bridge.Code)
+	}
+	bridgeTokens := map[string]string{}
+	rootBlock := regexp.MustCompile(`(?s):root\s*\{(.*?)\n\}`).FindStringSubmatch(bridge.Body.String())
+	if rootBlock == nil {
+		t.Fatal("bridge.css has no :root block")
+	}
+	for _, m := range regexp.MustCompile(`(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);`).FindAllStringSubmatch(rootBlock[1], -1) {
+		bridgeTokens[m[1]] = strings.TrimSpace(m[2])
+	}
+
+	base := canonThemes(t)
+	overlay := func(maps ...map[string]string) map[string]string {
+		out := map[string]string{}
+		for _, m := range maps {
+			for k, v := range m {
+				out[k] = v
+			}
+		}
+		return out
+	}
+	type combo struct {
+		name   string
+		tokens map[string]string
+	}
+	combos := []combo{
+		{"graphite light", overlay(base["light"], bridgeTokens)},
+		{"graphite dark", overlay(base["dark"], bridgeTokens)},
+	}
+	skins := 0
+	for _, sk := range shell.Skins() {
+		if sk.Head == nil {
+			continue
+		}
+		skins++
+		light, dark := skinTokenBlocks(t, sk)
+		combos = append(combos,
+			combo{sk.Name + " light", overlay(base["light"], light, bridgeTokens)},
+			combo{sk.Name + " dark", overlay(base["dark"], light, dark, bridgeTokens)})
+	}
+	if skins < 2 {
+		t.Fatalf("only %d skins with CSS: the registry changed under this test", skins)
+	}
+	for _, c := range combos {
+		fg, bg := resolveColor(c.tokens, "var(--destructive-foreground)"), resolveColor(c.tokens, "var(--destructive)")
+		fgH, ok1 := hex6(fg)
+		bgH, ok2 := hex6(bg)
+		if !ok1 || !ok2 {
+			t.Errorf("%s: --destructive-foreground (%q) on --destructive (%q) do not resolve to opaque hex", c.name, fg, bg)
+			continue
+		}
+		if r := wcagContrastRatio(fgH, bgH); r < 4.5 {
+			t.Errorf("%s: %s on %s = %.2f:1 < 4.5", c.name, fgH, bgH, r)
+		}
 	}
 }

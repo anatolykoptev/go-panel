@@ -30,13 +30,13 @@ templ notifBadge(n shell.NotificationsChrome) {
 templ notifMenu(d notifView) {
 	{{ s := i18n.From(ctx) }}
 	<div class="gp-np-head">
-		<h2 class="gp-np-title pm7-menu-label">{ s.Notifications }</h2>
+		<h2 class="gp-np-title">{ s.Notifications }</h2>
 		if d.Unread > 0 {
 			@notifReadAll(d)
 		}
 	</div>
 	@notifList(d)
-	<div class="gp-np-foot"><a href={ templ.SafeURL(d.PageURL) }>{ s.NotificationsViewAll }</a></div>
+	<div class="gp-np-foot"><a href={ templ.SafeURL(d.PageURL) } role="menuitem">{ s.NotificationsViewAll }</a></div>
 }
 
 templ notifReadAll(d notifView) {
@@ -52,7 +52,7 @@ templ notifReadAll(d notifView) {
 	>
 		<input type="hidden" name={ csrfFormField } value={ d.Token }/>
 		<input type="hidden" name="next" value={ d.Next }/>
-		<button type="submit" class="gp-np-all">{ s.NotificationsMarkAllRead }</button>
+		<button type="submit" class="gp-np-all" role="menuitem">{ s.NotificationsMarkAllRead }</button>
 	</form>
 }
 
@@ -64,7 +64,12 @@ templ notifList(d notifView) {
 	} else if len(d.Items) == 0 {
 		<p class="gp-np-empty">{ s.NotificationsEmpty }</p>
 	} else {
-		<ul class="gp-np-list">
+		<ul
+			class="gp-np-list"
+			if d.MenuTarget {
+				role="none"
+			}
+		>
 			for _, it := range d.Items {
 				@notifRow(d, it)
 			}
@@ -72,25 +77,84 @@ templ notifList(d notifView) {
 	}
 }
 
+// levelKey is the closed set of row levels; anything else renders as info, so
+// an open string never becomes markup (hard rule 5).
+func levelKey(level string) string {
+	switch level {
+	case string(LevelWarning), string(LevelSuccess), string(LevelDanger):
+		return level
+	}
+	return string(LevelInfo)
+}
+
+// levelIcon is a 16px stroke icon per level, ported from Lucide (ISC, see
+// THIRD_PARTY.md): info, triangle-alert, circle-check, circle-x.
+templ levelIcon(level string) {
+	<svg class="gp-np-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		switch levelKey(level) {
+			case string(LevelWarning):
+				<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+				<path d="M12 9v4"></path>
+				<path d="M12 17h.01"></path>
+			case string(LevelSuccess):
+				<circle cx="12" cy="12" r="10"></circle>
+				<path d="m16 9-5.5 5.5L8 12"></path>
+			case string(LevelDanger):
+				<circle cx="12" cy="12" r="10"></circle>
+				<path d="m15 9-6 6"></path>
+				<path d="m9 9 6 6"></path>
+			default:
+				<circle cx="12" cy="12" r="10"></circle>
+				<path d="M12 16v-4"></path>
+				<path d="M12 8h.01"></path>
+		}
+	</svg>
+}
+
+// notifRow is one notification. In the dropdown (d.MenuTarget) the primary action
+// is a menuitem, which Basecoat's dropdown-menu navigates by arrow keys and
+// closes the menu on; Mark read is a plain button, so a click on it keeps the
+// menu open and the refreshed list in place. On the full page the row is plain.
 templ notifRow(d notifView, it notifItem) {
 	{{ s := i18n.From(ctx) }}
-	<li class={ "gp-np-item", "gp-np-" + it.Level, templ.KV("unread", it.Unread) }>
+	<li
+		class={ "gp-np-item", templ.KV("unread", it.Unread) }
+		data-level={ levelKey(it.Level) }
+		if d.MenuTarget {
+			role="none"
+		}
+	>
 		if it.Href != "" && it.Unread {
 			<form method="post" action={ templ.SafeURL(d.OpenURL) }>
 				<input type="hidden" name={ csrfFormField } value={ d.Token }/>
 				<input type="hidden" name="id" value={ it.ID }/>
 				<input type="hidden" name="href" value={ it.Href }/>
-				<button type="submit" class="gp-np-link">
-					@notifText(it)
+				<button
+					type="submit"
+					class="gp-np-link"
+					if d.MenuTarget {
+						role="menuitem"
+					}
+				>
+					@levelIcon(it.Level)
+					<span class="gp-np-txt">@notifText(it)</span>
 				</button>
 			</form>
 		} else if it.Href != "" {
-			<a class="gp-np-link" href={ templ.SafeURL(it.Href) }>
-				@notifText(it)
+			<a
+				class="gp-np-link"
+				href={ templ.SafeURL(it.Href) }
+				if d.MenuTarget {
+					role="menuitem"
+				}
+			>
+				@levelIcon(it.Level)
+				<span class="gp-np-txt">@notifText(it)</span>
 			</a>
 		} else {
 			<span class="gp-np-link">
-				@notifText(it)
+				@levelIcon(it.Level)
+				<span class="gp-np-txt">@notifText(it)</span>
 			</span>
 		}
 		if it.Unread {
@@ -107,7 +171,7 @@ templ notifRow(d notifView, it notifItem) {
 				<input type="hidden" name={ csrfFormField } value={ d.Token }/>
 				<input type="hidden" name="id" value={ it.ID }/>
 				<input type="hidden" name="next" value={ d.Next }/>
-				<button type="submit" class="gp-np-mark">{ s.NotificationsMarkRead }</button>
+				<button type="submit" class="gp-np-mark" aria-label={ s.NotificationsMarkRead + ": " + it.Title }>{ s.NotificationsMarkRead }</button>
 			</form>
 		}
 	</li>
