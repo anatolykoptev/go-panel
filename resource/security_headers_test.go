@@ -91,6 +91,10 @@ func TestPanelHandler_SecurityHeadersOnEveryRouteClass(t *testing.T) {
 		{"list", "/admin/places", true, http.StatusOK, "no-store"},
 		{"bare MountPage", "/admin/bare/", true, http.StatusOK, "no-store"},
 		{"static asset", "/admin/static/admin.js", false, http.StatusOK, "public, max-age=86400"},
+		// A hashed URL (shell.AssetURL) stays immutable under the panel-wide no-store
+		// default: the static handler's Cache-Control must win over it.
+		{"hashed static asset", shell.AssetURL("/admin/static", "admin.js"), false, http.StatusOK, "public, max-age=31536000, immutable"},
+		{"hashed login.js", shell.AssetURL("/admin/static", "login.js"), false, http.StatusOK, "public, max-age=31536000, immutable"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
