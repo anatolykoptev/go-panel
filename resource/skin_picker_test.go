@@ -71,6 +71,7 @@ func TestPicker_ForgedSkinCookieFallsBackToTheDefault(t *testing.T) {
 func TestPicker_Off_ChangesNothing(t *testing.T) {
 	for name, def := range map[string]string{"graphite panel": "", "iris panel": shell.SkinIris} {
 		p, _ := pickerPanel(def, nil)
+		p.Handler() // finalize first: the default settings area mounts there, and every render below must see the same sidebar
 		baseLayout, baseLogin := renderSkinned(t, p), getLogin(t, p)
 		for _, c := range []*http.Cookie{skinCookie("iris"), skinCookie("graphite")} {
 			if got := renderSkinned(t, p, c); got != baseLayout {

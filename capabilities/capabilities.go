@@ -1,0 +1,166 @@
+// Package capabilities is the single list of what go-panel does and whether each
+// capability is ON by default, opt-in, or not built. CAPABILITIES.md is generated
+// from Features (go run ./capabilities/cmd/gen), a test fails when the committed
+// file differs, and another fails when a Proof names a test that does not exist,
+// so the document cannot drift from the code or promise a behaviour nothing
+// checks. Read CAPABILITIES.md before building a page in a consumer: a feature
+// listed ON needs no code, and one listed opt-in names the exact call.
+package capabilities
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Default says how a capability ships.
+type Default string
+
+// The three states.
+const (
+	On       Default = "on"        // active with no call from the consumer
+	OptIn    Default = "opt-in"    // the consumer calls or configures something
+	NotBuilt Default = "not built" // does not exist in go-panel yet
+)
+
+// Feature is one capability.
+type Feature struct {
+	// ID is a stable slug; ADR-006 and the doc link to it.
+	ID string
+	// Area groups rows in the document: Account and chrome, Lists and data,
+	// Access and scope, Integrations, Not built.
+	Area string
+	// Name is the human label.
+	Name string
+	// Default is the shipping state.
+	Default Default
+	// Call is the exact call or field that turns it on (OptIn) or tunes it (On).
+	// "-" when there is nothing to call.
+	Call string
+	// OptOut is how an ON capability is switched off. "-" when it cannot be.
+	OptOut string
+	// Why is the one-line reason an OptIn capability is not default, or what an
+	// ON one needs to show up. Required for OptIn and NotBuilt.
+	Why string
+	// Proof is the name of a Test function that goes red when the capability's
+	// default is wrong. Required for ON; checked to exist.
+	Proof string
+}
+
+// The document's sections.
+const (
+	AreaAccount      = "Account and chrome"
+	AreaLists        = "Lists and data"
+	AreaAccess       = "Access and scope"
+	AreaIntegrations = "Integrations"
+	AreaNotBuilt     = "Not built"
+)
+
+// Areas lists the document's sections in order.
+var Areas = []string{AreaAccount, AreaLists, AreaAccess, AreaIntegrations, AreaNotBuilt}
+
+// Features is the registry. Keep rows in Area order; the doc follows this order.
+var Features = []Feature{
+	{ID: "settings-area", Area: AreaAccount, Name: "Settings area (Profile, Security, Appearance, consumer pages)", Default: On,
+		Call: "resource.New(...) then Handler(); add pages with Panel.AddSettingsPage / MountSettings(SettingsConfig{Pages})", OptOut: "MountSettings(SettingsConfig{Disabled: true})",
+		Why: "Account rows need an auth.AccountStore (BcryptTOTPAuth supplies its own); HMACAuth gets Appearance only.", Proof: "TestSettingsDefault_MountedWithoutAnyCall"},
+	{ID: "settings-gear", Area: AreaAccount, Name: "Settings gear beside the operator's name (SVG, active state, optional count badge, rail fallback)", Default: On,
+		Call: "ProfileConfig.SettingsBadge func(ctx) string for a count", OptOut: "ProfileConfig.LegacySettingsRow",
+		Why: "Shown wherever the settings area is.", Proof: "TestSettingsGear_BesideTheNameWithBadge"},
+	{ID: "settings-frame-hooks", Area: AreaAccount, Name: "Consumer page in the settings frame (own route, badge, RenderSettings, Resource inside it)", Default: OptIn,
+		Call: "SettingsPage{URL, Badge}, Panel.RenderSettings, Resource.SettingsPage", OptOut: "-",
+		Why: "Needs a consumer page to host; nothing to show by default.", Proof: "TestSettingsPages_URLEntryRenderSettingsAndResource"},
+	{ID: "profile-block", Area: AreaAccount, Name: "Operator name and role in the sidebar", Default: On,
+		Call: "Config.ProfileName func(ctx, userID) string for a display name", OptOut: "-",
+		Why: "Needs a per-operator session (BcryptTOTPAuth); HMACAuth shows a bare Sign out.", Proof: "TestProfileBlock_DegradesToLogout_WhenNoSession"},
+	{ID: "sign-out", Area: AreaAccount, Name: "Sign out", Default: On,
+		Call: "ProfileConfig.LogoutURL to point it elsewhere", OptOut: "-",
+		Why: "No opt-out today: an admin panel with no way out is a bug, not a choice.", Proof: "TestProfileBlock_DegradesToLogout_WhenNoSession"},
+	{ID: "theme-toggle", Area: AreaAccount, Name: "Light / dark toggle (cookie sb-t)", Default: On,
+		Call: "Config.DefaultTheme to choose the first-visit theme", OptOut: "-", Why: "-", Proof: "TestChrome_ZeroFields_GoldenStable"},
+	{ID: "skin-picker", Area: AreaAccount, Name: "Skin choice in Appearance", Default: OptIn,
+		Call: "Config.Skins = []string{...}", OptOut: "-",
+		Why: "Needs the consumer to say which skins operators may pick; one skin offers no choice."},
+	{ID: "password-change", Area: AreaAccount, Name: "Change password and sign out on other devices", Default: On,
+		Call: "SettingsConfig.RateLimiter / PasswordRate to tune the throttle", OptOut: "Disabled, or a store without auth.EpochStore (fails closed)",
+		Why: "Needs an account store implementing auth.EpochStore (PgxAccountStore does) and Config.CSRFKey of 32 bytes.", Proof: "TestSettingsDefault_PasswordRoutesMountedImplicitlyBehindCSRF"},
+	{ID: "two-factor", Area: AreaAccount, Name: "Two-factor (TOTP) self-service enrollment", Default: OptIn,
+		Call: "resource.MountTOTPEnrollment(p, TOTPEnrollmentConfig{...})", OptOut: "-",
+		Why: "Needs a TOTPStore and an encryption key, and changes sign-in semantics: a consumer decides it."},
+	{ID: "interface-language", Area: AreaAccount, Name: "Interface language", Default: OptIn,
+		Call: "Config.Strings = resource.RussianStrings() (or your own)", OptOut: "-",
+		Why: "English is the default; the right language is the consumer's data."},
+	{ID: "record-locales", Area: AreaAccount, Name: "Per-record translation editing", Default: OptIn,
+		Call: "Config.Locales = locale.Set{...} with Translatable fields", OptOut: "-",
+		Why: "Needs the consumer's language list and translatable columns."},
+	{ID: "list-sort-filter-paging", Area: AreaLists, Name: "Sortable headers, filter chips, pagination, views", Default: On,
+		Call: "declare Resource{Sort, Filter, Views, Lister}", OptOut: "-", Why: "-", Proof: "TestPaginationPreservesFilterParams"},
+	{ID: "empty-states", Area: AreaLists, Name: "Empty list and empty trash states", Default: On,
+		Call: "Strings.* to reword", OptOut: "-", Why: "-", Proof: "TestDefaultsRenderUnchanged"},
+	{ID: "csrf", Area: AreaLists, Name: "CSRF on every write (Writer forms, MountAction, settings actions)", Default: On,
+		Call: "Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)", OptOut: "-",
+		Why: "Not optional: a write without it is a vulnerability, not a feature.", Proof: "TestMountAction_MissingCSRF_Rejected"},
+	{ID: "security-headers", Area: AreaLists, Name: "Content-Security-Policy and security headers on rendered pages", Default: On,
+		Call: "-", OptOut: "-", Why: "Not optional.", Proof: "TestRenderPage_SetsSecurityHeaders"},
+	{ID: "trash-undo", Area: AreaLists, Name: "Trash page and undo toast", Default: OptIn,
+		Call: "Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)", OptOut: "-",
+		Why: "Needs the consumer's soft-delete data; a hard delete has nothing to restore."},
+	{ID: "role-gating", Area: AreaAccess, Name: "Role-gated resources, pages and actions", Default: OptIn,
+		Call: "Resource.RequiredRole / PageSpec.RequiredRole / SettingsPage.RequiredRole with a RoleAuthenticator", OptOut: "-",
+		Why: "Changes who can open what; the roles are the consumer's. Fails closed (panic at setup) without a RoleAuthenticator."},
+	{ID: "tenant-scope", Area: AreaAccess, Name: "Tenant scoping of a resource's rows", Default: OptIn,
+		Call: "Config.Resolver / TenantAuthorizer, Resource.Scope", OptOut: "-",
+		Why: "Scope is the consumer's column; an unscoped default could expose another tenant's rows."},
+	{ID: "mcp", Area: AreaIntegrations, Name: "Resources as MCP tools", Default: OptIn,
+		Call: "mcp.Run(...)", OptOut: "-", Why: "Exposes data to agents: a deliberate decision with its own auth."},
+	{ID: "semantic-search", Area: AreaIntegrations, Name: "Semantic (pgvector) search", Default: OptIn,
+		Call: "semantic.New(...)", OptOut: "-", Why: "Needs pgvector and an embedder."},
+	{ID: "breadcrumbs", Area: AreaNotBuilt, Name: "Breadcrumbs", Default: NotBuilt, Call: "-", OptOut: "-",
+		Why: "Recommend: build, default ON with an opt-out (pure presentation, no data). Filament and Django admin ship it on."},
+	{ID: "global-search", Area: AreaNotBuilt, Name: "Global search / command palette", Default: NotBuilt, Call: "-", OptOut: "-",
+		Why: "Recommend: build; on for a resource that declares what is searchable, never unscoped across tenants. Filament and Nova ship global search on."},
+	{ID: "audit-log", Area: AreaNotBuilt, Name: "Audit log of writes", Default: NotBuilt, Call: "-", OptOut: "-",
+		Why: "Recommend: a Writer hook plus a consumer-supplied store, opt-in until a store exists (needs a table and a PII policy). Django admin keeps a LogEntry per change by default."},
+	{ID: "health", Area: AreaNotBuilt, Name: "Health page", Default: NotBuilt, Call: "-", OptOut: "-",
+		Why: "Recommend: leave to the consumer's own /healthz; the mature panels surveyed ship no default health page."},
+}
+
+// Markdown renders CAPABILITIES.md. It is deterministic; the drift test compares
+// it byte for byte with the committed file.
+func Markdown() string {
+	var b strings.Builder
+	b.WriteString("<!-- GENERATED by `go run ./capabilities/cmd/gen`; edit capabilities/capabilities.go, not this file. -->\n\n")
+	b.WriteString("# go-panel capabilities\n\n")
+	b.WriteString("Read this before building a page in a consumer. **on** = works with no call from you; **opt-in** = the exact call is in the table; **not built** = does not exist yet, do not hand-roll it downstream (add it here). The reasoning behind each default is [ADR-006](docs/adr/ADR-006-default-on.md); the component catalogue is the README's, and the design system is [DESIGN.md](DESIGN.md).\n\n")
+	for _, area := range Areas {
+		var rows []Feature
+		for _, f := range Features {
+			if f.Area == area {
+				rows = append(rows, f)
+			}
+		}
+		if len(rows) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "## %s\n\n", area)
+		b.WriteString("| Capability | Default | Call or field | Opt out | Notes | Proof |\n|---|---|---|---|---|---|\n")
+		for _, f := range rows {
+			fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s |\n", f.Name, f.Default, code(f.Call), code(f.OptOut), cell(f.Why), code(f.Proof))
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+func code(s string) string {
+	if s == "" || s == "-" {
+		return "-"
+	}
+	return "`" + strings.ReplaceAll(s, "|", "\\|") + "`"
+}
+
+func cell(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return strings.ReplaceAll(s, "|", "\\|")
+}

@@ -89,6 +89,8 @@ type SettingsNavItem struct {
 	Title  string
 	URL    string
 	Active bool
+	// Badge is a count pip beside the title ("" = none).
+	Badge string
 }
 
 // SettingsNavGroup is a captioned run of sub-navigation links.
@@ -104,7 +106,7 @@ type SettingsLayout struct {
 	Heading  string // the area's heading ("Settings")
 	NavLabel string // aria-label of the sub-navigation
 	Nav      []SettingsNavGroup
-	Title    string // current sub-page
+	Title    string // current sub-page; "" omits the heading (the body draws its own)
 	Subtitle string
 }
 
@@ -127,7 +129,12 @@ templ SettingsLayoutView(l SettingsLayout) {
 									if it.Active {
 										aria-current="page"
 									}
-								>{ it.Title }</a>
+								>
+									{ it.Title }
+									if it.Badge != "" {
+										<span class="gp-set-nav-badge">{ it.Badge }</span>
+									}
+								</a>
 							</li>
 						}
 					</ul>
@@ -135,12 +142,14 @@ templ SettingsLayoutView(l SettingsLayout) {
 			}
 		</nav>
 		<div class="gp-set-page">
-			<header class="gp-set-page-head">
-				<h3 class="gp-set-page-title">{ l.Title }</h3>
-				if l.Subtitle != "" {
-					<p class="gp-set-sub">{ l.Subtitle }</p>
-				}
-			</header>
+			if l.Title != "" {
+				<header class="gp-set-page-head">
+					<h3 class="gp-set-page-title">{ l.Title }</h3>
+					if l.Subtitle != "" {
+						<p class="gp-set-sub">{ l.Subtitle }</p>
+					}
+				</header>
+			}
 			{ children... }
 		</div>
 	</div>

@@ -5,6 +5,8 @@ sidebar + auth + tenancy, rendered with templ + htmx. Consumed by go-grad,
 go-job, go-nerv (oxpulse-admin is migrating, it does not import go-panel yet).
 Module `github.com/anatolykoptev/go-panel`, Go 1.27 (`go.mod`).
 
+**Read [CAPABILITIES.md](CAPABILITIES.md) before building a page in a consumer** — it lists what is on by default (settings, the gear, CSRF, headers, …), the exact call for each opt-in, and what is not built yet; it is generated from `capabilities/`, never hand-edited (`go run ./capabilities/cmd/gen > CAPABILITIES.md`, a test fails on drift). Why each default is what it is: [ADR-006](docs/adr/ADR-006-default-on.md).
+
 **Read [DESIGN.md](DESIGN.md) before touching anything that renders** — and before
 building a new admin on go-panel: its *Components → Index* table maps every need
 (timeline, action queue, stepper, bars, notices, stat tiles, settings, company
@@ -43,8 +45,8 @@ to leave the framework.
 
 - `resource/` — `New`/`Register`, list + detail + edit handlers, `Views` and filter
   chips, `Relations` cross-links, `Writer` forms, the Trash; `MountPage` (non-list
-  pages), `MountAction` (CSRF-checked POST targets), `MountSettings` (settings
-  area), `MountTOTPEnrollment` (2FA self-service); `RequiredRole` role gating.
+  pages), `MountAction` (CSRF-checked POST targets), `MountSettings` / `AddSettingsPage` (settings
+  area, ON by default), `MountTOTPEnrollment` (2FA self-service); `RequiredRole` role gating.
 - `shell/` — layout, sidebar (groups, badges, profile, collapse), login/MFA pages,
   `styles.templ` (all CSS, inlined), skins (graphite, iris), embedded static assets.
 - `components/` — pure templ blocks: `Grid`/`StatCardView`/`KPIStrip`/`Sparkline`,

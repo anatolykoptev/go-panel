@@ -61,12 +61,15 @@ func (p *Panel) chromeStateFrom(r *http.Request) shell.ChromeState {
 	state.Skin = p.skinFor(r)
 	state.DefaultTheme = p.defTheme
 	state.Skins = p.offered
-	if p.settings != nil {
-		state.SettingsLink = p.settings.url
-	}
 	state.StaticBase = p.basePath + "/static"
 	state.CollapsedGroups = collapsedGroupsFromCookie(r)
 	state.Profile = p.profileFor(r)
+	if p.settings != nil {
+		// The single-user sidebar's item follows the same URL the gear does, so a
+		// consumer's own ProfileConfig.SettingsURL wins there too.
+		state.SettingsLink = state.Profile.SettingsURL
+		state.SettingsActive = p.settingsActive(r)
+	}
 	state.Brand = p.brand
 	return state
 }
