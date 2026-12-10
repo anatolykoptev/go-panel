@@ -383,10 +383,13 @@ the data lives in the consumer's store. Decision record:
   (never stale), then `basecoat.refresh()` re-reads the items so ArrowUp/ArrowDown/Home/End work. Rows are
   unread first as the source orders them; level = a 16 px icon, a 2 px left stripe in the status role
   (`--info`, `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; there is
-  no row tint, read or unread (the unread row is the bold title). The primary action of a row, "Mark all
-  read" and "View all" are `role="menuitem"`. Escape and an outside click close it; Escape returns focus to
-  the bell. A row's own "Mark read" button is not a menuitem: Basecoat closes the menu on Tab, so it is
-  reached by mouse or touch, and the full page keeps a Mark read per row. Without JS the rail item and
+  no row tint, read or unread (the unread row is the bold title). The primary action of a row, its "Mark read", "Mark all
+  read" and "View all" are `role="menuitem"` (only inside the menu; the full page has plain buttons), so
+  ArrowUp/ArrowDown/Home/End reach all of them and the active one carries a 2 px `--ring` outline
+  (focus stays on the menu, so `:focus-visible` never fires). Basecoat closes the menu on any menuitem
+  click and on Enter/Space; `admin.js` keeps it open for Mark read, restores the arrow position after the
+  list swap and scrolls the active row into `.gp-np-list`. Escape and an outside click close it; Escape
+  returns focus to the bell; Tab leaves the menu (Basecoat). Without JS the rail item and
   "View all" reach the page.
 - **Click.** An unread row with a same-origin URL is a POST (`notifications/open`)
   that marks it read and redirects; a read row is a plain link; a row with no
