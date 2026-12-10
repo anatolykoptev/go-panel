@@ -309,6 +309,9 @@ looks like this": a defect fixed or an owner request. Recorded in `DESIGN.md`
    `<details>`, headings and inputs. v0.24.3/v0.24.4 shipped that regression
    (list markers, disclosure triangles and heading sizes changed in OxAnswer);
    `TestVendoredBasecoat_HasNoBareElementRules` now fails on any such rule.
+   The one attribute-only component rule that goes with them is
+   `[role=radiogroup]{display:grid}`: go-panel renders no radio group, and the
+   `.field`/`.fieldset` radio-group layout rules (class-scoped) stay.
 3. **The cascade is an explicit `@layer` order**, first line of `tokens.css`:
    `@layer theme, base, gp-tokens, components, gp-components, utilities,
    gp-compat;`. Our tokens beat Basecoat's theme defaults, our components beat

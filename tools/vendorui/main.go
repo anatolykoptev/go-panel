@@ -12,6 +12,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -51,24 +52,8 @@ func main() {
 	tr := *transform
 	switch cmd {
 	case "strip":
-		if *class == "" {
-			fatal("strip needs --class")
-		}
-		dst, err = Strip(src, *class)
+		dst, tr, err = stripCSS(src, *class, *dropBare, tr)
 		check(err)
-		if tr == "" {
-			tr = "strip --class " + *class
-		}
-		if *dropBare {
-			dst, err = DropBare(dst)
-			check(err)
-			bad, err := BareElementRules(dst)
-			check(err)
-			if len(bad) > 0 {
-				fatal(fmt.Sprintf("bare element rules remain after --drop-bare: %q", bad))
-			}
-			tr += " --drop-bare"
-		}
 	case "copy":
 		dst = src
 		if tr == "" {
@@ -84,6 +69,37 @@ func main() {
 		check(upsertRow(*vendorMD, *name, row))
 	}
 	fmt.Printf("%s: %d -> %d bytes, sha256 %s\n", *out, len(src), len(dst), sum(dst))
+}
+
+// stripCSS is the strip subcommand: remove the selectors that name class, and
+// with dropBare also every bare element rule, failing when one remains. tr is
+// the caller's transform label (empty: derive it); the label actually applied
+// is returned for VENDOR.md.
+func stripCSS(src []byte, class string, dropBare bool, tr string) ([]byte, string, error) {
+	if class == "" {
+		return nil, "", errors.New("strip needs --class")
+	}
+	dst, err := Strip(src, class)
+	if err != nil {
+		return nil, "", err
+	}
+	if tr == "" {
+		tr = "strip --class " + class
+	}
+	if !dropBare {
+		return dst, tr, nil
+	}
+	if dst, err = DropBare(dst); err != nil {
+		return nil, "", err
+	}
+	bad, err := BareElementRules(dst)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(bad) > 0 {
+		return nil, "", fmt.Errorf("bare element rules remain after --drop-bare: %q", bad)
+	}
+	return dst, tr + " --drop-bare", nil
 }
 
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }

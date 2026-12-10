@@ -138,7 +138,7 @@ func TestProse_RendersConsumerContent(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
-	for _, marker := range []string{"<h1>Consumer content</h1>", "<details>", "<summary>", "<ol>", "<blockquote>", "<table>"} {
+	for _, marker := range []string{`<h1 id="prose">Consumer content</h1>`, "<details>", "<summary>", "<ol>", "<blockquote>", "<table>"} {
 		if !strings.Contains(rec.Body.String(), marker) {
 			t.Errorf("prose page lacks %s", marker)
 		}

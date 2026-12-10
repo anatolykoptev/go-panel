@@ -6,7 +6,7 @@ package main
 // previous release, so a vendored stylesheet that restyles bare elements (list
 // markers, the <details> triangle, heading sizes and margins) shows up as a diff.
 templ Prose() {
-	<h1>Consumer content</h1>
+	<h1 id="prose">Consumer content</h1>
 	<p>A paragraph with <a href="#prose">a link</a>, <strong>strong</strong>, <em>emphasis</em>, <code>inline code</code>, <small>small print</small>, H<sub>2</sub>O and x<sup>2</sup>.</p>
 	<h2>Second-level heading</h2>
 	<p>Text under the second-level heading.</p>
@@ -55,6 +55,6 @@ line two</code></pre>
 	<p>
 		<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48' fill='%23888'/%3E%3C/svg%3E" alt="grey square"/>
 		<button type="button">A bare button</button>
-		<input type="text" value="A bare input"/>
+		<input type="text" value="A bare input" aria-label="Bare input"/>
 	</p>
 }

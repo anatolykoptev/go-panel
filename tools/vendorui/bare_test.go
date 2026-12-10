@@ -87,3 +87,33 @@ func TestVendoredBasecoat_HasNoBareElementRules(t *testing.T) {
 		t.Errorf("bare element rule in vendored basecoat.css: %.120s", s)
 	}
 }
+
+func TestStripCSS(t *testing.T) {
+	const src = `.sidebar{a:1}h1{font-size:1px}.card{b:2}`
+	t.Run("drop-bare removes bare rules, keeps components, labels the transform", func(t *testing.T) {
+		got, tr, err := stripCSS([]byte(src), "sidebar", true, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != `.card{b:2}` {
+			t.Errorf("got %q", got)
+		}
+		if tr != "strip --class sidebar --drop-bare" {
+			t.Errorf("transform label %q", tr)
+		}
+	})
+	t.Run("without drop-bare the bare rule stays", func(t *testing.T) {
+		got, tr, err := stripCSS([]byte(src), "sidebar", false, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != `h1{font-size:1px}.card{b:2}` || tr != "strip --class sidebar" {
+			t.Errorf("got %q, label %q", got, tr)
+		}
+	})
+	t.Run("class is required", func(t *testing.T) {
+		if _, _, err := stripCSS([]byte(src), "", true, ""); err == nil {
+			t.Error("want an error")
+		}
+	})
+}
