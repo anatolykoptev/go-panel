@@ -1,6 +1,6 @@
 // Command vendorui prepares the third-party UI assets go-panel embeds.
 //
-//	vendorui strip --class sidebar --in basecoat.cdn.min.css --out vendor/basecoat.css [row flags]
+//	vendorui strip --class sidebar --in basecoat.cdn.min.css --out third_party/basecoat.css [row flags]
 //	vendorui copy  --in dropdown-menu.min.js --out vendor/basecoat/dropdown-menu.min.js [row flags]
 //
 // Row flags (--vendor-md FILE --name N --version V --source URL --transform T)

@@ -56,3 +56,5 @@ require (
 	golang.org/x/tools v0.51.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+retract v0.24.3 // module zip omits embedded basecoat JS; consumers cannot build
