@@ -43,6 +43,24 @@ type Strings struct {
 	SwitchToLightTheme string // aria-label of the theme toggle while dark
 	SwitchToDarkTheme  string // aria-label of the theme toggle while light
 
+	// Notifications bell and centre ({base}/notifications), on when
+	// Config.Notifications.Source is set.
+	Notifications            string             // bell label, menu heading, page title
+	NotificationsUnread      func(n int) string // sr-only count beside the bell: "3 unread"
+	NotificationsEmpty       string             // nothing to show
+	NotificationsMarkAllRead string             // button
+	NotificationsMarkRead    string             // per-item button
+	NotificationsViewAll     string             // link from the menu to the full page
+	NotificationsLoadFailed  string             // the source returned an error
+	NotificationInfo         string             // sr-only level word before an item's title
+	NotificationWarning      string
+	NotificationSuccess      string
+	NotificationDanger       string
+	TimeJustNow              string
+	TimeMinutesAgo           func(n int) string
+	TimeHoursAgo             func(n int) string
+	TimeDaysAgo              func(n int) string
+
 	// Settings area ({base}/settings), mounted by Panel.MountSettings.
 	SettingsNavLabel       string // aria-label of the sub-navigation
 	SettingsGroupPersonal  string

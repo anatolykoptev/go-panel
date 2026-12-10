@@ -29,8 +29,20 @@ func (p *Panel) RenderPage(w http.ResponseWriter, r *http.Request, title, active
 	// Strings are also set here, not only by Handler: a consumer's own route
 	// that calls RenderPage may never have passed through the panel's mux, and
 	// its sidebar must not fall back to English.
-	ctx := i18n.WithMerged(shell.ContextWithChrome(r.Context(), p.chromeStateFrom(r)), p.strings)
+	ctx := i18n.WithMerged(shell.ContextWithChrome(r.Context(), p.pageChrome(r)), p.strings)
 	return shell.Layout(title, p.navItemsFor(r.Context(), activeID), content).Render(ctx, w)
+}
+
+// pageChrome is chromeStateFrom plus the notifications bell, for a page behind
+// the guard. The bell is added here and not in chromeStateFrom because that also
+// runs for the login screen (withSkin), where nobody is signed in and the
+// NotificationSource must not be asked for a count.
+func (p *Panel) pageChrome(r *http.Request) shell.ChromeState {
+	st := p.chromeStateFrom(r)
+	if p.notif != nil {
+		st.Notifications = p.notif.chrome(r)
+	}
+	return st
 }
 
 // chromeStateFrom reads per-request chrome state from cookies and the session,

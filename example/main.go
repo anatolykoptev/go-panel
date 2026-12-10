@@ -196,6 +196,8 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 		// The brand slot: a ring-with-check mark beside the product name in the
 		// sidebar header and on the login page.
 		Brand: shell.Brand{Mark: demoBrandMark(), Name: demoProductName},
+		// The bell is on because a Source is set (ADR-007).
+		Notifications: resource.NotificationsConfig{Source: newDemoNotifications()},
 	})
 
 	placesResource := resource.Resource{

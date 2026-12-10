@@ -1,0 +1,413 @@
+package resource_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/anatolykoptev/go-panel/auth"
+	"github.com/anatolykoptev/go-panel/csrf"
+	"github.com/anatolykoptev/go-panel/resource"
+)
+
+var notifCSRFKey = []byte("0123456789abcdef0123456789abcdef")
+
+// fakeNotifSource is an in-memory consumer store keyed by identity. It honours
+// the identity it is given, exactly as a real source must, and records every
+// identity it was called with so a test can prove go-panel passed the
+// session's, not something else.
+type fakeNotifSource struct {
+	mu      sync.Mutex
+	items   map[string][]resource.Notification
+	idents  []string
+	failAll error
+}
+
+func newFakeNotifSource() *fakeNotifSource {
+	return &fakeNotifSource{items: map[string][]resource.Notification{}}
+}
+
+func (f *fakeNotifSource) seen(ident string) {
+	f.idents = append(f.idents, ident)
+}
+
+func (f *fakeNotifSource) Unread(_ context.Context, ident string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seen(ident)
+	if f.failAll != nil {
+		return 0, f.failAll
+	}
+	n := 0
+	for _, it := range f.items[ident] {
+		if !it.Read {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (f *fakeNotifSource) List(_ context.Context, ident string, p resource.NotificationPage) ([]resource.Notification, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seen(ident)
+	if f.failAll != nil {
+		return nil, f.failAll
+	}
+	all := f.items[ident]
+	if p.Offset >= len(all) {
+		return nil, nil
+	}
+	end := len(all)
+	if p.Limit > 0 && p.Offset+p.Limit < end {
+		end = p.Offset + p.Limit
+	}
+	return append([]resource.Notification(nil), all[p.Offset:end]...), nil
+}
+
+func (f *fakeNotifSource) MarkRead(_ context.Context, ident string, ids []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seen(ident)
+	for i := range f.items[ident] {
+		for _, id := range ids {
+			if f.items[ident][i].ID == id {
+				f.items[ident][i].Read = true
+			}
+		}
+	}
+	return nil
+}
+
+func (f *fakeNotifSource) MarkAllRead(_ context.Context, ident string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seen(ident)
+	for i := range f.items[ident] {
+		f.items[ident][i].Read = true
+	}
+	return nil
+}
+
+func (f *fakeNotifSource) unreadOf(ident string) int {
+	n, _ := f.Unread(context.Background(), ident)
+	return n
+}
+
+type notifRig struct {
+	h      http.Handler
+	src    *fakeNotifSource
+	cookie map[string]*http.Cookie // by account id
+}
+
+// newNotifRig mounts a two-account panel; cfg edits the Config before New.
+func newNotifRig(t *testing.T, src *fakeNotifSource, cfg func(*resource.Config)) *notifRig {
+	t.Helper()
+	store := newTestAccountStore()
+	seedAccount(t, store, "u1", "alice@example.com", "s3cret", "admin")
+	seedAccount(t, store, "u2", "bob@example.com", "s3cret", "admin")
+	a := auth.NewBcryptTOTPAuth(auth.BcryptConfig{
+		Store: store, HMACKey: []byte("test-hmac-key-32-bytes-long-here"), BasePath: "/admin", SessionTTL: time.Hour,
+	})
+	c := resource.Config{Title: "Panel", BasePath: "/admin", Auth: a, CSRFKey: notifCSRFKey}
+	if src != nil {
+		c.Notifications = resource.NotificationsConfig{Source: src}
+	}
+	if cfg != nil {
+		cfg(&c)
+	}
+	p := resource.New(c)
+	resource.Register(p, openResource("things"))
+	return &notifRig{h: p.Handler(), src: src, cookie: map[string]*http.Cookie{
+		"u1": bcryptLogin(t, a, "alice@example.com", "s3cret"),
+		"u2": bcryptLogin(t, a, "bob@example.com", "s3cret"),
+	}}
+}
+
+func (g *notifRig) do(who, method, target string, form url.Values, token bool, htmx bool) *httptest.ResponseRecorder {
+	var body *strings.Reader
+	if form != nil {
+		if token {
+			form.Set(csrf.FormField, csrf.Issue(notifCSRFKey, g.cookie[who].Value, csrf.DefaultTTL))
+		}
+		body = strings.NewReader(form.Encode())
+	} else {
+		body = strings.NewReader("")
+	}
+	req := httptest.NewRequest(method, target, body)
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	if htmx {
+		req.Header.Set("HX-Request", "true")
+	}
+	req.AddCookie(g.cookie[who])
+	w := httptest.NewRecorder()
+	g.h.ServeHTTP(w, req)
+	return w
+}
+
+func (g *notifRig) get(who, target string) *httptest.ResponseRecorder {
+	return g.do(who, http.MethodGet, target, nil, false, false)
+}
+
+func notif(id, title string, read bool) resource.Notification {
+	return resource.Notification{ID: id, Title: title, Read: read, CreatedAt: time.Now().Add(-5 * time.Minute), Level: resource.LevelWarning, URL: "/admin/things/"}
+}
+
+func twoUserSource() *fakeNotifSource {
+	src := newFakeNotifSource()
+	src.items["u1"] = []resource.Notification{notif("a1", "Alice job waiting", false), notif("a2", "Alice old", true)}
+	src.items["u2"] = []resource.Notification{notif("b1", "Bob secret alert", false)}
+	return src
+}
+
+// Red-on-revert: drop the Source check in mountNotifications (mount always) and
+// the bell appears for a panel with no source; or make Disabled a no-op.
+func TestNotifications_BellHiddenWithoutSourceOrWhenDisabled(t *testing.T) {
+	cases := map[string]*notifRig{
+		"no source": newNotifRig(t, nil, nil),
+		"disabled": newNotifRig(t, twoUserSource(), func(c *resource.Config) {
+			c.Notifications.Disabled = true
+		}),
+	}
+	for name, g := range cases {
+		body := g.get("u1", "/admin/things").Body.String()
+		for _, frag := range []string{"gp-bell", "gp-notif-pop", "notifications/"} {
+			if strings.Contains(body, frag) {
+				t.Errorf("%s: page contains %q though no bell is configured", name, frag)
+			}
+		}
+		if code := g.get("u1", "/admin/notifications/").Code; code != http.StatusNotFound {
+			t.Errorf("%s: /admin/notifications/ = %d, want 404", name, code)
+		}
+	}
+}
+
+// Red-on-revert: stop copying the source's count into the chrome (Unread: 0 in
+// chromeWith) and the pip disappears.
+func TestNotifications_BadgeCountRendered(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	body := g.get("u1", "/admin/things").Body.String()
+	for _, want := range []string{`class="gp-bell-badge" aria-hidden="true">1<`, "1 unread", `data-gp-bell`, `id="gp-notif-pop"`, `hx-trigger="every 45s"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	// Nothing unread: no pip.
+	g.src.items["u1"][0].Read = true
+	if body = g.get("u1", "/admin/things").Body.String(); strings.Contains(body, `class="gp-bell-badge"`) {
+		t.Errorf("a pip is drawn with zero unread")
+	}
+}
+
+// Red-on-revert: replace notifIdent's session lookup with a constant (or read
+// the identity from the request) and u1 sees u2's rows / marks u2's items.
+func TestNotifications_ScopedToSignedInIdentity(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+
+	for _, target := range []string{"/admin/notifications/menu/", "/admin/notifications/"} {
+		body := g.get("u1", target).Body.String()
+		if !strings.Contains(body, "Alice job waiting") {
+			t.Errorf("%s: u1 does not see their own notification", target)
+		}
+		if strings.Contains(body, "Bob secret alert") {
+			t.Errorf("%s: u1 sees u2's notification", target)
+		}
+	}
+	if body := g.get("u2", "/admin/notifications/menu/").Body.String(); strings.Contains(body, "Alice") {
+		t.Error("u2 sees u1's notification")
+	}
+
+	// u1 tries to mark u2's item (and everything) read, naming u2's id and a
+	// forged identity field: u2's rows stay unread.
+	form := url.Values{"id": {"b1"}, "ident": {"u2"}, "user": {"u2"}}
+	if w := g.do("u1", http.MethodPost, "/admin/notifications/read", form, true, false); w.Code != http.StatusSeeOther {
+		t.Fatalf("read: %d", w.Code)
+	}
+	if got := g.src.unreadOf("u2"); got != 1 {
+		t.Errorf("u1 marked u2's notification read (u2 unread = %d, want 1)", got)
+	}
+	if w := g.do("u1", http.MethodPost, "/admin/notifications/read-all", url.Values{"ident": {"u2"}}, true, false); w.Code != http.StatusSeeOther {
+		t.Fatalf("read-all: %d", w.Code)
+	}
+	if got := g.src.unreadOf("u2"); got != 1 {
+		t.Errorf("u1's mark-all touched u2 (u2 unread = %d, want 1)", got)
+	}
+	if got := g.src.unreadOf("u1"); got != 0 {
+		t.Errorf("u1's own mark-all did nothing (unread = %d)", got)
+	}
+	for _, id := range g.src.idents {
+		if id != "u1" && id != "u2" {
+			t.Errorf("source called with identity %q, want a signed-in user id", id)
+		}
+	}
+}
+
+// Red-on-revert: mount the three POST routes with MountPage instead of
+// MountAction (no CSRF check) and a token-less POST marks items read.
+func TestNotifications_MarkEndpointsRequireCSRF(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	for _, target := range []string{"/admin/notifications/read", "/admin/notifications/read-all", "/admin/notifications/open"} {
+		w := g.do("u1", http.MethodPost, target, url.Values{"id": {"a1"}, "href": {"/admin/things/"}}, false, false)
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s without a token = %d, want 403", target, w.Code)
+		}
+		if got := g.src.unreadOf("u1"); got != 1 {
+			t.Fatalf("%s: a token-less POST changed state (unread = %d)", target, got)
+		}
+	}
+	// GET is not a mark endpoint.
+	if code := g.get("u1", "/admin/notifications/read").Code; code == http.StatusOK || code == http.StatusSeeOther {
+		t.Errorf("GET /read = %d, a state-changing route answers GET", code)
+	}
+}
+
+// Red-on-revert: redirect to the posted href unchecked and "//evil.example"
+// becomes an open redirect.
+func TestNotifications_OpenFollowsOnlyLocalPaths(t *testing.T) {
+	for href, want := range map[string]string{
+		"/admin/things/":        "/admin/things/",
+		"//evil.example/x":      "/admin/notifications/",
+		"https://evil.example/": "/admin/notifications/",
+		"javascript:alert(1)":   "/admin/notifications/",
+		`/\evil.example`:        "/admin/notifications/",
+		"":                      "/admin/notifications/",
+	} {
+		g := newNotifRig(t, twoUserSource(), nil)
+		w := g.do("u1", http.MethodPost, "/admin/notifications/open", url.Values{"id": {"a1"}, "href": {href}}, true, false)
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != want {
+			t.Errorf("href %q: %d -> %q, want 303 -> %q", href, w.Code, w.Header().Get("Location"), want)
+		}
+		if g.src.unreadOf("u1") != 0 {
+			t.Errorf("href %q: open did not mark the notification read", href)
+		}
+	}
+}
+
+func TestNotifications_UnsafeURLAndMarkupAreInert(t *testing.T) {
+	src := newFakeNotifSource()
+	src.items["u1"] = []resource.Notification{
+		{ID: "x", Title: `<script>alert(1)</script>`, Body: `<img src=x onerror=1>`, URL: "javascript:alert(1)", Level: "pwn", CreatedAt: time.Now()},
+	}
+	g := newNotifRig(t, src, nil)
+	body := g.get("u1", "/admin/notifications/menu/").Body.String()
+	for _, bad := range []string{"<script>alert", "<img src=x", "javascript:", `class="gp-np-item gp-np-pwn`} {
+		if strings.Contains(body, bad) {
+			t.Errorf("menu contains %q", bad)
+		}
+	}
+	if !strings.Contains(body, "gp-np-info") {
+		t.Error("an unknown level did not fall back to info")
+	}
+}
+
+func TestNotifications_PageIsPaginated(t *testing.T) {
+	src := newFakeNotifSource()
+	for i := 0; i < 25; i++ {
+		src.items["u1"] = append(src.items["u1"], notif(fmt.Sprint("n", i), fmt.Sprintf("Item %02d", i), false))
+	}
+	g := newNotifRig(t, src, nil)
+	p1 := g.get("u1", "/admin/notifications/").Body.String()
+	if !strings.Contains(p1, "Item 19") || strings.Contains(p1, "Item 20") || !strings.Contains(p1, "page=2") {
+		t.Error("page 1 should hold items 00-19 and link to page 2")
+	}
+	p2 := g.get("u1", "/admin/notifications/?page=2").Body.String()
+	if !strings.Contains(p2, "Item 24") || strings.Contains(p2, "Item 19") || strings.Contains(p2, "page=3") {
+		t.Error("page 2 should hold items 20-24 and no next link")
+	}
+	if menu := g.get("u1", "/admin/notifications/menu/").Body.String(); strings.Contains(menu, "Item 08") || !strings.Contains(menu, "Item 07") {
+		t.Error("the dropdown should hold exactly the first 8 items")
+	}
+}
+
+func TestNotifications_SourceFailureDegrades(t *testing.T) {
+	src := twoUserSource()
+	src.failAll = errors.New("db down")
+	g := newNotifRig(t, src, nil)
+	w := g.get("u1", "/admin/things")
+	if w.Code != http.StatusOK {
+		t.Fatalf("a failing source took the page down: %d", w.Code)
+	}
+	if strings.Contains(w.Body.String(), `class="gp-bell-badge"`) {
+		t.Error("a pip is drawn though the count is unknown")
+	}
+	if body := g.get("u1", "/admin/notifications/menu/").Body.String(); !strings.Contains(body, "could not be loaded") {
+		t.Error("the dropdown does not say the load failed")
+	}
+}
+
+func TestNotifications_HTMXMarkReturnsMenuAndPip(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	w := g.do("u1", http.MethodPost, "/admin/notifications/read", url.Values{"id": {"a1"}}, true, true)
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, `hx-swap-oob="true"`) || strings.Contains(body, `class="gp-bell-badge"`) {
+		t.Errorf("code %d; want 200 with an out-of-band pip showing no unread: %s", w.Code, body)
+	}
+}
+
+func TestNotifications_SkippedWithoutCSRFKey(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), func(c *resource.Config) { c.CSRFKey = nil })
+	body := g.get("u1", "/admin/things").Body.String()
+	if strings.Contains(body, "gp-bell") {
+		t.Error("the bell is drawn though its mark routes cannot be CSRF-protected")
+	}
+}
+
+func TestNotifications_RussianWording(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), func(c *resource.Config) { c.Strings = resource.RussianStrings() })
+	body := g.get("u1", "/admin/notifications/menu/").Body.String()
+	for _, want := range []string{"Уведомления", "Прочитать все", "5 мин назад"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("menu lacks %q", want)
+		}
+	}
+}
+
+// i18nNotificationPages renders the bell's surfaces for the strings audit
+// (TestStrings_EveryFieldIsConsumed, TestDefaultsRenderUnchanged): every Strings
+// field the feature owns must show up on one of them. The clock and the
+// timestamps are fixed so the golden files are reproducible.
+func i18nNotificationPages(t *testing.T, rec *i18nRecorder, o i18nOpts) {
+	t.Helper()
+	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	ago := func(d time.Duration) time.Time { return now.Add(-d) }
+	src := newFakeNotifSource()
+	src.items["u1"] = []resource.Notification{
+		{ID: "1", Title: "Ожидает одобрения", Body: "Платная задача ждёт подтверждения", URL: "/admin/items", Level: resource.LevelDanger, CreatedAt: ago(30 * time.Second)},
+		{ID: "2", Title: "Запуск завершён", URL: "/admin/items", Level: resource.LevelSuccess, CreatedAt: ago(5 * time.Minute)},
+		{ID: "3", Title: "Квота исчерпана на 80%", Level: resource.LevelWarning, CreatedAt: ago(3 * time.Hour)},
+		{ID: "4", Title: "Недельная сводка", Level: resource.LevelInfo, CreatedAt: ago(48 * time.Hour), Read: true},
+		{ID: "5", Title: "Старое уведомление", Level: resource.LevelInfo, CreatedAt: ago(30 * 24 * time.Hour), Read: true},
+	}
+	store := newTestAccountStore()
+	i18nSeed(t, store, "u1", "op@example.com", "pw", "admin")
+	a := i18nBcryptAuth(store, nil, auth.RateRule{})
+	cfg := resource.Config{Title: "Панель", BasePath: "/admin", Auth: a, CSRFKey: i18nCSRFKey,
+		Notifications: resource.NotificationsConfig{Source: src, Clock: func() time.Time { return now }}}
+	if o.cfg != nil {
+		o.cfg(&cfg)
+	}
+	p := resource.New(cfg)
+	resource.Register(p, i18nEmptyList())
+	h := p.Handler()
+	ck := []*http.Cookie{bcryptLogin(t, a, "op@example.com", "pw")}
+	rec.do("notifications-sidebar", h, i18nRequest(http.MethodGet, "/admin/nothing", nil, ck, false))
+	rec.do("notifications-menu", h, i18nRequest(http.MethodGet, "/admin/notifications/menu/", nil, ck, true))
+	rec.do("notifications-page", h, i18nRequest(http.MethodGet, "/admin/notifications/", nil, ck, false))
+	rec.do("notifications-badge", h, i18nRequest(http.MethodGet, "/admin/notifications/badge/", nil, ck, true))
+	form := url.Values{"id": {"1"}, "_csrf": {csrf.Issue(i18nCSRFKey, ck[0].Value, csrf.DefaultTTL)}}
+	rec.do("notifications-read-htmx", h, i18nRequest(http.MethodPost, "/admin/notifications/read", form, ck, true))
+	// Everything read: the empty state and no "mark all read".
+	src.items["u1"] = nil
+	rec.do("notifications-empty", h, i18nRequest(http.MethodGet, "/admin/notifications/menu/", nil, ck, true))
+	src.failAll = errors.New("down")
+	rec.do("notifications-failed", h, i18nRequest(http.MethodGet, "/admin/notifications/menu/", nil, ck, true))
+}

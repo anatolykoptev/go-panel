@@ -181,6 +181,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			if ChromeFromContext(ctx).Brand.Mark != nil {
 				@brandStyles()
 			}
+			if ChromeFromContext(ctx).Notifications.On() {
+				@notifStyles()
+			}
 		</head>
 		<body>
 			<div class="app">
@@ -205,12 +208,16 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					<nav class="sidebar-nav">
 						for _, group := range toNavGroups(nav, ChromeFromContext(ctx).CollapsedGroups) {
 							if group.Label != "" {
-								<div class="sidebar-group"
+								<div
+									class="sidebar-group"
 									if group.Collapsed {
 										data-collapsed="true"
 									}
 								>
-									<button type="button" class="sidebar-group-label" data-group={ group.Label }
+									<button
+										type="button"
+										class="sidebar-group-label"
+										data-group={ group.Label }
 										if group.Collapsed {
 											aria-expanded="false"
 										} else {
@@ -243,21 +250,16 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 										<div class="sidebar-profile-role">{ prof.Role }</div>
 									}
 								</div>
+								if n := ChromeFromContext(ctx).Notifications; n.On() {
+									@bellButton(n, s)
+								}
 								if prof.SettingsURL != "" && !prof.LegacySettingsRow {
 									@settingsGear(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge)
 								}
 							</div>
-							if prof.SettingsURL != "" {
-								if prof.LegacySettingsRow {
-									<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
-										<span class="sidebar-icon">&#x2699;</span>
-										<span class="sidebar-label">{ s.Settings }</span>
-										<span class="sidebar-tooltip">{ s.Settings }</span>
-									</a>
-								} else {
-									@settingsRailItem(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge, true)
-								}
-							}
+							@profileRail(prof, s, ChromeFromContext(ctx).SettingsActive, gearBadge, ChromeFromContext(ctx).Notifications)
+							// The space the inline if-block used to leave here: kept so a panel without a bell renders byte-identically.
+							{ "" }
 							<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item sidebar-item--logout" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
@@ -268,7 +270,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 						} else {
 							// Bare Logout — backward-compat for single-user consumers (HMACAuth)
 							// or when Profile.Name is empty.
-							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s, ChromeFromContext(ctx).SettingsActive)
+							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s, ChromeFromContext(ctx).SettingsActive, ChromeFromContext(ctx).Notifications)
 							<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
@@ -280,6 +282,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					</div>
 				</aside>
 				<div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+				if ChromeFromContext(ctx).Notifications.On() {
+					@bellPopover(s)
+				}
 				<main class="main">
 					<button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label={ s.OpenNavigation }>&#9776;</button>
 					<div id="content">
@@ -319,9 +324,32 @@ templ brandStyles() {
 
 // bareSettingsLink is the Settings item of the single-user sidebar: nothing at
 // all unless Panel.MountSettings (or the default mount) set a link.
-templ bareSettingsLink(url string, s i18n.Strings, active bool) {
+templ bareSettingsLink(url string, s i18n.Strings, active bool, n NotificationsChrome) {
+	if n.On() {
+		@bellRailItem(n, s, false)
+	}
 	if url != "" {
 		@settingsRailItem(url, s, active, "", false)
+	}
+}
+
+// profileRail is the profile block's rail-only rows: the bell and the Settings
+// item. Both are hidden while the sidebar is expanded (the row above carries
+// them) and are ordinary rail items when it is collapsed.
+templ profileRail(prof ProfileConfig, s i18n.Strings, active bool, badge string, n NotificationsChrome) {
+	if n.On() {
+		@bellRailItem(n, s, true)
+	}
+	if prof.SettingsURL != "" {
+		if prof.LegacySettingsRow {
+			<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
+				<span class="sidebar-icon">&#x2699;</span>
+				<span class="sidebar-label">{ s.Settings }</span>
+				<span class="sidebar-tooltip">{ s.Settings }</span>
+			</a>
+		} else {
+			@settingsRailItem(prof.SettingsURL, s, active, badge, true)
+		}
 	}
 }
 
