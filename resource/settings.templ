@@ -62,12 +62,6 @@ templ securityBody(flash settingsFlash, sections []components.SettingsSection) {
 	}
 }
 
-templ logoutButton(action, label string) {
-	<form method="post" action={ templ.SafeURL(action) } style="margin:0">
-		<button type="submit" class="btn btn-secondary">{ label }</button>
-	</form>
-}
-
 templ linkButton(href, label string) {
 	<a class="btn btn-secondary" href={ templ.SafeURL(href) }>{ label }</a>
 }

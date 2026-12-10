@@ -258,6 +258,7 @@ func pagesFor(t *testing.T, o i18nOpts) []i18nPage {
 	i18nResourcePages(t, rec, o, &mode)
 	i18nTOTPPages(t, rec, o)
 	i18nLoginPages(t, rec, o)
+	i18nNotificationPages(t, rec, o)
 	return rec.pages
 }
 

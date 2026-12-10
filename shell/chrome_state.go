@@ -130,6 +130,45 @@ type ChromeState struct {
 	// value (Mark == nil) renders the plain title <h1> exactly as before —
 	// byte-identical output for every consumer that never opts in.
 	Brand Brand
+
+	// Notifications is the bell's per-request state, filled by the resource
+	// layer when Config.Notifications has a Source. The zero value (URL == "")
+	// renders no bell and no stylesheet, so a panel without a source is
+	// byte-identical to before.
+	Notifications NotificationsChrome
+}
+
+// NotificationsChrome is what the layout needs to draw the bell: where its
+// routes are and the unread count. Set by the resource layer, never by a
+// consumer.
+type NotificationsChrome struct {
+	// URL is the full notifications page; "" means no bell at all.
+	URL string
+	// MenuURL serves the dropdown's HTML fragment, BadgeURL the polled count.
+	MenuURL, BadgeURL string
+	// Unread is the number of unread notifications; negative means the source
+	// could not say (the bell shows no count rather than a wrong one).
+	Unread int
+	// PollSeconds is the badge refresh interval; <= 0 means DefaultPollSeconds.
+	PollSeconds int
+	// RailPolls says the sidebar's rail count, not the profile row's pip, is
+	// the polled element (the single-user sidebar has no profile row). Set by the
+	// layout for that sidebar and echoed by the badge route (?rail=1).
+	RailPolls bool
+}
+
+// On reports whether the bell is drawn.
+func (n NotificationsChrome) On() bool { return n.URL != "" }
+
+// DefaultPollSeconds is the badge refresh interval when none is set; the
+// resource layer derives its default from it, so there is one number.
+const DefaultPollSeconds = 45
+
+func (n NotificationsChrome) poll() int {
+	if n.PollSeconds <= 0 {
+		return DefaultPollSeconds
+	}
+	return n.PollSeconds
 }
 
 // skinHead returns the skin's layout <head> CSS, or nothing for a skin that adds none.

@@ -59,6 +59,7 @@ Read ADR-003 before changing anything in the framework core.
 | [ADR-004](adr/ADR-004-detailer-show-view.md) | The reusable Detail (Show) view primitive |
 | [ADR-005](adr/ADR-005-role-gating.md) | Role-gated resources via the `RoleAuthenticator` capability |
 | [ADR-006](adr/ADR-006-default-on.md) | What a mature admin ships on is on by default with an opt-out; the table and the three exceptions |
+| [ADR-007](adr/ADR-007-notifications.md) | Notifications bell and centre: a consumer-owned `NotificationSource`, what is ported from Filament and what is not |
 
 ## Subsystem design
 
