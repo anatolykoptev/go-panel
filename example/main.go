@@ -114,6 +114,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.Handle("/admin/spike-static/", spikeStatic())
 	mux.Handle("/admin/", p.Handler())
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/", http.StatusFound)
@@ -232,6 +233,7 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 	resource.Register(p, placesResource)
 
 	mountShowcase(p)
+	mountSpike(p)
 	role := ""
 	if settings.Store != nil {
 		role = auth.RoleOwner

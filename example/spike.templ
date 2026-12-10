@@ -1,0 +1,151 @@
+package main
+
+templ icon(path string) {
+	<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">@templ.Raw(path)</svg>
+}
+
+templ SpikePage(rows []spikeRow, total int) {
+	<div class="bc-scope gp-fill">
+		<main class="gp-page">
+			<header class="gp-head">
+				<div>
+					<h1>Places</h1>
+					<p>{ total } places · Basecoat spike, go-panel tokens</p>
+				</div>
+				<div class="gp-row">
+					<button type="button" class="btn" data-variant="outline" data-gp-toast="success" data-title="Place saved" data-desc="Кофейня Симпл is live.">Toast</button>
+					<button type="button" class="btn" data-variant="outline" data-gp-open="gp-dialog">Dialog</button>
+					<div id="gp-menu" class="dropdown-menu">
+						<button type="button" id="gp-menu-trigger" aria-haspopup="menu" aria-controls="gp-menu-menu" aria-expanded="false" class="btn" data-variant="outline">More @icon(`<path d="m6 9 6 6 6-6"/>`)</button>
+						<div id="gp-menu-popover" data-popover aria-hidden="true">
+							<div role="menu" id="gp-menu-menu" aria-labelledby="gp-menu-trigger">
+								<div role="group">
+									<div data-group-label aria-hidden="true" id="gp-menu-grp">Place</div>
+									<div role="menuitem">Edit</div>
+									<div role="menuitem">Duplicate</div>
+									<div role="menuitem" aria-disabled="true">Archive</div>
+								</div>
+								<hr role="separator"/>
+								<div role="menuitem" data-variant="destructive">Move to trash</div>
+							</div>
+						</div>
+					</div>
+					<button type="button" class="btn">New place</button>
+				</div>
+			</header>
+			<section class="gp-kpis" aria-label="Key figures">
+				@kpi("Published", "412", "+18 this week")
+				@kpi("Drafts", "37", "−4 this week")
+				@kpi("Visits, 30 days", "1 204 887", "+6.2%")
+				@kpi("Open reports", "3", "needs review")
+			</section>
+			<section class="gp-stack">
+				<div class="gp-row">
+					<span class="gp-chip" aria-current="true">All</span>
+					<span class="gp-chip">Published</span>
+					<span class="gp-chip">Draft</span>
+				</div>
+				<div class="gp-tablewrap">
+					if len(rows) == 0 {
+						<div class="gp-empty">
+							<strong>No places match</strong>
+							<span>Clear a filter or add the first place.</span>
+							<button type="button" class="btn" data-variant="outline" data-size="sm">Clear filters</button>
+						</div>
+					} else {
+						<div class="table-container">
+							<table class="table">
+								<thead>
+									<tr>
+										<th>Name</th>
+										<th>Category</th>
+										<th>Status</th>
+										<th class="gp-num">Visits</th>
+										<th>Updated</th>
+									</tr>
+								</thead>
+								<tbody>
+									for _, r := range rows {
+										<tr>
+											<td><div class="gp-name">{ r.Name }</div></td>
+											<td class="gp-sub">{ r.Category }</td>
+											<td><span class="badge" data-variant={ badgeVariant(r.Status) }>{ r.Status }</span></td>
+											<td class="gp-num">{ r.Visits }</td>
+											<td class="gp-sub">{ r.Updated }</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					}
+				</div>
+			</section>
+			<section class="gp-split">
+				<form class="card" action="#">
+					<header>
+						<h2>Edit place</h2>
+						<p>Form controls on the same tokens.</p>
+					</header>
+					<section class="gp-stack">
+						<div class="gp-field"><label class="label" for="f-name">Name</label><input class="input" id="f-name" type="text" value="Кофейня Симпл"/></div>
+						<div class="gp-field"><label class="label" for="f-cat">Category</label>
+							<select class="select" id="f-cat"><option>cafe</option><option>restaurant</option><option>bar</option></select>
+						</div>
+						<div class="gp-field"><label class="label" for="f-date">Opens on</label><input class="input" id="f-date" type="date" value="2026-12-24"/></div>
+						<label class="label"><input type="checkbox" class="input" checked/> Visible on the map</label>
+					</section>
+					<footer class="gp-row">
+						<button type="button" class="btn" data-variant="outline">Cancel</button>
+						<button type="button" class="btn">Save</button>
+					</footer>
+				</form>
+				<div class="card">
+					<header><h2>Buttons</h2><p>Variants and sizes.</p></header>
+					<section class="gp-stack">
+						<div class="gp-row">
+							<button type="button" class="btn">Primary</button>
+							<button type="button" class="btn" data-variant="secondary">Secondary</button>
+							<button type="button" class="btn" data-variant="outline">Outline</button>
+							<button type="button" class="btn" data-variant="ghost">Ghost</button>
+							<button type="button" class="btn" data-variant="destructive">Delete</button>
+							<button type="button" class="btn" disabled>Disabled</button>
+						</div>
+						<div class="gp-row">
+							<button type="button" class="btn" data-size="sm">Small</button>
+							<button type="button" class="btn" data-size="lg">Large</button>
+						</div>
+						<div class="gp-sbfoot">
+							<div class="who"><b>Olga Owner</b><span>owner</span></div>
+							<button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Settings">
+								@icon(`<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>`)
+							</button>
+						</div>
+					</section>
+				</div>
+			</section>
+		</main>
+		<dialog id="gp-dialog" class="dialog" aria-labelledby="gp-dialog-title" aria-describedby="gp-dialog-desc">
+			<div>
+				<header>
+					<h2 id="gp-dialog-title">Move to trash?</h2>
+					<p id="gp-dialog-desc">The place stays in the Trash for 30 days and can be restored.</p>
+				</header>
+				<footer>
+					<button type="button" class="btn" data-variant="outline" data-gp-close>Cancel</button>
+					<button type="button" class="btn" data-variant="destructive" data-gp-close>Move to trash</button>
+				</footer>
+			</div>
+		</dialog>
+		<ol id="toaster" class="toaster" role="list" aria-label="Notifications"></ol>
+	</div>
+}
+
+templ kpi(label, value, delta string) {
+	<div class="card">
+		<header><p>{ label }</p></header>
+		<section>
+			<div class="gp-kpi-value">{ value }</div>
+			<div class="gp-kpi-delta">{ delta }</div>
+		</section>
+	</div>
+}
