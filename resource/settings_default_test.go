@@ -284,6 +284,7 @@ func TestSettingsPages_URLEntryRenderSettingsAndResource(t *testing.T) {
 	e, h := newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
 		queue := queueResource("queue")
 		queue.SettingsPage = "queue"
+		queue.RequiredRole = auth.RoleOwner // the link and the route must agree (checked at Handler())
 		resource.Register(p, queue)
 		p.MountSettings(resource.SettingsConfig{Pages: []resource.SettingsPage{
 			{ID: "queue", Title: "Queue", URL: "/admin/queue", RequiredRole: auth.RoleOwner, Badge: func(context.Context) string { return "5" }},
@@ -376,5 +377,84 @@ func TestSettingsGear_SingleUserUsesCustomURLAndCollapsedGearLeavesTabOrder(t *t
 	}
 	if !strings.Contains(body, ".sidebar.collapsed .sidebar-gear{display:none}") {
 		t.Error("the collapsed sidebar leaves the profile gear focusable")
+	}
+}
+
+// The default mount brings the password and sign-out-elsewhere POST routes with
+// it, behind CSRF: a POST with no token is refused, not 404/405.
+//
+// Falsification: drop the mountWrites call from mountSettings -> RED (404/405).
+func TestSettingsDefault_PasswordRoutesMountedImplicitlyBehindCSRF(t *testing.T) {
+	e, h := newDefEnv(t, nil, nil)
+	sess := bcryptLogin(t, e.a, "owner@example.com", owner0PW)
+	for _, path := range []string{"/admin/settings/security/password/", "/admin/settings/security/sessions/"} {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, strings.NewReader("current_password=x"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(sess)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code == http.StatusNotFound || rec.Code == http.StatusMethodNotAllowed || rec.Code < 300 {
+			t.Errorf("POST %s without a CSRF token = %d, want a refusal from a mounted route", path, rec.Code)
+		}
+	}
+}
+
+// An escaped spelling of the settings path is the same route to the mux: the
+// default must see that and yield instead of panicking the consumer's startup.
+func TestSettingsDefault_YieldsToAnEscapedSettingsPage(t *testing.T) {
+	_, _ = newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
+		p.MountPage(resource.PageSpec{Path: "%73ettings", Handler: func(http.ResponseWriter, *http.Request) {}})
+	})
+}
+
+// A Resource bound to a settings entry must agree with it: wrong URL or a role
+// mismatch is a setup panic, not a link that opens another page.
+func TestSettingsPages_ResourceBindingMustAgree(t *testing.T) {
+	cases := map[string]func(*resource.Resource, *[]resource.SettingsPage){
+		"entry is not URL-backed": func(r *resource.Resource, pg *[]resource.SettingsPage) {
+			r.SettingsPage = "body"
+			*pg = []resource.SettingsPage{{ID: "body", Title: "B", Body: templ.Raw("x")}}
+		},
+		"built-in page": func(r *resource.Resource, _ *[]resource.SettingsPage) { r.SettingsPage = "appearance" },
+		"other route": func(r *resource.Resource, pg *[]resource.SettingsPage) {
+			r.SettingsPage = "q"
+			*pg = []resource.SettingsPage{{ID: "q", Title: "Q", URL: "/admin/elsewhere"}}
+		},
+		"role mismatch": func(r *resource.Resource, pg *[]resource.SettingsPage) {
+			r.SettingsPage, r.RequiredRole = "q", auth.RoleOwner
+			*pg = []resource.SettingsPage{{ID: "q", Title: "Q", URL: "/admin/queue"}}
+		},
+	}
+	for name, mod := range cases {
+		t.Run(name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Error("want a setup-time panic at Handler()")
+				}
+			}()
+			newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
+				r := queueResource("queue")
+				var pages []resource.SettingsPage
+				mod(&r, &pages)
+				resource.Register(p, r)
+				if len(pages) > 0 {
+					p.MountSettings(resource.SettingsConfig{Pages: pages})
+				}
+			})
+		})
+	}
+}
+
+// The badge callback runs once per render, not once per template that shows it.
+func TestSettingsGear_BadgeCallbackRunsOncePerRender(t *testing.T) {
+	var calls int
+	e, h := newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
+		p.SetProfile(shell.ProfileConfig{SettingsBadge: func(context.Context) string { calls++; return "2" }})
+	})
+	sess := bcryptLogin(t, e.a, "owner@example.com", owner0PW)
+	calls = 0
+	get(t, h, "/admin/settings/appearance/", sess)
+	if calls != 1 {
+		t.Errorf("SettingsBadge ran %d times for one page render, want 1", calls)
 	}
 }

@@ -82,7 +82,7 @@ var Features = []Feature{
 		Why: "Needs the consumer to say which skins operators may pick; one skin offers no choice."},
 	{ID: "password-change", Area: AreaAccount, Name: "Change password and sign out on other devices", Default: On,
 		Call: "SettingsConfig.RateLimiter / PasswordRate to tune the throttle", OptOut: "Disabled, or a store without auth.EpochStore (fails closed)",
-		Why: "Needs an account store implementing auth.EpochStore (PgxAccountStore does) and Config.CSRFKey of 32 bytes.", Proof: "TestSettings_StoreWithoutEpochStoreOffersNoPasswordOrSessionRows"},
+		Why: "Needs an account store implementing auth.EpochStore (PgxAccountStore does) and Config.CSRFKey of 32 bytes.", Proof: "TestSettingsDefault_PasswordRoutesMountedImplicitlyBehindCSRF"},
 	{ID: "two-factor", Area: AreaAccount, Name: "Two-factor (TOTP) self-service enrollment", Default: OptIn,
 		Call: "resource.MountTOTPEnrollment(p, TOTPEnrollmentConfig{...})", OptOut: "-",
 		Why: "Needs a TOTPStore and an encryption key, and changes sign-in semantics: a consumer decides it."},

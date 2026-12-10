@@ -233,6 +233,8 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					<div class="sidebar-bottom">
 						if prof := ChromeFromContext(ctx).Profile; prof.Name != "" {
 							// Profile block — multi-user consumers (BcryptTOTPAuth).
+							// The badge callback runs once and feeds the gear and the rail item.
+							{{ gearBadge := settingsBadgeOf(ctx, prof) }}
 							<div class="sidebar-profile">
 								<div class="sidebar-profile-avatar" aria-hidden="true">{ avatarInitial(prof.Name) }</div>
 								<div class="sidebar-profile-info">
@@ -242,7 +244,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 									}
 								</div>
 								if prof.SettingsURL != "" && !prof.LegacySettingsRow {
-									@settingsGear(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, settingsBadgeOf(ctx, prof))
+									@settingsGear(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge)
 								}
 							</div>
 							if prof.SettingsURL != "" {
@@ -253,7 +255,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 										<span class="sidebar-tooltip">{ s.Settings }</span>
 									</a>
 								} else {
-									@settingsRailItem(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, settingsBadgeOf(ctx, prof), true)
+									@settingsRailItem(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge, true)
 								}
 							}
 							<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
@@ -358,9 +360,6 @@ templ settingsGear(url string, s i18n.Strings, active bool, badge string) {
 		href={ templ.SafeURL(url) }
 		aria-label={ settingsGearLabel(s, badge) }
 		title={ settingsGearLabel(s, badge) }
-		if active {
-			aria-current="page"
-		}
 	>
 		@gearIcon()
 		if badge != "" {
@@ -378,9 +377,6 @@ templ settingsRailItem(url string, s i18n.Strings, active bool, badge string, ra
 		href={ templ.SafeURL(url) }
 		aria-label={ settingsGearLabel(s, badge) }
 		style="anchor-name: --nav-settings"
-		if active {
-			aria-current="page"
-		}
 	>
 		<span class="sidebar-icon">@gearIcon()</span>
 		<span class="sidebar-label">{ s.Settings }</span>

@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,6 +18,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
@@ -236,6 +239,9 @@ func (p *Panel) mountSettings(cfg SettingsConfig) {
 
 // extend folds a later MountSettings call into the mounted area.
 func (a *settingsArea) extend(cfg SettingsConfig) {
+	if a.panel.finalized {
+		panic("resource: MountSettings / AddSettingsPage called after Handler() — the settings area must be configured before the mux is finalized")
+	}
 	if cfg.Store != nil {
 		if a.store == nil {
 			a.setStore(cfg.Store)
@@ -840,7 +846,14 @@ func (p *Panel) mountDefaultSettings() {
 	if p.settings != nil || p.settingsOff || p.auth == nil {
 		return
 	}
-	for _, taken := range p.pagePaths {
+	for _, raw := range p.pagePaths {
+		// The mux matches decoded, cleaned segments, so compare those: "%73ettings"
+		// is the same route as "settings".
+		taken, err := url.PathUnescape(raw)
+		if err != nil {
+			taken = raw
+		}
+		taken = strings.Trim(path.Clean("/"+taken), "/")
 		if taken == settingsPath || strings.HasPrefix(taken, settingsPath+"/") {
 			slog.Warn("resource: default settings area skipped, the path is taken by MountPage", "path", taken)
 			return
@@ -884,7 +897,10 @@ func (p *Panel) RenderSettings(w http.ResponseWriter, r *http.Request, activeID 
 	if a == nil {
 		return errors.New("resource: RenderSettings: the settings area is not mounted")
 	}
-	r = r.WithContext(context.WithValue(r.Context(), settingsActiveKey{}, true))
+	// Install the panel's strings first: a handler on the consumer's own mux never
+	// passed through Handler(), and the frame must speak the chrome's language.
+	ctx := i18n.WithMerged(context.WithValue(r.Context(), settingsActiveKey{}, true), p.strings)
+	r = r.WithContext(ctx)
 	s := strs(r)
 	pages := a.visiblePages(r, a.account(r))
 	layout := components.SettingsLayout{
@@ -952,14 +968,19 @@ func (p *Panel) validateSettingsPages() {
 		if p.settings == nil {
 			panic(fmt.Sprintf("resource %q: SettingsPage %q needs the settings area, which is not mounted (MountSettings(Disabled) or a path collision)", r.Name, r.SettingsPage))
 		}
-		found := false
-		for _, e := range p.settings.pages {
-			if e.ID == r.SettingsPage {
-				found = true
+		var entry *settingsEntry
+		for i := range p.settings.pages {
+			if p.settings.pages[i].ID == r.SettingsPage {
+				entry = &p.settings.pages[i]
 			}
 		}
-		if !found {
+		switch {
+		case entry == nil:
 			panic(fmt.Sprintf("resource %q: SettingsPage %q is not a registered settings page", r.Name, r.SettingsPage))
+		case entry.URL == "" || strings.TrimSuffix(entry.URL, "/") != p.basePath+"/"+r.Name:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q must be a URL entry whose URL is the Resource's list path %s/%s (got %q)", r.Name, r.SettingsPage, p.basePath, r.Name, entry.URL))
+		case entry.RequiredRole != r.RequiredRole:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q has RequiredRole %q but the Resource has %q: the link and the route would decide differently", r.Name, r.SettingsPage, entry.RequiredRole, r.RequiredRole))
 		}
 	}
 }

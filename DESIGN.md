@@ -667,7 +667,7 @@ A consumer page the framework body cannot express still sits inside the frame:
 | A page served at its OWN route (own handler, own status codes, own gate) | `SettingsPage{ID, Title, URL: "/admin/queue/", RequiredRole}`: a sub-nav entry only, no `/settings/<id>/` route; `RequiredRole` hides the link, the route keeps its own gate |
 | A count on that entry | `SettingsPage.Badge func(ctx) string` (contract of `NavItem.Badge`; wrap a count in `shell.CachedBadge`) |
 | Render any body inside the frame (a POST result, a form that re-renders with errors) | `Panel.RenderSettings(w, r, activeID, status, title, subtitle, body)`; `title == ""` leaves the heading to the body |
-| A Resource (a list of rows) inside the frame | `Resource.SettingsPage = "<id>"` of a `URL` entry equal to its list path: list, detail and forms render in the frame with that entry active, and the Resource adds no sidebar item. `Register` order does not matter; an unknown ID panics at the first `Handler()` |
+| A Resource (a list of rows) inside the frame | `Resource.SettingsPage = "<id>"` of a `URL` entry equal to its list path: list, detail and forms render in the frame with that entry active, and the Resource adds no sidebar item. `Register` order does not matter; at the first `Handler()` it panics unless the entry is URL-backed, its URL is the Resource's list path and its `RequiredRole` equals the Resource's |
 | Header actions on that list | `Resource.Header` (the list header slot), not a second mechanism |
 
 #### The gear
@@ -675,8 +675,8 @@ A consumer page the framework body cannot express still sits inside the frame:
 `shell.ProfileConfig` carries it: with `SettingsURL` set (the area does it) the
 profile row ends in a 32 x 32 button with a 16 px SVG gear (stroke 1.75,
 `currentColor`, never a glyph), hover `--accent-glow`, focus ring as every sidebar
-control. It is `.active` (`--accent-soft` ground, `--accent-text`,
-`aria-current="page"`) on any page of the area, on a `URL` entry's page and on
+control. It is `.active` (`--accent-soft` ground, `--accent-text`; no `aria-current`, the
+sub-navigation entry carries it) on any page of the area, on a `URL` entry's page and on
 anything rendered through `RenderSettings`. `ProfileConfig.SettingsBadge func(ctx)
 string` draws a `--warning` count pip on its top-right corner and names it:
 `aria-label`/`title` become `Strings.SettingsWaiting` ("Settings, 2 waiting").
