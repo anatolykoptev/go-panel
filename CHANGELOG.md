@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.5](https://github.com/anatolykoptev/go-panel/compare/v0.24.4...v0.24.5) (2026-12-10)
+
+
+### Added
+
+* **resource:** flash notices, list header slot, badge and diff cells ([#211](https://github.com/anatolykoptev/go-panel/issues/211)) ([2f2bd53](https://github.com/anatolykoptev/go-panel/commit/2f2bd5386ed396498f162d15d7f82defbab3cacb))
+* **shell:** ETag and gzip for static assets; login and MFA follow BasePath; htmx 2.0.11 ([#277](https://github.com/anatolykoptev/go-panel/issues/277)) ([f81be5a](https://github.com/anatolykoptev/go-panel/commit/f81be5a24cca54c805d6ec8d6fc5d7ff7f1d8ced))
+
 ## [0.24.4](https://github.com/anatolykoptev/go-panel/compare/v0.24.3...v0.24.4) (2026-12-10)
 
 
