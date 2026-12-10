@@ -63,7 +63,7 @@ templ notificationState(n NotificationsChrome, oob bool) {
 		}
 	>
 		if n.Unread > 0 {
-			<span class="gp-bell-badge" aria-hidden="true">{ badgeText(n.Unread) }</span>
+			<span class="badge badge-negative gp-bell-badge" aria-hidden="true">{ badgeText(n.Unread) }</span>
 			<span class="gp-sr">{ s.NotificationsUnread(n.Unread) }</span>
 		}
 	</span>
@@ -138,13 +138,15 @@ templ notifStyles() {
 		.gp-bell-rail{display:contents}
 		.sidebar.collapsed .gp-bell{display:none}
 		.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}
-		.gp-bell-badge{position:absolute;top:-.125rem;right:-.125rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;background:var(--negative-bg);color:var(--negative);border:1px solid var(--negative);font-family:var(--font-mono);font-size:.6875rem;font-weight:600;line-height:.75rem;text-align:center;font-variant-numeric:tabular-nums}
-		.gp-notif-pop{position:fixed;left:228px;bottom:.75rem;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));display:flex;flex-direction:column;background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 8px 24px var(--overlay-bg);z-index:1100;overflow:hidden}
+		/* count = go-panel's .badge-negative; only the pin and size are local */
+		.gp-bell-badge{position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}
+		/* surface = PM7 menu content (pm7.css .pm7-menu-content) via the --pm7-menu-* tokens themed in this sheet. PM7Menu itself is not used: its popup must sit inside the trigger's element, which the sidebar clips, and it binds its items once while this list is swapped by htmx */
+		.gp-notif-pop{position:fixed;left:228px;bottom:.75rem;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));display:flex;flex-direction:column;padding:0;margin:0;background-color:var(--pm7-menu-bg);border:1px solid var(--pm7-border);border-radius:var(--pm7-menu-radius);box-shadow:var(--pm7-menu-shadow);z-index:1100;overflow:hidden}
 		.gp-notif-pop[hidden]{display:none}
 		.gp-notif-pop:focus{outline:none}
 		#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}
-		.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.625rem .875rem;border-bottom:1px solid var(--border-subtle)}
-		.gp-np-title{margin:0;font-size:.8125rem;font-weight:600;color:var(--text-primary)}
+		.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .375rem;border-bottom:1px solid var(--pm7-border)}
+		.gp-np-title{margin:0}
 		.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
 		.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border-subtle);font-size:.75rem}
 		.gp-np-foot a{color:var(--accent-link);text-decoration:none}

@@ -30,7 +30,7 @@ templ notifBadge(n shell.NotificationsChrome) {
 templ notifMenu(d notifView) {
 	{{ s := i18n.From(ctx) }}
 	<div class="gp-np-head">
-		<h2 class="gp-np-title">{ s.Notifications }</h2>
+		<h2 class="gp-np-title pm7-menu-label">{ s.Notifications }</h2>
 		if d.Unread > 0 {
 			@notifReadAll(d)
 		}

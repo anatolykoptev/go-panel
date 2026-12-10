@@ -356,11 +356,11 @@ the data lives in the consumer's store. Decision record:
   (same `.sidebar-gear` box, so it follows every skin); in the icon rail it is an
   ordinary rail item linking to the page; a single-user sidebar shows it as a
   row above Settings. A panel without a source emits no markup and no CSS.
-- **Pip.** `.gp-bell-badge`: solid `--negative-bg` / `--negative`, mono 11 px,
+- **Pip.** `.badge .badge-negative` (the shared badge) pinned to the bell by `.gp-bell-badge`, mono 11 px,
   "99+" above 99, nothing at zero or when the source failed. Its text is
   `aria-hidden`; a `.gp-sr` sibling carries "3 unread" inside the button's name,
   and the wrapper `#gp-bell-state` is `aria-live="polite"`.
-- **Dropdown.** `#gp-notif-pop` (role `dialog`, outside the sidebar because the
+- **Dropdown.** `#gp-notif-pop` (surface, border, radius, shadow and header label are PM7 menu tokens and `.pm7-menu-label`; PM7Menu is not used, its popup cannot leave the clipped sidebar and it binds items once, while the list is swapped by htmx) (role `dialog`, outside the sidebar because the
   sidebar clips and, on a phone, transforms its children): fixed beside the
   sidebar, 24 rem wide, `max-height` capped; a bottom sheet under 768 px.
   Fetched by htmx on every open (never stale). Rows are unread first as the
