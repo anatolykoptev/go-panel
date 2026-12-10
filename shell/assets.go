@@ -155,13 +155,23 @@ func acceptsGzip(h string) bool {
 			continue
 		}
 		if _, q, ok := strings.Cut(strings.ToLower(strings.ReplaceAll(params, " ", "")), "q="); ok {
-			if f, err := strconv.ParseFloat(q, 64); err == nil && f <= 0 {
+			// A weight that does not parse, is not positive, or exceeds 1 is not an offer of gzip.
+			if f, err := strconv.ParseFloat(q, 64); err != nil || f <= 0 || f > 1 {
 				return false
 			}
 		}
 		return true
 	}
 	return false
+}
+
+// noRanges stops ServeContent advertising byte ranges on a gzip response, where
+// a Range request is answered with the whole body (see staticHandler).
+type noRanges struct{ http.ResponseWriter }
+
+func (n noRanges) WriteHeader(code int) {
+	n.Header().Set("Accept-Ranges", "none")
+	n.ResponseWriter.WriteHeader(code)
 }
 
 // staticHandler serves the embedded assets with Cache-Control, a strong ETag per
@@ -204,7 +214,7 @@ func staticHandler() http.Handler {
 				whole.Header = r.Header.Clone()
 				whole.Header.Del("Range")
 				whole.Header.Del("If-Range")
-				http.ServeContent(w, &whole, name, time.Time{}, bytes.NewReader(a.body))
+				http.ServeContent(noRanges{w}, &whole, name, time.Time{}, bytes.NewReader(a.body))
 				return
 			}
 		}

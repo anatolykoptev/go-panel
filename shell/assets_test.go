@@ -231,7 +231,7 @@ func TestStaticHandler_Gzip(t *testing.T) {
 	if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": etagOf(t, gz)}); got.Code != http.StatusNotModified {
 		t.Errorf("gzip ETag revalidation = %d, want 304", got.Code)
 	}
-	for _, ae := range []string{"gzip;q=0", "gzip;Q=0", "gzip ; q=0.0"} {
+	for _, ae := range []string{"gzip;q=0", "gzip;Q=0", "gzip ; q=0.0", "gzip;q=bogus", "gzip;q=2"} {
 		if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": ae}); got.Header().Get("Content-Encoding") != "" {
 			t.Errorf("Accept-Encoding %q must not receive a gzip body", ae)
 		}
@@ -250,6 +250,9 @@ func TestStaticHandler_Gzip(t *testing.T) {
 	// A range of the encoded body means nothing to a client that decodes it: the
 	// whole gzip body comes back with 200, never 206 or a multipart envelope.
 	rg := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9,20-29"})
+	if ar := rg.Header().Get("Accept-Ranges"); ar == "bytes" {
+		t.Error("a gzip response must not advertise Accept-Ranges: bytes while it ignores Range")
+	}
 	whole := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip"}) // gz's body was consumed by the decode above
 	if rg.Code != http.StatusOK || rg.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(rg.Body.Bytes(), whole.Body.Bytes()) {
 		t.Errorf("Range on a gzip response: code %d, want the whole body with 200", rg.Code)
@@ -367,6 +370,9 @@ func vendorRows(t *testing.T) map[string][2]string {
 		name := strings.Trim(cells[0], "`")
 		if !digest.MatchString(strings.TrimSpace(cells[4])) {
 			t.Fatalf("VENDOR.md row %s: output sha256 cell %q is not a digest", name, cells[4])
+		}
+		if _, dup := rows[name]; dup {
+			t.Fatalf("VENDOR.md has two rows for %s; a stale row can hide behind a correct one", name)
 		}
 		rows[name] = [2]string{strings.TrimSpace(cells[1]), strings.Trim(strings.TrimSpace(cells[4]), "`")}
 	}
