@@ -96,6 +96,12 @@ type SettingsConfig struct {
 	Store auth.AccountStore
 	// Pages are the consumer's sub-pages, listed after the built-in ones.
 	Pages []SettingsPage
+	// HideProfileHint drops the line under the Profile heading ("Only an owner
+	// can change these details"). The line is already left out for an owner, who
+	// can change them; set this where nobody is told anything about changing them.
+	// A Strings.ProfileHint of "" cannot do it: an empty string field means "use
+	// the default".
+	HideProfileHint bool
 	// RateLimiter throttles change-password attempts per account. nil =
 	// an in-process auth.MemoryLimiter.
 	RateLimiter auth.RateLimiter
@@ -114,7 +120,7 @@ type settingsEntry struct {
 	// title overrides Title with a localised one for built-in pages.
 	title func(Strings) string
 	// subtitle likewise.
-	subtitle func(Strings) string
+	subtitle func(a *settingsArea, r *http.Request, s Strings) string
 	// visible reports whether the page exists for this request. Built-ins use it
 	// for their prerequisites; consumer pages for their RequiredRole.
 	visible func(a *settingsArea, r *http.Request, acct *auth.Account) bool
@@ -123,6 +129,8 @@ type settingsEntry struct {
 
 type settingsArea struct {
 	panel *Panel
+	// hideProfileHint is SettingsConfig.HideProfileHint.
+	hideProfileHint bool
 	store auth.AccountStore
 	// epoch is the store when it implements auth.EpochStore. nil hides the
 	// password change and sign-out-everywhere (they fail closed, never fall
@@ -209,6 +217,7 @@ func (p *Panel) AddSettingsPage(pg SettingsPage) {
 func (p *Panel) mountSettings(cfg SettingsConfig) {
 	a := &settingsArea{panel: p, limiter: cfg.RateLimiter, rate: cfg.PasswordRate, url: p.basePath + "/" + settingsPath + "/", seen: map[string]bool{}}
 	a.setStore(cfg.Store)
+	a.hideProfileHint = cfg.HideProfileHint
 	if a.limiter == nil {
 		a.limiter = auth.NewMemoryLimiter()
 	}
@@ -248,6 +257,9 @@ func (a *settingsArea) extend(cfg SettingsConfig) {
 		} else {
 			slog.Warn("resource: MountSettings called again with a Store; keeping the first one")
 		}
+	}
+	if cfg.HideProfileHint {
+		a.hideProfileHint = true
 	}
 	if cfg.RateLimiter != nil {
 		a.limiter = cfg.RateLimiter
@@ -441,11 +453,24 @@ func (e settingsEntry) titleFor(s Strings) string {
 	return e.Title
 }
 
-func (e settingsEntry) subtitleFor(s Strings) string {
+func (e settingsEntry) subtitleFor(a *settingsArea, r *http.Request, s Strings) string {
 	if e.subtitle != nil {
-		return e.subtitle(s)
+		return e.subtitle(a, r, s)
 	}
 	return e.Subtitle
+}
+
+// profileSubtitle is the Profile page's line: the "only an owner can change
+// these" hint, shown to a viewer who cannot change them. An owner is not told
+// they may not do what they can; HideProfileHint removes it for everyone.
+func profileSubtitle(a *settingsArea, r *http.Request, s Strings) string {
+	if a.hideProfileHint {
+		return ""
+	}
+	if sess, ok := auth.SessionFrom(r.Context()); ok && sess.Role == auth.RoleOwner {
+		return ""
+	}
+	return s.ProfileHint
 }
 
 func (a *settingsArea) pageHandler(e settingsEntry) http.HandlerFunc {
@@ -497,7 +522,7 @@ func (a *settingsArea) render(w http.ResponseWriter, r *http.Request, id string,
 	pages := a.visiblePages(r, acct)
 	layout := components.SettingsLayout{
 		Heading: s.Settings, NavLabel: s.SettingsNavLabel, Nav: a.nav(r.Context(), s, pages, id),
-		Title: entry.titleFor(s), Subtitle: entry.subtitleFor(s),
+		Title: entry.titleFor(s), Subtitle: entry.subtitleFor(a, r, s),
 	}
 	body := entry.body(a, r, acct, flash)
 	content := templ.ComponentFunc(func(ctx context.Context, w2 io.Writer) error {
@@ -517,7 +542,7 @@ func builtinSettingsPages() []settingsEntry {
 		{
 			SettingsPage: SettingsPage{ID: "profile", Group: SettingsGroupPersonal},
 			title:        func(s Strings) string { return s.SettingsProfile },
-			subtitle:     func(s Strings) string { return s.ProfileHint },
+			subtitle:     profileSubtitle,
 			visible:      func(a *settingsArea, r *http.Request, _ *auth.Account) bool { return a.hasSession(r) },
 			body:         profileBody,
 		},
@@ -564,7 +589,8 @@ func profileBody(a *settingsArea, r *http.Request, acct *auth.Account, _ setting
 	if role != "" {
 		rows = append(rows, components.SettingsRow{Label: s.ProfileRole, Control: statusWord(role)})
 	}
-	rows = append(rows, components.SettingsRow{Label: s.Logout, Control: logoutButton(a.panel.basePath+"/logout", s.Logout)})
+	// No Logout row: the sidebar footer always carries one (shell.Layout renders
+	// it for every profile, named or bare), so a second here is a duplicate.
 	return components.SettingsSectionView(components.SettingsSection{Rows: rows})
 }
 
