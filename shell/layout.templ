@@ -511,7 +511,7 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ s.LoginTitle }</title>
-			<link rel="stylesheet" href={ basePath + "/static/pm7.css" }/>
+			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "pm7.css") }/>
 			<style>
 				:root{
 					--pm7-background:#141414;--pm7-foreground:#d6d6d6;--pm7-muted:#1f1f1f;
@@ -600,7 +600,7 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 					</div>
 				</div>
 			</main>
-			<script src={ basePath + "/static/pm7.js" }></script>
+			<script src={ AssetURL(basePath+"/static", "pm7.js") }></script>
 			<script src={ AssetURL(basePath + "/static", "login.js") } defer></script>
 		</body>
 	</html>
