@@ -178,7 +178,7 @@ templ listPageContent(d listPageData) {
 // sort/filter/pagination click has no target and htmx silently does nothing.
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
-		<div class="crm-table-scroll">
+		<div class="crm-table-scroll" role="region" tabindex="0" aria-label={ d.Resource.Title }>
 			@listTable(d)
 		</div>
 		@pagination(d)

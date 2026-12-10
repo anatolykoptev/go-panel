@@ -122,6 +122,16 @@ func TestTimeCell_CompactWithISOTitle(t *testing.T) {
 	}
 }
 
+// A scrolling table wrapper must be keyboard-focusable and named, or a wide
+// read-only list hides its off-screen columns from keyboard operators.
+// Falsification: drop tabindex/role/aria-label from the wrapper in list.templ -> RED.
+func TestListScrollRegion_FocusableAndNamed(t *testing.T) {
+	body := renderList(t, keysLikeResource(nil, oneRow("", "")), "")
+	if !strings.Contains(body, `<div class="crm-table-scroll" role="region" tabindex="0" aria-label="Leads">`) {
+		t.Errorf("scroll wrapper is not a focusable named region")
+	}
+}
+
 // The sizing rules are the fix itself: a revert of the CSS leaves the markup
 // intact and the table broken, so assert the rules.
 // Falsification: delete the .col-compact rule or its white-space:nowrap in
@@ -142,6 +152,9 @@ func TestColumnKinds_CSSSizing(t *testing.T) {
 	}
 	if decl(rules[".crm-table .col-numeric"], "text-align") != "right" {
 		t.Errorf(".col-numeric is not right-aligned")
+	}
+	if decl(rules[".crm-table td.crm-table-empty"], "padding") != "2rem" {
+		t.Errorf("empty-state padding loses to the generic .crm-table td rule")
 	}
 	if decl(rules[".crm-table .row-edit"], "color") != "var(--text-secondary)" {
 		t.Errorf("Edit link colour is not scoped under .crm-table, the generic .crm-table a rule overrides it")
