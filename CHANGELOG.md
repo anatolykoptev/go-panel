@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.6](https://github.com/anatolykoptev/go-panel/compare/v0.24.5...v0.24.6) (2026-12-10)
+
+
+### Fixed
+
+* **shell:** strip Basecoat's bare element rules from the vendored CSS ([#281](https://github.com/anatolykoptev/go-panel/issues/281)) ([11df502](https://github.com/anatolykoptev/go-panel/commit/11df502559958f2d66498b1433f7abb2ccbda116))
+
 ## [0.24.5](https://github.com/anatolykoptev/go-panel/compare/v0.24.4...v0.24.5) (2026-12-10)
 
 
