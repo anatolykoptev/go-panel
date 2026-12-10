@@ -181,6 +181,20 @@ A runnable page that renders the work-queue components, the settings primitives,
 the occupancy board and the unit strip: `example/` (`/admin/showcase/`,
 `/admin/today/`).
 
+### Table columns — `resource.ColumnKind` (ADR-009)
+
+A list column is sized by what it is for, not by the text in it: the **primary**
+column (first by default) takes the free width, never narrower than
+`--col-primary-min`, two lines then an ellipsis with the full text in the tooltip;
+**compact** columns (dates, ids, status) hug their content on one line;
+**numeric** (`Align:"right"`) is compact, right-aligned with tabular figures;
+**actions** hugs and right-aligns. Override with `Resource.ColumnKinds` keyed by
+`Column.Key`. `Cell.Sub` is a muted second line under a cell (label + operator),
+`Cell.Title` the tooltip, `resource.TimeCell(t)` a compact date ("Dec 13, 02:24")
+with the ISO instant as its tooltip. Do not put `white-space:nowrap` or widths in
+consumer cells: declare the kind. Inside Settings a page whose body holds a table
+uses the full content width; forms and prose stay at 48rem.
+
 ### Tables — `.crm-table`
 
 The one table style. One `--bg-raised` surface (radius 10) over a `--bg-deep`
