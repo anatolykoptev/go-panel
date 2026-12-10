@@ -43,6 +43,16 @@ func mountShowcase(p *resource.Panel) {
 			}
 		},
 	})
+	// /admin/prose/ is reachable by URL only: it is the shot gate's consumer-
+	// content page and must not change the sidebar of every other screen.
+	p.MountPage(resource.PageSpec{
+		Path: "prose",
+		Handler: func(w http.ResponseWriter, r *http.Request) {
+			if err := p.RenderPage(w, r, "Prose", "prose", Prose()); err != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+			}
+		},
+	})
 	p.AddNav(shell.NavItem{Group: "Demo", ID: "group:Demo"})
 	p.AddNav(shell.NavItem{ID: showcaseID, Label: "Showcase", Icon: "◧", URL: showcasePath})
 

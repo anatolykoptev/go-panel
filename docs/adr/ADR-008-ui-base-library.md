@@ -303,6 +303,12 @@ looks like this": a defect fixed or an owner request. Recorded in `DESIGN.md`
    has no `.sidebar` selector. Chrome (sidebar, rail, groups, tooltips, profile
    block, theme toggle, drawer) stays go-panel's, with its class names unchanged.
    Shipped for the bell in d2c0d0d (A1, `feat(shell): embed Basecoat 1.4.5`).
+   The same pass strips every bare element rule (`vendorui strip --drop-bare`):
+   Basecoat's `@layer base` is Tailwind's preflight and its components layer has
+   `details summary`, and layered or not they restyle a consumer's own `ul`,
+   `<details>`, headings and inputs. v0.24.3/v0.24.4 shipped that regression
+   (list markers, disclosure triangles and heading sizes changed in OxAnswer);
+   `TestVendoredBasecoat_HasNoBareElementRules` now fails on any such rule.
 3. **The cascade is an explicit `@layer` order**, first line of `tokens.css`:
    `@layer theme, base, gp-tokens, components, gp-components, utilities,
    gp-compat;`. Our tokens beat Basecoat's theme defaults, our components beat

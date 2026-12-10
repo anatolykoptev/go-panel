@@ -1,6 +1,6 @@
 // Command vendorui prepares the third-party UI assets go-panel embeds.
 //
-//	vendorui strip --class sidebar --in basecoat.cdn.min.css --out third_party/basecoat.css [row flags]
+//	vendorui strip --class sidebar [--drop-bare] --in basecoat.cdn.min.css --out third_party/basecoat.css [row flags]
 //	vendorui copy  --in dropdown-menu.min.js --out third_party/basecoat/dropdown-menu.min.js [row flags]
 //
 // Row flags (--vendor-md FILE --name N --version V --source URL --transform T)
@@ -29,6 +29,7 @@ func main() {
 		in        = fs.String("in", "", "input file")
 		out       = fs.String("out", "", "output file")
 		class     = fs.String("class", "", "strip: class name whose selectors are removed")
+		dropBare  = fs.Bool("drop-bare", false, "strip: also remove every bare element rule (the preflight, details summary), then fail if one remains")
 		wantSHA   = fs.String("want-sha256", "", "fail unless the input has this sha256")
 		vendorMD  = fs.String("vendor-md", "", "VENDOR.md to refresh a row in")
 		name      = fs.String("name", "", "row: asset path")
@@ -57,6 +58,16 @@ func main() {
 		check(err)
 		if tr == "" {
 			tr = "strip --class " + *class
+		}
+		if *dropBare {
+			dst, err = DropBare(dst)
+			check(err)
+			bad, err := BareElementRules(dst)
+			check(err)
+			if len(bad) > 0 {
+				fatal(fmt.Sprintf("bare element rules remain after --drop-bare: %q", bad))
+			}
+			tr += " --drop-bare"
 		}
 	case "copy":
 		dst = src

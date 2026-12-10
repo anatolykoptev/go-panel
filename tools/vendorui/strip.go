@@ -34,19 +34,50 @@ func Strip(in []byte, class string) ([]byte, error) {
 		return nil, fmt.Errorf("strip: bad class name %q", class)
 	}
 	re := regexp.MustCompile(`\.` + regexp.QuoteMeta(class) + `(?:[^-\w\\]|$)`)
+	return rewrite(in, func(sel string) (string, bool, bool) {
+		pruned, keep := pruneList(sel, re)
+		return pruned, keep, false
+	})
+}
 
+// DropBare returns css without the bare element rules BareElementRules lists:
+// in a selector list the bare members are removed (`.a,ul` -> `.a`), a ruleset
+// left with no selector is dropped, and so is an at-rule block left empty.
+// A ruleset that only declares custom properties is kept as is.
+func DropBare(in []byte) ([]byte, error) {
+	return rewrite(in, func(sel string) (string, bool, bool) {
+		var kept []string
+		for _, m := range splitTop(sel) {
+			if !isBare(m) {
+				kept = append(kept, m)
+			}
+		}
+		return strings.Join(kept, ","), len(kept) > 0, true
+	})
+}
+
+// rewrite walks css and lets decide rewrite each top-level ruleset's selector
+// list: it returns the new list and whether any member survives. When needsDecl
+// is true the rewrite only applies to a ruleset that declares at least one real
+// (non custom-property) property; one that does not is left untouched.
+func rewrite(in []byte, decide func(sel string) (pruned string, keep, needsDecl bool)) ([]byte, error) {
 	type frame struct {
 		start   int // offset where the at-rule began
 		kept    int // children kept
 		dropped int // children dropped or pruned away
+		skip    bool
 	}
 	var (
-		edits   []editRange
-		stack   []frame
-		last    int // offset after the previous grammar
-		rsStart = -1
-		rsDrop  bool
-		rsDepth int
+		edits    []editRange
+		stack    []frame
+		last     int // offset after the previous grammar
+		rsStart  = -1
+		rsDrop   bool
+		rsDepth  int
+		rsMark   int  // len(edits) before this ruleset's own edits
+		rsNeeds  bool // the decision only applies if a real declaration shows up
+		rsReal   bool
+		inKeyfrm int
 	)
 	p := css.NewParser(parse.NewInputBytes(in), false)
 	note := func(kept bool) {
@@ -60,7 +91,7 @@ func Strip(in []byte, class string) ([]byte, error) {
 		}
 	}
 	for {
-		gt, _, _ := p.Next()
+		gt, _, data := p.Next()
 		off := p.Offset()
 		switch gt {
 		case css.ErrorGrammar:
@@ -69,10 +100,17 @@ func Strip(in []byte, class string) ([]byte, error) {
 			}
 			return apply(in, edits), nil
 		case css.BeginAtRuleGrammar:
-			stack = append(stack, frame{start: last})
+			kf := strings.Contains(strings.ToLower(string(data)), "keyframes")
+			if kf {
+				inKeyfrm++
+			}
+			stack = append(stack, frame{start: last, skip: kf})
 		case css.EndAtRuleGrammar:
 			f := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
+			if f.skip {
+				inKeyfrm--
+			}
 			if f.kept == 0 && f.dropped > 0 {
 				// the block is empty now: replace its child edits by one deletion
 				j := sort.Search(len(edits), func(i int) bool { return edits[i].start >= f.start })
@@ -82,11 +120,14 @@ func Strip(in []byte, class string) ([]byte, error) {
 				note(true)
 			}
 		case css.BeginRulesetGrammar:
-			if rsDepth == 0 {
+			if rsDepth == 0 && inKeyfrm == 0 {
 				rsStart = last
+				rsMark = len(edits)
+				rsReal = false
 				// selector bytes are everything before the "{" that ends this grammar
 				sel := in[last : off-1]
-				pruned, keep := pruneList(string(sel), re)
+				pruned, keep, needs := decide(string(sel))
+				rsNeeds = needs
 				switch {
 				case !keep:
 					rsDrop = true
@@ -98,9 +139,15 @@ func Strip(in []byte, class string) ([]byte, error) {
 				}
 			}
 			rsDepth++
+		case css.DeclarationGrammar:
+			rsReal = true
 		case css.EndRulesetGrammar:
 			rsDepth--
-			if rsDepth == 0 {
+			if rsDepth == 0 && inKeyfrm == 0 {
+				if rsNeeds && !rsReal {
+					edits = edits[:rsMark] // only custom properties: not ours to touch
+					rsDrop = false
+				}
 				if rsDrop {
 					edits = append(edits, editRange{rsStart, off, ""})
 					note(false)
@@ -109,7 +156,7 @@ func Strip(in []byte, class string) ([]byte, error) {
 				}
 				rsDrop = false
 			}
-		case css.AtRuleGrammar, css.DeclarationGrammar, css.CustomPropertyGrammar, css.QualifiedRuleGrammar, css.CommentGrammar, css.TokenGrammar:
+		case css.AtRuleGrammar, css.CustomPropertyGrammar, css.QualifiedRuleGrammar, css.CommentGrammar, css.TokenGrammar:
 			if rsDepth == 0 {
 				note(true)
 			}
