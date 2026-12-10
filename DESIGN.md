@@ -24,6 +24,15 @@ the same six status roles). The theme is the `sb-t` cookie, not the OS; a
 missing or unrecognised cookie renders dark. Where a page and this file
 disagree, the page is wrong.
 
+## Component library, not style
+
+Basecoat is the component library: markup structure, behaviour (JS), accessibility
+and states. It is not the style. go-panel keeps its own visual language: the
+graphite, iris and oxfoundry tokens, spacing, radii, type, density and page
+layouts. Where a Basecoat default differs from today's look, ours wins, through the
+token bridge (`bridge.css`) or our own rule. No restyling toward the shadcn look; a
+visible pixel change needs a reason (a defect fixed or an owner request).
+
 ## Tokens
 
 All CSS is inlined by `shell/styles.templ` and served with the page; `pm7.css` is
