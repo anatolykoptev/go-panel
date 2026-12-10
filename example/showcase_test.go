@@ -126,3 +126,21 @@ func TestShowcase_AnswerActionReturnsListRow(t *testing.T) {
 		t.Errorf("answer response is not a list row (code %d):\n%s", w.Code, out)
 	}
 }
+
+// TestProse_RendersConsumerContent guards the shot gate's consumer-content page:
+// plain semantic markup with no go-panel or Basecoat class on it.
+func TestProse_RendersConsumerContent(t *testing.T) {
+	h := buildPanel([]byte(testHMACKey), "admin", "demo").Handler()
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/prose/", nil)
+	req.AddCookie(loginCookie(t, h))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d", rec.Code)
+	}
+	for _, marker := range []string{"<h1>Consumer content</h1>", "<details>", "<summary>", "<ol>", "<blockquote>", "<table>"} {
+		if !strings.Contains(rec.Body.String(), marker) {
+			t.Errorf("prose page lacks %s", marker)
+		}
+	}
+}
