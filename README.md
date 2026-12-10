@@ -5,6 +5,8 @@ Composable htmx admin-UI kit for Go. Sits on go-kit. GOTTH stack (Go + templ + h
 Pick what you need — each package is independently importable with no required entry point.
 Mirrors [@krolik/landing-kit](https://github.com/anatolykoptev/landing-kit) philosophy.
 
+**Before building a page in a consumer, read [CAPABILITIES.md](CAPABILITIES.md)**: what is already on by default, the exact call for each opt-in, what is not built yet (generated from code).
+
 ## Why this exists — read before hand-rolling an admin
 
 **This is the fleet's ONE admin framework. Do not build a new admin "на коленке".**
