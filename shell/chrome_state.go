@@ -120,6 +120,11 @@ type ChromeState struct {
 	// "" (the zero value) renders nothing extra.
 	SettingsLink string
 
+	// SettingsActive marks the gear as the current page: the request is inside
+	// the settings area (or a page the consumer rendered into its frame). Set by
+	// the resource layer, never by a consumer.
+	SettingsActive bool
+
 	// Brand is the optional product identity (mark + name) rendered in the
 	// sidebar header and on the login page, set from Config.Brand. The zero
 	// value (Mark == nil) renders the plain title <h1> exactly as before —
@@ -223,9 +228,22 @@ type ProfileConfig struct {
 	// Populated per-request from Session.Role.
 	Role string
 
-	// SettingsURL is the optional settings page URL. When non-empty, a
-	// Settings link is rendered above Logout in the profile block.
+	// SettingsURL is the optional settings page URL. When non-empty, a gear
+	// button is rendered inside the profile row, beside the name (and a Settings
+	// item in the icon rail, where the row is hidden). The settings area sets it
+	// for you; set it yourself only to point the gear somewhere else.
 	SettingsURL string
+
+	// SettingsBadge, when set, is called per render and a non-empty result
+	// becomes a count pip on the gear (same contract as NavItem.Badge: wrap a
+	// database count in CachedBadge). It is what a consumer hangs a "N waiting"
+	// number on when the page it counts lives behind the gear.
+	SettingsBadge func(ctx context.Context) string
+
+	// LegacySettingsRow keeps the pre-gear layout: Settings as its own row under
+	// the profile block. The gear is the default; this opt-out exists for a
+	// consumer whose stylesheet or tests depend on the old row.
+	LegacySettingsRow bool
 
 	// LogoutURL is the logout endpoint. When empty, defaults to /admin/logout.
 	LogoutURL string

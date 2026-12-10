@@ -2,6 +2,7 @@ package shell
 
 import (
 	"context"
+	"strings"
 
 	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/shell/internal/assets"
@@ -232,6 +233,8 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					<div class="sidebar-bottom">
 						if prof := ChromeFromContext(ctx).Profile; prof.Name != "" {
 							// Profile block — multi-user consumers (BcryptTOTPAuth).
+							// The badge callback runs once and feeds the gear and the rail item.
+							{{ gearBadge := settingsBadgeOf(ctx, prof) }}
 							<div class="sidebar-profile">
 								<div class="sidebar-profile-avatar" aria-hidden="true">{ avatarInitial(prof.Name) }</div>
 								<div class="sidebar-profile-info">
@@ -240,13 +243,20 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 										<div class="sidebar-profile-role">{ prof.Role }</div>
 									}
 								</div>
+								if prof.SettingsURL != "" && !prof.LegacySettingsRow {
+									@settingsGear(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge)
+								}
 							</div>
 							if prof.SettingsURL != "" {
-								<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
-									<span class="sidebar-icon">&#x2699;</span>
-									<span class="sidebar-label">{ s.Settings }</span>
-									<span class="sidebar-tooltip">{ s.Settings }</span>
-								</a>
+								if prof.LegacySettingsRow {
+									<a class="sidebar-item" href={ templ.SafeURL(prof.SettingsURL) } aria-label={ s.Settings }>
+										<span class="sidebar-icon">&#x2699;</span>
+										<span class="sidebar-label">{ s.Settings }</span>
+										<span class="sidebar-tooltip">{ s.Settings }</span>
+									</a>
+								} else {
+									@settingsRailItem(prof.SettingsURL, s, ChromeFromContext(ctx).SettingsActive, gearBadge, true)
+								}
 							}
 							<form method="POST" action={ templ.SafeURL(profileLogoutURL(prof)) } style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item sidebar-item--logout" aria-label={ s.Logout } style="anchor-name: --nav-logout">
@@ -258,7 +268,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 						} else {
 							// Bare Logout — backward-compat for single-user consumers (HMACAuth)
 							// or when Profile.Name is empty.
-							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s.Settings)
+							@bareSettingsLink(ChromeFromContext(ctx).SettingsLink, s, ChromeFromContext(ctx).SettingsActive)
 							<form method="POST" action="/admin/logout" style="margin:0;padding:0;display:block">
 								<button type="submit" class="sidebar-item" aria-label={ s.Logout } style="anchor-name: --nav-logout">
 									<span class="sidebar-icon">&#x2192;</span>
@@ -308,15 +318,73 @@ templ brandStyles() {
 }
 
 // bareSettingsLink is the Settings item of the single-user sidebar: nothing at
-// all unless Panel.MountSettings set a link.
-templ bareSettingsLink(url, label string) {
+// all unless Panel.MountSettings (or the default mount) set a link.
+templ bareSettingsLink(url string, s i18n.Strings, active bool) {
 	if url != "" {
-		<a class="sidebar-item" href={ templ.SafeURL(url) } aria-label={ label }>
-			<span class="sidebar-icon">&#x2699;</span>
-			<span class="sidebar-label">{ label }</span>
-			<span class="sidebar-tooltip">{ label }</span>
-		</a>
+		@settingsRailItem(url, s, active, "", false)
 	}
+}
+
+// gearIcon is the 16px settings gear, drawn with currentColor so it follows the
+// skin. Never a glyph: a font fallback changes its shape and size per platform.
+templ gearIcon() {
+	<svg class="gp-gear-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+		<circle cx="12" cy="12" r="3"></circle>
+	</svg>
+}
+
+// settingsBadgeOf resolves the gear's count badge: ProfileConfig.SettingsBadge,
+// "" when unset or when it has nothing to say.
+func settingsBadgeOf(ctx context.Context, p ProfileConfig) string {
+	if p.SettingsBadge == nil {
+		return ""
+	}
+	return p.SettingsBadge(ctx)
+}
+
+// settingsGearLabel is the accessible name of the gear: "Settings", or with a
+// badge "Settings, N waiting" (Strings.SettingsWaiting).
+func settingsGearLabel(s i18n.Strings, badge string) string {
+	if badge == "" {
+		return s.Settings
+	}
+	return strings.Replace(s.SettingsWaiting, "%s", badge, 1)
+}
+
+// settingsGear is the gear button inside the profile row, beside the operator's
+// name. In the icon rail the profile row is hidden, so settingsRailItem carries it.
+templ settingsGear(url string, s i18n.Strings, active bool, badge string) {
+	<a
+		class={ "sidebar-gear", templ.KV("active", active) }
+		href={ templ.SafeURL(url) }
+		aria-label={ settingsGearLabel(s, badge) }
+		title={ settingsGearLabel(s, badge) }
+	>
+		@gearIcon()
+		if badge != "" {
+			<span class="sidebar-gear-badge" aria-hidden="true">{ badge }</span>
+		}
+	</a>
+}
+
+// settingsRailItem is the Settings item drawn as a sidebar row. railOnly hides it
+// while the sidebar is expanded (the gear in the profile row is the entry
+// there); the single-user sidebar has no profile row and shows it always.
+templ settingsRailItem(url string, s i18n.Strings, active bool, badge string, railOnly bool) {
+	<a
+		class={ "sidebar-item", templ.KV("sidebar-rail-only", railOnly), templ.KV("active", active) }
+		href={ templ.SafeURL(url) }
+		aria-label={ settingsGearLabel(s, badge) }
+		style="anchor-name: --nav-settings"
+	>
+		<span class="sidebar-icon">@gearIcon()</span>
+		<span class="sidebar-label">{ s.Settings }</span>
+		if badge != "" {
+			<span class="sidebar-count">{ badge }</span>
+		}
+		<span class="sidebar-tooltip" style="position-anchor: --nav-settings">{ settingsGearLabel(s, badge) }</span>
+	</a>
 }
 
 // navLink renders the raw <a> element for a single nav item.

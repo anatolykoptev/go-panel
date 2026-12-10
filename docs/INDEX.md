@@ -19,6 +19,7 @@ read [`DESIGN.md`](../DESIGN.md).
 
 ## Building a new admin? Read in this order
 
+0. [`../CAPABILITIES.md`](../CAPABILITIES.md) — what is already ON, what to call for the rest, what is not built. Check it BEFORE writing a page.
 1. [`../README.md`](../README.md), section **Component catalogue** — every
    component and what it is for.
    <!-- TODO: confirm the section name once the docs/component-catalogue change lands in README.md -->
@@ -39,6 +40,7 @@ the failure this repo exists to prevent: the block exists here, find it first.
 | File | What it answers |
 |---|---|
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: the reuse rule, architecture map, hard rules, build gate, release flow, lockstep dev with a consumer |
+| [`../CAPABILITIES.md`](../CAPABILITIES.md) | Every capability, GENERATED from `capabilities/`: on by default, opt-in (with the exact call) or not built. Read before building a page in a consumer |
 | [`../DESIGN.md`](../DESIGN.md) | The design system: tokens (and the ones that do not exist), components, the table, filter chips, interaction model, the reuse rule in UI terms |
 | [`../README.md`](../README.md) | What the framework does, how to mount it, the component catalogue |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Quality gate, commit and release conventions |
@@ -56,6 +58,7 @@ Read ADR-003 before changing anything in the framework core.
 | [ADR-003](adr/ADR-003-framework-core-and-i18n.md) | go-panel is the durable framework core; i18n lives in the resource framework; off-Directus |
 | [ADR-004](adr/ADR-004-detailer-show-view.md) | The reusable Detail (Show) view primitive |
 | [ADR-005](adr/ADR-005-role-gating.md) | Role-gated resources via the `RoleAuthenticator` capability |
+| [ADR-006](adr/ADR-006-default-on.md) | What a mature admin ships on is on by default with an opt-out; the table and the three exceptions |
 
 ## Subsystem design
 
@@ -72,6 +75,7 @@ Each `doc.go` says what the package is for and the one call to start with.
 | Package | Start with | Doc |
 |---|---|---|
 | `resource` | `resource.New`, `Register`, `Panel.Handler` | [`resource/doc.go`](../resource/doc.go) |
+| `capabilities` | `go run ./capabilities/cmd/gen` (the registry behind CAPABILITIES.md) | [`capabilities/capabilities.go`](../capabilities/capabilities.go) |
 | `components` | `components.Grid`, `StatCardView` | [`components/doc.go`](../components/doc.go) |
 | `shell` | `Panel.RenderPage` (chrome is applied for you) | [`shell/doc.go`](../shell/doc.go) |
 | `auth` | `NewHMACAuth` / `NewBcryptTOTPAuth` | [`auth/doc.go`](../auth/doc.go) |

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
@@ -59,12 +61,23 @@ type SettingsPage struct {
 	// RequiredRole gates the page and its nav link exactly like
 	// Resource.RequiredRole ("" = any signed-in operator).
 	RequiredRole string
+	// URL makes the page an entry for a page the consumer serves at its own
+	// route (a path under the panel, "/admin/queue/"): the sub-navigation links
+	// there, no {base}/settings/<ID>/ route exists, and Body/BodyFunc must be nil.
+	// RequiredRole still hides the link; the route keeps its own gate, because
+	// hiding a link is never the gate. Render the page's body inside the frame
+	// with Panel.RenderSettings(w, r, ID, ...), or point a Resource at it with
+	// Resource.SettingsPage.
+	URL string
+	// Badge is a count pip on the sub-navigation entry (and the same contract as
+	// NavItem.Badge: "" shows nothing; wrap a database count in shell.CachedBadge).
+	Badge func(ctx context.Context) string
 	// Body is the page content: build it from the components primitives
 	// (SettingsSectionView, SettingsRow, SwitchView). It is rendered with the
 	// request's context, so shell.ThemeRows and i18n.From work inside it.
 	Body templ.Component
 	// BodyFunc is Body for a page whose content depends on the request (a list
-	// read from a store). When set it wins over Body. One of the two is required.
+	// read from a store). When set it wins over Body. One of the two is required, unless URL is set.
 	BodyFunc func(r *http.Request) templ.Component
 	// A page that writes needs its own POST routes: mount them with
 	// Panel.MountAction, which applies the guard, the role and CSRF.
@@ -72,6 +85,10 @@ type SettingsPage struct {
 
 // SettingsConfig configures MountSettings.
 type SettingsConfig struct {
+	// Disabled opts the panel out of the settings area (and its gear): no route,
+	// no sidebar link. The area is on by default. Every other field is ignored
+	// when Disabled is set.
+	Disabled bool
 	// Store enables the account-backed rows: the e-mail on Profile and the
 	// change-password form on Security. nil leaves them out. It must be the
 	// store the authenticator uses, and the authenticator must be
@@ -116,14 +133,19 @@ type settingsArea struct {
 	// failure is recorded.
 	attempts keyedMutex
 	pages    []settingsEntry
-	limiter  auth.RateLimiter
-	rate     auth.RateRule
-	url      string // {base}/settings/
+	// writesMounted is set once the built-in POST routes are mounted (they need
+	// an EpochStore, which a later MountSettings may supply).
+	writesMounted bool
+	seen          map[string]bool // page IDs in use, built-in and consumer
+	limiter       auth.RateLimiter
+	rate          auth.RateRule
+	url           string // {base}/settings/
 }
 
-// MountSettings mounts the settings area: {BasePath}/settings redirects to the
-// first page you may see, and each page is {BasePath}/settings/{id}/ with a left
-// sub-navigation (a scrolling row at phone width). Built-in pages, «Личные»:
+// MountSettings configures the settings area: {BasePath}/settings redirects to
+// the first page you may see, and each page is {BasePath}/settings/{id}/ with a
+// left sub-navigation (a scrolling row at phone width). Built-in pages,
+// «Личные»:
 //
 //   - profile: name, e-mail, role, sign out. Needs a per-operator session.
 //   - security: change password and «sign out on other devices» (both need
@@ -136,40 +158,69 @@ type settingsArea struct {
 // exist (404, no nav link). Any signed-in operator may open the area; every
 // built-in page is about the operator's own account.
 //
-// It also points the sidebar's Settings item at the area (ProfileConfig
-// .SettingsURL when the consumer left it empty) and gives the single-user
-// sidebar the same item. A panel that never calls MountSettings serves no
-// route and renders byte-identically to before.
+// THE AREA IS ON BY DEFAULT. A panel mounts it for you at the first Handler()
+// call (or at the first AddSettingsPage), with the authenticator's own account
+// store when it exposes one (*auth.BcryptTOTPAuth). Call MountSettings only to
+// add Pages, to pass a RateLimiter, or to opt out with Disabled: true. It may be
+// called any number of times before Handler(): later calls EXTEND the area
+// (pages are appended, a Store fills in one the area did not have) and never
+// double-mount it.
+//
+// The area also points the sidebar's Settings gear at itself
+// (ProfileConfig.SettingsURL when the consumer left it empty).
 //
 // A consumer page's POST routes are mounted with MountSettingsAction, which
 // gives them the page's RequiredRole, the guard and CSRF.
 //
-// Call once, before the first Handler(). Panics (setup time, fail-closed) on a
-// second call, a Store with no usable CSRFKey, an invalid or duplicate page ID,
-// a page without Body, a path collision with a Resource or MountPage, and, via
-// MountPage's own check, a page with a RequiredRole when the authenticator does
-// not implement RoleAuthenticator.
+// Panics (setup time, fail-closed) on a Store with no usable CSRFKey, an invalid
+// or duplicate page ID, a page without Body (and no URL), a path collision with
+// a Resource or MountPage, a page with a RequiredRole when the authenticator
+// does not implement RoleAuthenticator, and Disabled after the area is mounted.
 func (p *Panel) MountSettings(cfg SettingsConfig) {
+	if cfg.Disabled {
+		if p.settings != nil {
+			panic("resource: MountSettings(Disabled) after the settings area was mounted: opt out before any page is added")
+		}
+		p.settingsOff = true
+		return
+	}
+	p.settingsOff = false // an explicit mount after an opt-out is the later, deliberate word
 	if p.settings != nil {
-		panic("resource: MountSettings called twice")
+		p.settings.extend(cfg)
+		return
 	}
-	a := &settingsArea{panel: p, store: cfg.Store, limiter: cfg.RateLimiter, rate: cfg.PasswordRate, url: p.basePath + "/" + settingsPath + "/"}
-	if cfg.Store != nil {
-		if _, ok := p.auth.(sessionCookier); !ok {
-			panic("resource.MountSettings: the authenticator has no SessionCookieName(); the password form's CSRF token cannot bind to the session")
-		}
-		if len(p.csrfKey) < minCSRFKeyLen {
-			panic(fmt.Sprintf("resource.MountSettings: Config.CSRFKey must be at least %d bytes: the change-password POST is CSRF-protected", minCSRFKeyLen))
-		}
+	p.mountSettings(cfg)
+}
+
+// AddSettingsPage adds one page to the settings area, mounting the DEFAULT area
+// (the authenticator's own store, no custom limiter) first when nothing has. It
+// is for code that registers pages one at a time and does not own the area's
+// config; a MountSettings call after it still extends the area.
+func (p *Panel) AddSettingsPage(pg SettingsPage) {
+	p.mountDefaultSettings()
+	if p.settings == nil {
+		panic("resource.AddSettingsPage: the settings area is not mounted (MountSettings(Disabled) was called, or its path is taken)")
 	}
-	a.epoch, _ = cfg.Store.(auth.EpochAccountStore)
+	p.settings.extend(SettingsConfig{Pages: []SettingsPage{pg}})
+}
+
+// mountSettings is the first mount: it builds the area, its built-in pages and
+// routes.
+func (p *Panel) mountSettings(cfg SettingsConfig) {
+	a := &settingsArea{panel: p, limiter: cfg.RateLimiter, rate: cfg.PasswordRate, url: p.basePath + "/" + settingsPath + "/", seen: map[string]bool{}}
+	a.setStore(cfg.Store)
 	if a.limiter == nil {
 		a.limiter = auth.NewMemoryLimiter()
 	}
 	if a.rate.Limit <= 0 || a.rate.Window <= 0 {
 		a.rate = auth.RateRule{Limit: defaultPasswordAttempts, Window: defaultPasswordWindow}
 	}
-	a.pages = append(builtinSettingsPages(), a.consumerEntries(cfg.Pages)...)
+	a.pages = builtinSettingsPages()
+	for _, e := range a.pages {
+		a.seen[e.ID] = true
+	}
+	entries := a.consumerEntries(cfg.Pages)
+	a.pages = append(a.pages, entries...)
 	p.settings = a
 
 	// Routes. MountPage records the paths, so a later resource or page with the
@@ -177,35 +228,111 @@ func (p *Panel) MountSettings(cfg SettingsConfig) {
 	root := func(w http.ResponseWriter, r *http.Request) { a.redirectToFirst(w, r) }
 	p.MountPage(PageSpec{Path: settingsPath, Aliases: []string{settingsPath}, Handler: root})
 	for _, e := range a.pages {
-		p.MountPage(PageSpec{Path: settingsPath + "/" + e.ID, RequiredRole: e.RequiredRole, Handler: a.pageHandler(e)})
+		a.mountEntry(e)
 	}
-	if a.epoch != nil {
-		p.MountPage(PageSpec{Path: settingsPath + "/" + settingsPasswordID, Method: http.MethodPost, Handler: a.changePassword})
-		p.MountPage(PageSpec{Path: settingsPath + "/" + settingsSessionsID, Method: http.MethodPost, Handler: a.signOutOthers})
-	}
+	a.mountWrites()
 	if p.profileCfg.SettingsURL == "" {
 		p.settingsURL = a.url
 	}
 }
 
+// extend folds a later MountSettings call into the mounted area.
+func (a *settingsArea) extend(cfg SettingsConfig) {
+	if a.panel.finalized {
+		panic("resource: MountSettings / AddSettingsPage called after Handler() — the settings area must be configured before the mux is finalized")
+	}
+	if cfg.Store != nil {
+		if a.store == nil {
+			a.setStore(cfg.Store)
+			a.mountWrites()
+		} else {
+			slog.Warn("resource: MountSettings called again with a Store; keeping the first one")
+		}
+	}
+	if cfg.RateLimiter != nil {
+		a.limiter = cfg.RateLimiter
+	}
+	if cfg.PasswordRate.Limit > 0 && cfg.PasswordRate.Window > 0 {
+		a.rate = cfg.PasswordRate
+	}
+	for _, e := range a.consumerEntries(cfg.Pages) {
+		a.pages = append(a.pages, e)
+		a.mountEntry(e)
+	}
+}
+
+// setStore wires the account store and the capabilities derived from it.
+func (a *settingsArea) setStore(st auth.AccountStore) {
+	if st == nil {
+		return
+	}
+	p := a.panel
+	if _, ok := p.auth.(sessionCookier); !ok {
+		panic("resource.MountSettings: the authenticator has no SessionCookieName(); the password form's CSRF token cannot bind to the session")
+	}
+	if len(p.csrfKey) < minCSRFKeyLen {
+		panic(fmt.Sprintf("resource.MountSettings: Config.CSRFKey must be at least %d bytes: the change-password POST is CSRF-protected", minCSRFKeyLen))
+	}
+	a.store = st
+	a.epoch, _ = st.(auth.EpochAccountStore)
+}
+
+// mountEntry mounts one page's GET route; a page served at its own URL has none.
+func (a *settingsArea) mountEntry(e settingsEntry) {
+	if e.URL != "" {
+		return
+	}
+	a.panel.MountPage(PageSpec{Path: settingsPath + "/" + e.ID, RequiredRole: e.RequiredRole, Handler: a.pageHandler(e)})
+}
+
+// mountWrites mounts the built-in POST routes once the store can back them.
+func (a *settingsArea) mountWrites() {
+	if a.epoch == nil || a.writesMounted {
+		return
+	}
+	a.writesMounted = true
+	a.panel.MountPage(PageSpec{Path: settingsPath + "/" + settingsPasswordID, Method: http.MethodPost, Handler: a.changePassword})
+	a.panel.MountPage(PageSpec{Path: settingsPath + "/" + settingsSessionsID, Method: http.MethodPost, Handler: a.signOutOthers})
+}
+
+// validateURLPageRole panics when a URL entry names a role the authenticator
+// cannot check: its link would be hidden from everyone, silently.
+func (a *settingsArea) validateURLPageRole(pg SettingsPage) {
+	if pg.URL == "" || pg.RequiredRole == "" {
+		return
+	}
+	if _, ok := a.panel.auth.(RoleAuthenticator); !ok {
+		panic(fmt.Sprintf("resource.MountSettings: page %q has a RequiredRole but the authenticator does not implement RoleAuthenticator", pg.ID))
+	}
+}
+
+// validatePage panics (setup time, fail-closed) on a page the area cannot serve.
+func (a *settingsArea) validatePage(pg SettingsPage) {
+	switch {
+	case !settingsIDRE.MatchString(pg.ID):
+		panic(fmt.Sprintf("resource.MountSettings: page ID %q must match %s", pg.ID, settingsIDRE))
+	case a.seen[pg.ID]:
+		panic(fmt.Sprintf("resource.MountSettings: page ID %q is used twice or is a built-in page", pg.ID))
+	case pg.URL != "" && (pg.Body != nil || pg.BodyFunc != nil):
+		panic(fmt.Sprintf("resource.MountSettings: page %q sets URL and a Body; a page served at its own URL has no body here", pg.ID))
+	case pg.URL != "" && (!strings.HasPrefix(pg.URL, "/") || strings.HasPrefix(pg.URL, "//")):
+		panic(fmt.Sprintf("resource.MountSettings: page %q URL %q must be a path on this host", pg.ID, pg.URL))
+	case pg.URL == "" && pg.Body == nil && pg.BodyFunc == nil:
+		panic(fmt.Sprintf("resource.MountSettings: page %q has no Body or BodyFunc", pg.ID))
+	case pg.Title == "":
+		panic(fmt.Sprintf("resource.MountSettings: page %q has no Title", pg.ID))
+	}
+}
+
 func (a *settingsArea) consumerEntries(pages []SettingsPage) []settingsEntry {
-	seen := map[string]bool{"profile": true, securityPageID: true, "appearance": true}
 	var out []settingsEntry
 	for _, pg := range pages {
-		switch {
-		case !settingsIDRE.MatchString(pg.ID):
-			panic(fmt.Sprintf("resource.MountSettings: page ID %q must match %s", pg.ID, settingsIDRE))
-		case seen[pg.ID]:
-			panic(fmt.Sprintf("resource.MountSettings: page ID %q is used twice or is a built-in page", pg.ID))
-		case pg.Body == nil && pg.BodyFunc == nil:
-			panic(fmt.Sprintf("resource.MountSettings: page %q has no Body or BodyFunc", pg.ID))
-		case pg.Title == "":
-			panic(fmt.Sprintf("resource.MountSettings: page %q has no Title", pg.ID))
-		}
+		a.validatePage(pg)
+		a.validateURLPageRole(pg)
 		if pg.Group != SettingsGroupPersonal {
 			pg.Group = SettingsGroupWorkspace
 		}
-		seen[pg.ID] = true
+		a.seen[pg.ID] = true
 		body := func(r *http.Request) templ.Component {
 			if pg.BodyFunc != nil {
 				return pg.BodyFunc(r)
@@ -273,14 +400,25 @@ func (a *settingsArea) redirectToFirst(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	http.Redirect(w, r, a.url+pages[0].ID+"/", http.StatusFound)
+	http.Redirect(w, r, pages[0].hrefIn(a), http.StatusFound)
 }
 
-func (a *settingsArea) nav(strs Strings, pages []settingsEntry, activeID string) []components.SettingsNavGroup {
+// hrefIn is where the entry's link goes: its own URL, or the area's page.
+func (e settingsEntry) hrefIn(a *settingsArea) string {
+	if e.URL != "" {
+		return e.URL
+	}
+	return a.url + e.ID + "/"
+}
+
+func (a *settingsArea) nav(ctx context.Context, strs Strings, pages []settingsEntry, activeID string) []components.SettingsNavGroup {
 	personal := components.SettingsNavGroup{Label: strs.SettingsGroupPersonal}
 	work := components.SettingsNavGroup{Label: strs.SettingsGroupWorkspace}
 	for _, e := range pages {
-		it := components.SettingsNavItem{Title: e.titleFor(strs), URL: a.url + e.ID + "/", Active: e.ID == activeID}
+		it := components.SettingsNavItem{Title: e.titleFor(strs), URL: e.hrefIn(a), Active: e.ID == activeID}
+		if e.Badge != nil {
+			it.Badge = e.Badge(ctx)
+		}
 		if e.Group == SettingsGroupPersonal {
 			personal.Items = append(personal.Items, it)
 		} else {
@@ -358,7 +496,7 @@ func (a *settingsArea) render(w http.ResponseWriter, r *http.Request, id string,
 	s := strs(r)
 	pages := a.visiblePages(r, acct)
 	layout := components.SettingsLayout{
-		Heading: s.Settings, NavLabel: s.SettingsNavLabel, Nav: a.nav(s, pages, id),
+		Heading: s.Settings, NavLabel: s.SettingsNavLabel, Nav: a.nav(r.Context(), s, pages, id),
 		Title: entry.titleFor(s), Subtitle: entry.subtitleFor(s),
 	}
 	body := entry.body(a, r, acct, flash)
@@ -686,3 +824,168 @@ func (p *Panel) MountSettingsAction(pageID string, spec ActionSpec) {
 }
 
 func itoa(n int) string { return strings.TrimSpace(strconv.Itoa(n)) }
+
+// accountStoreProvider is implemented by *auth.BcryptTOTPAuth: the authenticator
+// that owns the per-operator accounts the built-in settings pages are about.
+type accountStoreProvider interface {
+	AccountStore() auth.AccountStore
+}
+
+// mountDefaultSettings mounts the settings area when the consumer did not: it
+// runs from finalize (Handler()), so an explicit MountSettings, which must
+// precede Handler, always came first and is never doubled.
+//
+// With an authenticator that exposes its account store the area gets it, so the
+// profile e-mail, change-password and sign-out-elsewhere rows work; without one
+// (HMACAuth) the area is Appearance only. It does not panic: a default that
+// crashes a consumer's startup is worse than a missing page. A path already
+// taken by a Resource or MountPage named "settings" costs the area (logged); a
+// missing CSRFKey or session cookie name costs only the account rows (logged).
+func (p *Panel) mountDefaultSettings() {
+	if p.settings != nil || p.settingsOff || p.auth == nil {
+		return
+	}
+	for _, raw := range p.pagePaths {
+		if takesSettingsPath(raw) {
+			slog.Warn("resource: default settings area skipped, the path is taken by MountPage", "path", raw)
+			return
+		}
+	}
+	for _, r := range p.resources {
+		if takesSettingsPath(r.Name) {
+			slog.Warn("resource: default settings area skipped, a Resource owns the settings path", "resource", r.Name)
+			return
+		}
+	}
+	cfg := SettingsConfig{}
+	if prov, ok := p.auth.(accountStoreProvider); ok {
+		cfg.Store = prov.AccountStore()
+		if _, ok := p.auth.(sessionCookier); !ok || len(p.csrfKey) < minCSRFKeyLen {
+			slog.Warn("resource: default settings area mounted without the account rows: the password form needs Config.CSRFKey of at least 32 bytes and a session cookie name")
+			cfg.Store = nil
+		}
+	}
+	p.mountSettings(cfg)
+}
+
+// settingsActiveKey marks a request whose page is drawn inside the settings
+// frame, so the sidebar gear renders as the current page.
+type settingsActiveKey struct{}
+
+// RenderSettings renders body inside the settings frame (heading, sub-navigation
+// with activeID highlighted, title and subtitle above the body) and the panel
+// chrome, with the given HTTP status. It is how a page the consumer serves
+// itself (a SettingsPage with URL, a POST result, a form that re-renders with
+// errors) sits in the area: the handler keeps its route, its gate and its status
+// codes. title "" omits the page heading, for a body that draws its own (a
+// Resource list). The sub-navigation lists the pages the request's role may
+// open; the frame is never the gate, wrap the route in Panel.MountPage with a
+// RequiredRole or check it yourself.
+//
+// It returns an error when the settings area is not mounted (opted out) or the
+// render fails; nothing has been written in the first case.
+func (p *Panel) RenderSettings(w http.ResponseWriter, r *http.Request, activeID string, status int, title, subtitle string, body templ.Component) error {
+	a := p.settings
+	if a == nil {
+		return errors.New("resource: RenderSettings: the settings area is not mounted")
+	}
+	// Install the panel's strings first: a handler on the consumer's own mux never
+	// passed through Handler(), and the frame must speak the chrome's language.
+	ctx := i18n.WithMerged(context.WithValue(r.Context(), settingsActiveKey{}, true), p.strings)
+	r = r.WithContext(ctx)
+	s := strs(r)
+	pages := a.visiblePages(r, a.account(r))
+	layout := components.SettingsLayout{
+		Heading: s.Settings, NavLabel: s.SettingsNavLabel, Nav: a.nav(r.Context(), s, pages, activeID),
+		Title: title, Subtitle: subtitle,
+	}
+	content := templ.ComponentFunc(func(ctx context.Context, w2 io.Writer) error {
+		return components.SettingsLayoutView(layout).Render(templ.WithChildren(ctx, body), w2)
+	})
+	sw := &statusOnWrite{ResponseWriter: w, status: status}
+	return p.RenderPage(sw, r, p.title, "", content)
+}
+
+// inSettingsFrame wraps a Resource page in the settings frame when the Resource
+// asked for it (Resource.SettingsPage), and marks the request so the gear is
+// active. The page keeps its own heading, so the frame adds none.
+func (p *Panel) inSettingsFrame(req *http.Request, r Resource, content templ.Component) (templ.Component, *http.Request) {
+	if r.SettingsPage == "" || p.settings == nil {
+		return content, req
+	}
+	a := p.settings
+	req = req.WithContext(context.WithValue(req.Context(), settingsActiveKey{}, true))
+	s := strs(req)
+	layout := components.SettingsLayout{
+		Heading: s.Settings, NavLabel: s.SettingsNavLabel,
+		Nav: a.nav(req.Context(), s, a.visiblePages(req, a.account(req)), r.SettingsPage),
+	}
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		return components.SettingsLayoutView(layout).Render(templ.WithChildren(ctx, content), w)
+	}), req
+}
+
+// settingsActive reports whether req is a page of the settings area: a built-in
+// or consumer page under {base}/settings/, a page served at a SettingsPage.URL
+// (itself or below it), or one rendered through RenderSettings.
+func (p *Panel) settingsActive(req *http.Request) bool {
+	a := p.settings
+	if a == nil {
+		return false
+	}
+	if v, _ := req.Context().Value(settingsActiveKey{}).(bool); v {
+		return true
+	}
+	path := req.URL.Path
+	if strings.HasPrefix(path, a.url) || path == strings.TrimSuffix(a.url, "/") {
+		return true
+	}
+	for _, e := range a.pages {
+		if u := strings.TrimSuffix(e.URL, "/"); u != "" && (path == u || strings.HasPrefix(path, u+"/")) {
+			return true
+		}
+	}
+	return false
+}
+
+// validateSettingsPages fails closed on a Resource that points at a settings
+// entry that does not exist: its pages would otherwise render with no frame and
+// no sidebar item, unreachable. Runs from finalize, once every Register and
+// MountSettings has happened (they may come in either order).
+func (p *Panel) validateSettingsPages() {
+	for _, r := range p.resources {
+		if r.SettingsPage == "" {
+			continue
+		}
+		if p.settings == nil {
+			panic(fmt.Sprintf("resource %q: SettingsPage %q needs the settings area, which is not mounted (MountSettings(Disabled) or a path collision)", r.Name, r.SettingsPage))
+		}
+		var entry *settingsEntry
+		for i := range p.settings.pages {
+			if p.settings.pages[i].ID == r.SettingsPage {
+				entry = &p.settings.pages[i]
+			}
+		}
+		switch {
+		case entry == nil:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q is not a registered settings page", r.Name, r.SettingsPage))
+		case entry.URL != p.basePath+"/"+r.Name:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q must be a URL entry whose URL is exactly the Resource's list path %s/%s, no trailing slash (got %q)", r.Name, r.SettingsPage, p.basePath, r.Name, entry.URL))
+		case entry.RequiredRole != r.RequiredRole:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q has RequiredRole %q but the Resource has %q: the link and the route would decide differently", r.Name, r.SettingsPage, entry.RequiredRole, r.RequiredRole))
+		}
+	}
+}
+
+// takesSettingsPath reports whether a registered path (or Resource name) is the
+// settings route or below it. The mux matches DECODED segments, so the first
+// segment is decoded on its own: "%73ettings" is "settings", while
+// "settings%2Fx" is one literal segment and is not.
+func takesSettingsPath(raw string) bool {
+	first, _, _ := strings.Cut(strings.Trim(raw, "/"), "/")
+	seg, err := url.PathUnescape(first)
+	if err != nil {
+		seg = first
+	}
+	return seg == settingsPath
+}

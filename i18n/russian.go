@@ -14,6 +14,7 @@ var russian = Strings{
 
 	Logout:             "Выйти",
 	Settings:           "Настройки",
+	SettingsWaiting:    "Настройки, ожидает: %s",
 	ToggleSidebar:      "Свернуть или развернуть меню",
 	OpenNavigation:     "Открыть меню",
 	SwitchToLightTheme: "Включить светлую тему",

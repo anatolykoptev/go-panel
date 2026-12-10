@@ -281,6 +281,12 @@ func mustDummyHash() string {
 // SessionCookieName implements resource.sessionCookier for CSRF double-submit binding.
 func (a *BcryptTOTPAuth) SessionCookieName() string { return a.cookieName }
 
+// AccountStore returns the store the authenticator signs operators in against.
+// The resource package reads it to back the settings area's account pages by
+// default (profile e-mail, change password, sign out elsewhere), which must use
+// exactly this store.
+func (a *BcryptTOTPAuth) AccountStore() AccountStore { return a.store }
+
 // sessionData is the JSON payload of a bcrypt session token.
 type sessionData struct {
 	UserID string `json:"uid"`
