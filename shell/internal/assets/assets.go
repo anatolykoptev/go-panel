@@ -3,7 +3,7 @@ package assets
 
 import "embed"
 
-//go:embed static/htmx.min.js static/pm7.css static/pm7.js static/admin.js
+//go:embed static/htmx.min.js static/pm7.css static/pm7.js static/admin.js static/login.js
 //go:embed static/css/bridge.css
 //go:embed static/third_party/basecoat.css static/third_party/BASECOAT-LICENSE.md static/third_party/basecoat/*.js
 //go:embed static/fonts/*.woff2 static/fonts/LICENSE-*.txt

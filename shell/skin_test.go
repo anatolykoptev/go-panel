@@ -70,7 +70,7 @@ func TestSkin_UnskinnedIsByteIdentical(t *testing.T) {
 		if got := normHash(renderLayout(t, ctx, nil)); got != golden(t, "chrome_zero_golden.html") {
 			t.Errorf("%s: Layout differs from the pre-skin golden (skin leaked into an unskinned panel)", name)
 		}
-		if got := renderLogin(t, ctx); got != golden(t, "login_zero_golden.html") {
+		if got := normHash(renderLogin(t, ctx)); got != golden(t, "login_zero_golden.html") {
 			t.Errorf("%s: LoginPage differs from the pre-skin golden", name)
 		}
 		if got := renderMFA(t, ctx); got != golden(t, "mfa_zero_golden.html") {
