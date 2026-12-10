@@ -63,7 +63,7 @@ func spikeRows(ctx context.Context, empty bool) ([]spikeRow, int, error) {
 	for i, r := range rows {
 		out = append(out, spikeRow{
 			Name: r.Cells[0].Value, Category: r.Cells[1].Value, Status: r.Cells[2].Value,
-			Visits:  strconv.Itoa(spikeVisitsTop-i*spikeVisitsStep),
+			Visits:  strconv.Itoa(spikeVisitsTop - i*spikeVisitsStep),
 			Updated: fmt.Sprintf("2026-12-0%d", spikeLastDay-i),
 		})
 	}
