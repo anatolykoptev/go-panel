@@ -140,3 +140,22 @@ func TestFlash_PanelFlashFromMountedAction(t *testing.T) {
 		t.Fatal("Panel.Flash notice not shown on the next page")
 	}
 }
+
+// withFlash wraps the writer and withSecurityHeaders sets headers before the
+// mux runs: both must survive the composition in Handler(). Falsification: drop
+// withSecurityHeaders from Handler() -> CSP missing on both responses (RED); drop
+// withFlash -> no flash cookie on the save response (RED).
+func TestFlash_ComposesWithSecurityHeaders(t *testing.T) {
+	p, session := flashPanel(t)
+	save := postSaveHandlerTest(t, p, session, url.Values{"name": {"x"}})
+	set := flashCookieFrom(t, save)
+	if set == nil {
+		t.Fatalf("save set no flash cookie (status %d)", save.Code)
+	}
+	page := listWithFlash(p, session, set, false)
+	for name, w := range map[string]*httptest.ResponseRecorder{"save": save, "page": page} {
+		if got := w.Header().Get("Content-Security-Policy"); !strings.Contains(got, "frame-ancestors 'none'") {
+			t.Errorf("%s response lost the panel CSP: %q", name, got)
+		}
+	}
+}
