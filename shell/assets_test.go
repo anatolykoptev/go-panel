@@ -33,8 +33,8 @@ func versionOf(t *testing.T, u string) string {
 // the two files below share a ?v= and the bare-name case grows one -> RED.
 func TestAssetURL_ChangesWithBytes(t *testing.T) {
 	a := shell.AssetURL("/admin/static", "admin.js")
-	b := shell.AssetURL("/admin/static", "vendor/basecoat.css")
-	if !strings.HasPrefix(a, "/admin/static/admin.js?v=") || !strings.HasPrefix(b, "/admin/static/vendor/basecoat.css?v=") {
+	b := shell.AssetURL("/admin/static", "third_party/basecoat.css")
+	if !strings.HasPrefix(a, "/admin/static/admin.js?v=") || !strings.HasPrefix(b, "/admin/static/third_party/basecoat.css?v=") {
 		t.Fatalf("unexpected URLs %q, %q", a, b)
 	}
 	if versionOf(t, a) == versionOf(t, b) {
@@ -69,7 +69,7 @@ func TestStaticHandler_ImmutableOnlyWhenHashed(t *testing.T) {
 		t.Errorf("stale ?v=: Cache-Control = %q, want max-age=86400 (a stale version must never pin a year)", cc)
 	}
 	// A hash that belongs to another file does not make this one immutable.
-	other := versionOf(t, shell.AssetURL("/admin/static", "vendor/basecoat.css"))
+	other := versionOf(t, shell.AssetURL("/admin/static", "third_party/basecoat.css"))
 	if cc := staticGet(t, "/admin.js?v="+other).Header().Get("Cache-Control"); cc != "public, max-age=86400" {
 		t.Errorf("another file's ?v=: Cache-Control = %q", cc)
 	}
@@ -111,7 +111,7 @@ func TestLayout_BasecoatScripts(t *testing.T) {
 		name, _, _ := strings.Cut(strings.TrimPrefix(m[1], "/admin/static/"), "?")
 		got = append(got, name)
 	}
-	want := []string{"htmx.min.js", "pm7.js", "vendor/basecoat/basecoat.min.js", "vendor/basecoat/dropdown-menu.min.js", "admin.js"}
+	want := []string{"htmx.min.js", "pm7.js", "third_party/basecoat/basecoat.min.js", "third_party/basecoat/dropdown-menu.min.js", "admin.js"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("script order = %v, want %v", got, want)
 	}
