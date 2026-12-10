@@ -214,7 +214,7 @@ templ oxfoundryChrome() {
 		:root[data-skin=oxfoundry] .btn-ghost{color:var(--accent-text)}
 		:root[data-skin=oxfoundry] .btn:disabled,:root[data-skin=oxfoundry] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 		:root[data-skin=oxfoundry] input.pm7-input,:root[data-skin=oxfoundry] select.pm7-input,:root[data-skin=oxfoundry] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
-		:root[data-skin=oxfoundry] .badge{font-family:var(--font-sans);font-size:.8125rem;font-weight:500;letter-spacing:0}
+		:root[data-skin=oxfoundry] .badge:not(:where([data-variant])){font-family:var(--font-sans);font-size:.8125rem;font-weight:500;letter-spacing:0}
 		:root[data-skin=oxfoundry] .pm7-card.card-focus,:root[data-skin=oxfoundry] .stat-card.card-focus,:root[data-skin=oxfoundry] .card-focus{background:var(--night);color:var(--on-night);box-shadow:none}
 		:root[data-skin=oxfoundry] .card-focus h1,:root[data-skin=oxfoundry] .card-focus h2,:root[data-skin=oxfoundry] .card-focus h3,:root[data-skin=oxfoundry] .card-focus .stat-value,:root[data-skin=oxfoundry] .card-focus .kpi-value{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;color:var(--on-night)}
 		:root[data-skin=oxfoundry] .card-focus h2{font-size:1.75rem;line-height:1.15}

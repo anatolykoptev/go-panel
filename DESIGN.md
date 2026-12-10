@@ -370,19 +370,31 @@ the data lives in the consumer's store. Decision record:
   (same `.sidebar-gear` box, so it follows every skin); in the icon rail it is an
   ordinary rail item linking to the page; a single-user sidebar shows it as a
   row above Settings. A panel without a source emits no markup and no CSS.
-- **Pip.** `.badge .badge-negative` (the shared badge) pinned to the bell by `.gp-bell-badge`, mono 11 px,
-  "99+" above 99, nothing at zero or when the source failed. Its text is
-  `aria-hidden`; a `.gp-sr` sibling carries "3 unread" inside the button's name,
-  and the wrapper `#gp-bell-state` is `aria-live="polite"`.
-- **Dropdown.** `#gp-notif-pop` (surface, border, radius, shadow and header label are PM7 menu tokens and `.pm7-menu-label`; PM7Menu is not used, its popup cannot leave the clipped sidebar and it binds items once, while the list is swapped by htmx) (role `dialog`, outside the sidebar because the
-  sidebar clips and, on a phone, transforms its children): fixed beside the
-  sidebar, 24 rem wide, `max-height` capped; a bottom sheet under 768 px.
-  Fetched by htmx on every open (never stale). Rows are unread first as the
-  source orders them; level = a 3 px left rule plus a solid dim tint from the
-  status roles (`--info`, `--warning`, `--positive`, `--negative`) and a
-  screen-reader word, never colour alone; an unread row carries the tint, a read
-  one is plain. Escape and an outside click close it; Escape returns focus to the
-  bell. Without JS the rail item and "View all" reach the page.
+- **Pip.** The Basecoat `.badge` (`data-variant="destructive"`) pinned to the bell by `.gp-bell-badge`, mono 11 px,
+  coloured `--negative` on `--negative-bg` (Basecoat's soft destructive tint is unreadable in dark with the
+  bridge's solid `--destructive`; `TestCanon_BellBadgeAA` pins the pair in every skin and theme). "99+" above
+  99, nothing at zero or when the source failed. Its text is `aria-hidden`; a `.gp-sr` sibling carries
+  "3 unread" inside the button's name, and the wrapper `#gp-bell-state` is `aria-live="polite"`.
+- **Panel.** An APG disclosure, not a menu: the bell button is the invoker (`popovertarget="gp-notif-pop"`) of
+  `#gp-notif-pop`, a native `popover="auto"` in the top layer (it escapes the sidebar's `overflow:hidden` and,
+  on a phone, its transform). The browser owns open, Escape (focus returns to the bell) and outside click;
+  `admin.js` (about 30 lines) fetches the list by htmx on every open (never stale), closes the panel when Tab
+  leaves it, and, when a list swap replaces the focused control (Mark read), moves focus to the same row's
+  first control (or to the replacement View all when it was focused). No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
+  menus (the user menu), and its arrow-key, Tab-closes and click-closes rules fought a list of links and
+  buttons. Surface, border, radius and shadow are Basecoat's popover tokens through `bridge.css`. Fixed beside
+  the sidebar, 24 rem wide, `max-height` capped, `overflow:clip` (`.gp-np-list` is the only scroller); a
+  bottom sheet under 768 px. Level = a 16 px icon, a 2 px left stripe in the status role (`--info`,
+  `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; no row tint, read or
+  unread (the unread row is the bold title).
+- **Keyboard.** Enter or Space on the bell opens it and focus stays on the bell. Tab walks Mark all read, then
+  each row's primary control and its Mark read, then View all; Shift+Tab back to the bell keeps it open; Tab
+  past View all, Escape or an outside click closes it. In the phone sheet (under 768 px), which covers the
+  bell, focus moves into the panel on open (Mark all read, else View all) and Shift+Tab back to the bell closes
+  it. No arrow keys and no type-ahead. Mark read and Mark
+  all read keep the panel open. A row's focused control shows the `:focus-visible` ring. In the phone drawer
+  the first Escape closes only the panel and the second closes the drawer. Without JS the initial "View all"
+  link and the rail item reach the page.
 - **Click.** An unread row with a same-origin URL is a POST (`notifications/open`)
   that marks it read and redirects; a read row is a plain link; a row with no
   safe URL is text with a "Mark read" button. Only same-origin paths are ever

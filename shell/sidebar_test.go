@@ -824,7 +824,7 @@ func TestThemeClass_RecognisedLightViaContextWithChrome(t *testing.T) {
 // also fails (see TestCollapsedClassSSR).
 func TestChrome_ZeroFields_GoldenStable(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{})
-	got := renderLayout(t, ctx, nil)
+	got := normHash(renderLayout(t, ctx, nil))
 
 	goldenPath := filepath.Join("testdata", "chrome_zero_golden.html")
 	if *update {

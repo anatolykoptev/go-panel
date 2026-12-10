@@ -175,7 +175,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
 			<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23141414'/><text x='6' y='22' font-size='18' fill='%234daafc'>⚙</text></svg>"/>
-			<link rel="stylesheet" href="/admin/static/pm7.css"/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/bridge.css") }/>
 			@layoutStyles()
 			@ChromeFromContext(ctx).skinHead(ChromeFromContext(ctx).StaticBase)
 			if ChromeFromContext(ctx).Brand.Mark != nil {
@@ -282,9 +284,6 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					</div>
 				</aside>
 				<div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
-				if ChromeFromContext(ctx).Notifications.On() {
-					@bellPopover(s)
-				}
 				<main class="main">
 					<button type="button" class="sidebar-mobile-toggle" id="sidebar-mobile-toggle" aria-label={ s.OpenNavigation }>&#9776;</button>
 					<div id="content">
@@ -292,9 +291,11 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					</div>
 				</main>
 			</div>
-			<script src="/admin/static/htmx.min.js"></script>
-			<script src="/admin/static/pm7.js"></script>
-			<script src="/admin/static/admin.js" defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "htmx.min.js") }></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.js") }></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat/basecoat.min.js") } defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "vendor/basecoat/dropdown-menu.min.js") } defer></script>
+			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "admin.js") } defer></script>
 		</body>
 	</html>
 }

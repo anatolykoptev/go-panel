@@ -1,0 +1,23 @@
+/* Token bridge: maps go-panel's tokens onto the names Basecoat reads (the
+   shadcn contract). Unlayered on purpose, so it beats Basecoat's own
+   `@layer theme` defaults. Every right-hand side is an existing go-panel token
+   that the skins and the dark theme already re-value, so no per-skin block is
+   needed. Declared on :root because Basecoat compiles `--color-x: var(--x)`
+   there; a contract declared on a descendant would be silently ignored.
+
+   Deliberately NOT redeclared: --accent (go-panel's brand blue; consumers read
+   it), --border, --radius (the control radius) and --radius-lg. Basecoat's
+   hover surface comes from the --color-accent override below, not from --accent. */
+:root{
+  --background:var(--bg-base); --foreground:var(--text-primary);
+  --card:var(--bg-raised); --card-foreground:var(--text-primary);
+  --popover:var(--bg-raised); --popover-foreground:var(--text-primary);
+  --primary:var(--btn-primary-bg); --primary-foreground:var(--on-btn-primary,#fff);
+  --secondary:var(--bg-elevated); --secondary-foreground:var(--text-primary);
+  --muted:var(--bg-elevated); --muted-foreground:var(--text-secondary);
+  --destructive:var(--btn-danger-bg); --destructive-foreground:#fff;
+  --input:var(--border-control); --ring:var(--accent);
+  --color-accent:var(--bg-elevated); --color-accent-foreground:var(--text-primary);
+  --radius-sm:.25rem; --radius-md:var(--radius); --radius-xl:.875rem;
+  --shadow-popover:0 10px 30px -10px rgb(0 0 0 / .35), 0 0 0 1px var(--border-subtle);
+}
