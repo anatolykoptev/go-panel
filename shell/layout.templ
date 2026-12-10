@@ -610,10 +610,12 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 var _ = assets.StaticFS
 
 // flashNotices renders the one-shot notices above the page content. Nothing at
-// all when there are none.
+// all when there are none. hx-history="false" keeps htmx from snapshotting a page
+// that shows a notice into its history cache (localStorage), where Back could
+// restore a notice after it was consumed or the session changed.
 templ flashNotices(ns []components.Notice) {
 	if len(ns) > 0 {
-		<div class="flash" role="status">
+		<div class="flash" role="status" hx-history="false">
 			for _, n := range ns {
 				@components.NoticeView(n)
 			}

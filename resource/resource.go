@@ -688,7 +688,7 @@ func New(cfg Config) *Panel {
 // tenant a request names.
 func (p *Panel) Handler() http.Handler {
 	p.finalize()
-	return withBasePath(p.basePath, p.withFlash(p.withStrings(p.withSkin(withTenantResolution(p.resolver, withSecurityHeaders(p.mux))))))
+	return withBasePath(p.basePath, withSecurityHeaders(p.withFlash(p.withStrings(p.withSkin(withTenantResolution(p.resolver, p.mux))))))
 }
 
 // withSecurityHeaders applies shell.SecurityHeaders to every response the mux

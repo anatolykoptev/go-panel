@@ -159,3 +159,15 @@ func TestFlash_ComposesWithSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+// A displayed notice must not land in htmx's history cache (localStorage), where
+// Back would restore it after the cookie was consumed. Falsification: remove
+// hx-history="false" from flashNotices in layout.templ -> RED.
+func TestFlash_PageOptsOutOfHtmxHistory(t *testing.T) {
+	p, session := flashPanel(t)
+	save := postSaveHandlerTest(t, p, session, url.Values{"name": {"x"}})
+	page := listWithFlash(p, session, flashCookieFrom(t, save), false)
+	if !strings.Contains(page.Body.String(), `class="flash" role="status" hx-history="false"`) {
+		t.Fatalf("flash block does not opt the page out of htmx history:\n%s", page.Body.String())
+	}
+}

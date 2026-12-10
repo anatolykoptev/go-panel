@@ -36,6 +36,14 @@ import (
 // expiry, a cap on item count and size. A cookie that fails any check renders
 // nothing and is cleared. A panel without a usable CSRFKey has no key to sign
 // with and shows no flash at all (fail-closed, same as the write routes).
+//
+// "Once" is best effort and stateless: the browser drops the cleared cookie, but
+// the same signed value replayed within its two minutes in the same session (two
+// tabs navigating before the first response lands) shows the same notice again.
+// A notice is the operator's own status text under their own session, so a replay
+// gains nothing; server-side consume-once state would be per-process and buys no
+// guarantee behind more than one replica. Never put a secret or a one-time token
+// in a flash notice.
 const (
 	flashCookie    = "pn-flash"
 	flashTTL       = 2 * time.Minute

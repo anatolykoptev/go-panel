@@ -2054,7 +2054,9 @@ func LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []Lo
 var _ = assets.StaticFS
 
 // flashNotices renders the one-shot notices above the page content. Nothing at
-// all when there are none.
+// all when there are none. hx-history="false" keeps htmx from snapshotting a page
+// that shows a notice into its history cache (localStorage), where Back could
+// restore a notice after it was consumed or the session changed.
 func flashNotices(ns []components.Notice) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2077,7 +2079,7 @@ func flashNotices(ns []components.Notice) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if len(ns) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "<div class=\"flash\" role=\"status\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "<div class=\"flash\" role=\"status\" hx-history=\"false\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -3,6 +3,9 @@ package resource
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
@@ -184,5 +187,50 @@ func TestWithFlash_KeepsOptionalWriterInterfaces(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), req)
 	if hijacker || readerFrom {
 		t.Fatalf("withFlash invented interfaces the writer lacks: Hijacker=%v ReaderFrom=%v", hijacker, readerFrom)
+	}
+}
+
+// flashMAC is pinned to a vector computed outside the code under test
+// (Python: k = HMAC-SHA256(csrfKey, "go-panel/flash/v1"); tag = HMAC-SHA256(k,
+// binding || 0x00 || payload)), so removing the domain-separation label, the
+// binding or the NUL separator cannot pass by changing signer and verifier
+// together. Falsification: delete k.Write(flashKeyLabel) in flashMAC -> RED.
+func TestFlashMAC_FixedVector(t *testing.T) {
+	p := flashTestPanel()
+	got := hex.EncodeToString(p.flashMAC("session-A", []byte(`{"e":1,"i":[]}`)))
+	const want = "9454fe441f8bb4fe1fc04ae73b82d95c76ac6125f5ae2340e6fbd20ba4ab691d"
+	if got != want {
+		t.Fatalf("flashMAC = %s, want %s", got, want)
+	}
+}
+
+// signedFlash builds a correctly signed cookie value around an arbitrary payload,
+// so decodeFlash's own checks (not the encoder's) are what the tests reach.
+func signedFlash(p *Panel, binding string, fp flashPayload) string {
+	b, _ := json.Marshal(fp)
+	return base64.RawURLEncoding.EncodeToString(b) + "." + base64.RawURLEncoding.EncodeToString(p.flashMAC(binding, b))
+}
+
+func TestFlashDecode_RejectsSignedButOversizeItemCount(t *testing.T) {
+	p := flashTestPanel()
+	exp := time.Now().Add(time.Minute).Unix()
+	items := make([]flashItem, flashMaxItems+1)
+	for i := range items {
+		items[i] = flashItem{Text: "x"}
+	}
+	if got := p.decodeFlash(signedFlash(p, "s", flashPayload{Exp: exp, Items: items}), "s"); got != nil {
+		t.Fatalf("decode accepted %d signed items, cap is %d: %+v", len(items), flashMaxItems, got)
+	}
+	if got := p.decodeFlash(signedFlash(p, "s", flashPayload{Exp: exp, Items: items[:flashMaxItems]}), "s"); len(got) != flashMaxItems {
+		t.Fatalf("decode rejected a signed payload at the cap: %d", len(got))
+	}
+}
+
+func TestFlashDecode_ClampsOutOfRangeLevel(t *testing.T) {
+	p := flashTestPanel()
+	exp := time.Now().Add(time.Minute).Unix()
+	got := p.decodeFlash(signedFlash(p, "s", flashPayload{Exp: exp, Items: []flashItem{{Level: 99, Text: "x"}, {Level: -3, Text: "y"}}}), "s")
+	if len(got) != 2 || got[0].Level != components.NoticeInfo || got[1].Level != components.NoticeInfo {
+		t.Fatalf("out-of-range levels must fall back to info: %+v", got)
 	}
 }
