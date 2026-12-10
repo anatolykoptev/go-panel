@@ -19,27 +19,14 @@
 //	return content.Render(r.Context(), w)
 package shell
 
-import (
-	"io/fs"
-	"net/http"
-
-	"github.com/anatolykoptev/go-panel/shell/internal/assets"
-)
+import "net/http"
 
 // StaticHandler returns an http.Handler that serves embedded static assets
-// at /admin/static/<name> with 1-day Cache-Control.
+// at /admin/static/<name>. A URL built by AssetURL (?v= equal to the file's
+// content hash) is served "public, max-age=31536000, immutable"; the bare path
+// and a stale ?v= get "public, max-age=86400".
 // Mount at /admin/static/ in the admin mux.
-func StaticHandler() http.Handler {
-	sub, err := fs.Sub(assets.StaticFS, "static")
-	if err != nil {
-		panic("shell: failed to sub static FS: " + err.Error())
-	}
-	fsHandler := http.FileServer(http.FS(sub))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-		fsHandler.ServeHTTP(w, r)
-	})
-}
+func StaticHandler() http.Handler { return staticHandler() }
 
 // SecurityHeaders sets the standard admin CSP + cache-control headers.
 // Call this at the top of every authenticated handler.

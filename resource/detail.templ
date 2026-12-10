@@ -48,7 +48,7 @@ templ detailPageContent(d detailPageData) {
 		if d.CSRFToken != "" {
 			<form
 				method="POST"
-				action={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name + "/" + d.ID + "/delete") }
+				action={ templ.SafeURL(resourceRowPath(d.BasePath, d.Resource.Name, d.ID, "/delete")) }
 				style="margin-top:1.5rem"
 				data-confirm={ s.ConfirmDelete(d.Resource.Title) }
 			>

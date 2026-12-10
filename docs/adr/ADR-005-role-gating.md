@@ -64,8 +64,11 @@ type RoleAuthenticator interface {
 
 `RequireRole` is the **only** enforcement authority. `HasRole` is documented and intended
 solely for nav-hiding — never as the check standing between a request and a protected
-route. A future sidebar nav-hide consumer uses `HasRole`; the route stays gated by
-`RequireRole` regardless of whether the link is rendered.
+route. The sidebar (`Panel.navItemsFor`), the Trash page and the settings area use
+`HasRole`; the route stays gated by `RequireRole` regardless of whether the link is
+rendered. The same `RequiredRole` field now also exists on `PageSpec` (`MountPage`),
+`ActionSpec` (`MountAction`), `SettingsPage` and `TOTPEnrollmentConfig`, with the same
+fail-closed startup check. `mcp.Run` does not evaluate it (see SECURITY.md).
 
 ### Capability, not interface widening
 

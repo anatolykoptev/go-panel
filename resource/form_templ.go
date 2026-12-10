@@ -68,7 +68,7 @@ func (d formPageData) localeLabel(loc locale.Locale) string {
 
 // localeTabURL builds the edit URL for a given locale, preserving the record id.
 func (d formPageData) localeTabURL(loc locale.Locale) string {
-	return d.BasePath + "/" + d.Resource.Name + "/" + d.ID + "/edit?locale=" + string(loc)
+	return resourceRowPath(d.BasePath, d.Resource.Name, d.ID, "/edit?locale="+string(loc))
 }
 
 // localeBadge returns the locale label to show beside a translatable field's
@@ -87,7 +87,7 @@ func (d formPageData) saveURL() string {
 	if d.ID == "" {
 		return d.BasePath + "/" + d.Resource.Name + "/new/save"
 	}
-	u := d.BasePath + "/" + d.Resource.Name + "/" + d.ID + "/save"
+	u := resourceRowPath(d.BasePath, d.Resource.Name, d.ID, "/save")
 	if d.showLocaleSwitcher() {
 		u += "?locale=" + string(d.ActiveLocale)
 	}

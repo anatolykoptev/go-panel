@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -29,6 +30,12 @@ func renderMFA(t *testing.T, ctx context.Context) string {
 	}
 	return b.String()
 }
+
+// assetHash is the content fingerprint of an asset URL; the goldens pin that the
+// URL is versioned (TestAssetURL_*, TestLayout_*), not which bytes it names.
+var assetHash = regexp.MustCompile(`\?v=[0-9a-f]{12}`)
+
+func normHash(s string) string { return assetHash.ReplaceAllString(s, "?v=HASH") }
 
 func golden(t *testing.T, name string) string {
 	t.Helper()
@@ -60,7 +67,7 @@ func TestSkin_UnskinnedIsByteIdentical(t *testing.T) {
 	}
 	for name, st := range states {
 		ctx := shell.ContextWithChrome(context.Background(), st)
-		if got := renderLayout(t, ctx, nil); got != golden(t, "chrome_zero_golden.html") {
+		if got := normHash(renderLayout(t, ctx, nil)); got != golden(t, "chrome_zero_golden.html") {
 			t.Errorf("%s: Layout differs from the pre-skin golden (skin leaked into an unskinned panel)", name)
 		}
 		if got := renderLogin(t, ctx); got != golden(t, "login_zero_golden.html") {

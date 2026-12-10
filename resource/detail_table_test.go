@@ -131,7 +131,7 @@ func TestDetailTable_AlignEmitted(t *testing.T) {
 		t.Fatalf("right-align style not emitted")
 	}
 	// Count text-align occurrences: one on th, one on td = 2.
-	if got := strings.Count(body, "text-align:right"); got != 2 {
+	if got := strings.Count(body, `style="text-align:right;"`); got != 2 {
 		t.Fatalf("expected text-align:right on th+td (2), got %d", got)
 	}
 }

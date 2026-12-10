@@ -226,3 +226,68 @@ func TestRestorableParam_RejectsAnythingButAnID(t *testing.T) {
 		t.Error("a well-formed id was rejected too — the guard refuses everything")
 	}
 }
+
+// A row id is a database value, not a URL-safe token. A consumer keying a
+// resource on a slug or composite string can hand the list an id containing
+// '/', '?' or '#'; concatenated raw into hx-post it either stops matching the
+// {id} single-segment route (a dead button) or, after browser normalisation,
+// aims the POST at a DIFFERENT resource's route. Every row-level POST URL must
+// therefore go through the same url.PathEscape the Edit link already had.
+//
+// Mutation: revert the hx-post in resource/list.templ (listRow) to
+// `d.BasePath + "/" + d.Resource.Name + "/" + row.ID + "/delete"` → RED.
+func TestRowDelete_EscapesAReservedCharacterID(t *testing.T) {
+	r := undoResource(t, true, nil)
+	r.Lister = func(_ context.Context, _ resource.ListQuery) ([]resource.Row, int, error) {
+		return []resource.Row{
+			{ID: "a/b?x#y", Cells: []resource.Cell{{Value: "Evil"}, {Value: "2026-01-01"}}},
+		}, 1, nil
+	}
+	p := newWriterPanel()
+	resource.Register(p, r)
+	cookieVal, _ := loginAndGetCookie(t, p)
+
+	body := getList(t, p, cookieVal, "/admin/items")
+	if !strings.Contains(body, `hx-post="/admin/items/a%2Fb%3Fx%23y/delete"`) {
+		t.Error("the row Delete posts the id raw; an id containing '/' or '?' builds a URL " +
+			"that never reaches this row's delete route")
+	}
+	if strings.Contains(body, "/admin/items/a/b") {
+		t.Error("the raw id leaked into the page — the POST would aim at a path this router " +
+			"cannot match, or worse, at another resource's route")
+	}
+}
+
+// The swapped-in undo row must escape the same way: it is the same URL shape
+// rendered from the same unescaped database id.
+//
+// Mutation: revert the hx-post in resource/list.templ (deletedRow) to
+// `d.BasePath + "/" + d.Resource.Name + "/" + id + "/restore"` → RED.
+func TestDeletedRow_EscapesAReservedCharacterID(t *testing.T) {
+	p := newWriterPanel()
+	resource.Register(p, undoResource(t, true, nil))
+	cookieVal, _ := loginAndGetCookie(t, p)
+	tok := csrf.Issue(testCSRFKey, cookieVal, csrf.DefaultTTL)
+
+	form := url.Values{csrf.FormField: {tok}}
+	// Go's ServeMux unescapes per segment, so the escaped id still matches {id}
+	// and arrives at the handler decoded — exactly what a browser would send.
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost,
+		"/admin/items/a%2Fb%3Fx%23y/delete", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	req.AddCookie(&http.Cookie{Name: "panel_admin", Value: cookieVal})
+	w := httptest.NewRecorder()
+	p.Handler().ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d, body: %s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, `hx-post="/admin/items/a%2Fb%3Fx%23y/restore"`) {
+		t.Errorf("the undo row posts the id raw; got:\n%s", body)
+	}
+	if strings.Contains(body, "/admin/items/a/b") {
+		t.Error("the raw id leaked into the swapped row's restore URL")
+	}
+}

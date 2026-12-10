@@ -689,3 +689,31 @@ func TestNav_AGroupedLinkDoesNotKeepThePreviousHeadingAlive(t *testing.T) {
 			"under its own heading — the member run must end where toNavGroups' bucket does")
 	}
 }
+
+// The Trash restore button is the same bug as the list's row Delete, one page
+// over: row.ID concatenated raw into hx-post. It must escape identically —
+// fixing one of the pair and not the other is worse than fixing neither,
+// because the next reader cannot tell which shape is intended.
+//
+// Mutation: revert the hx-post in resource/trash.templ to
+// `d.BasePath + "/" + s.Resource.Name + "/" + row.ID + "/restore"` → RED.
+func TestTrash_RestoreEscapesAReservedCharacterID(t *testing.T) {
+	rows := []resource.Row{
+		{ID: "a/b?x#y", Cells: []resource.Cell{{Value: "Evil"}, {Value: "2026-01-01"}}},
+	}
+	p := newWriterPanel()
+	resource.Register(p, trashResource("items", rows, 1, nil))
+	cookieVal, _ := loginAndGetCookie(t, p)
+
+	code, body := getTrashPage(t, p, cookieVal, "/admin/trash")
+	if code != http.StatusOK {
+		t.Fatalf("GET /admin/trash: %d", code)
+	}
+	if !strings.Contains(body, `hx-post="/admin/items/a%2Fb%3Fx%23y/restore"`) {
+		t.Error("the trash restore posts the id raw; the button is dead or aimed at " +
+			"another resource's route for any id containing '/', '?' or '#'")
+	}
+	if strings.Contains(body, "/admin/items/a/b") {
+		t.Error("the raw id leaked into the trash page's restore URL")
+	}
+}
