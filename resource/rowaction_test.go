@@ -180,6 +180,10 @@ func TestRowActions_PathCannotEscapeBasePath(t *testing.T) {
 		{"encoded parent", "history/%2e%2e/%2E%2e/x", 0},
 		{"backslash", "history\\..\\x", 0},
 		{"bad escape", "history/%zz", 0},
+		{"trailing space after parent", "history/.. /x", 0},
+		{"parent then trailing space", "history/..\u0020", 0},
+		{"control char", "history/\x01/x", 0},
+		{"escaped space is fine", "history/a%20b/revert", 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
