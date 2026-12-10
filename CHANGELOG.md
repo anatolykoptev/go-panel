@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.24.4](https://github.com/anatolykoptev/go-panel/compare/v0.24.3...v0.24.4) (2026-12-10)
+
+
+### Added
+
+* **resource:** declared row actions with CSRF and confirm ([#210](https://github.com/anatolykoptev/go-panel/issues/210)) ([955152d](https://github.com/anatolykoptev/go-panel/commit/955152d4943ca77a3b6b3df2129ab513b355f1e7))
+* **shell:** panel-wide security headers, stricter CSP ([#216](https://github.com/anatolykoptev/go-panel/issues/216)) ([157b341](https://github.com/anatolykoptev/go-panel/commit/157b34115d6d8b60c26f5148b32b97c2ef1e6780))
+
+
+### Fixed
+
+* **make:** use tab recipes so the Makefile parses on macOS make 3.81 ([#269](https://github.com/anatolykoptev/go-panel/issues/269)) ([3d29ea1](https://github.com/anatolykoptev/go-panel/commit/3d29ea1d4035ff5e4858fd4eafc5fb5364ef95de))
+* **shell:** embed third_party, not vendor; retract v0.24.3; CI builds the module zip ([#275](https://github.com/anatolykoptev/go-panel/issues/275)) ([5875a2a](https://github.com/anatolykoptev/go-panel/commit/5875a2a32e79f8a7ea921245ad442a3a98262a26))
+
+
+### Documentation
+
+* **adr:** ADR-008 UI base library (Basecoat) with plan amendments ([#270](https://github.com/anatolykoptev/go-panel/issues/270)) ([dbb2fcb](https://github.com/anatolykoptev/go-panel/commit/dbb2fcb777c7c6d6c90a9ad4c99ae7aee8398c91))
+
 ## [0.24.3](https://github.com/anatolykoptev/go-panel/compare/v0.24.2...v0.24.3) (2026-12-10)
 
 
