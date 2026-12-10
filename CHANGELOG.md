@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.24.0](https://github.com/anatolykoptev/go-panel/compare/v0.23.29...v0.24.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **resource:** settings on by default with a gear, consumer frame hooks, generated CAPABILITIES.md ([#249](https://github.com/anatolykoptev/go-panel/issues/249))
+
+### Added
+
+* **resource:** settings on by default with a gear, consumer frame hooks, generated CAPABILITIES.md ([#249](https://github.com/anatolykoptev/go-panel/issues/249)) ([961508a](https://github.com/anatolykoptev/go-panel/commit/961508a285963818eed03cbf90f30338d646c9b0))
+
 ## [0.23.29](https://github.com/anatolykoptev/go-panel/compare/v0.23.28...v0.23.29) (2026-12-10)
 
 
