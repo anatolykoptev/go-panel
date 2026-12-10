@@ -368,6 +368,32 @@ templ layoutStyles() {
 		   Measured on go-grad /admin/leads: a 90-character page URL. */
 		.crm-table td{padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);vertical-align:middle;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 		.crm-table td:first-child{padding-left:1.25rem}
+		/* Column kinds (resource.ColumnKind). The kind, not the text in the
+		   column, decides its width: the primary column takes what the others
+		   leave (never narrower than --col-primary-min, two lines then an
+		   ellipsis), every other column hugs its content on one line
+		   (width:1% = shrink-to-fit in an auto-layout table). Override a custom
+		   property on one table to tune it; a Column.Width hint (inline) wins. */
+		.crm-table{--col-primary-min:14rem;--col-compact-max:20rem}
+		.crm-table .col-primary{min-width:var(--col-primary-min)}
+		.crm-table .col-compact,.crm-table .col-numeric,.crm-table .col-actions{width:1%;white-space:nowrap}
+		.crm-table .col-numeric{text-align:right;font-variant-numeric:tabular-nums}
+		.crm-table .col-actions{text-align:right}
+		.crm-table .cell-text{display:block}
+		.crm-table td.col-primary .cell-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+		.crm-table td.col-compact .cell-text,.crm-table td.col-numeric .cell-text{max-width:var(--col-compact-max);overflow:hidden;text-overflow:ellipsis}
+		.crm-table .cell-sub{display:block;margin-top:.125rem;max-width:var(--col-compact-max);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--text-secondary)}
+		.crm-table td.col-primary .cell-sub{max-width:none}
+		.crm-table-empty{text-align:center;color:var(--text-muted);padding:2rem}
+		.row-edit{font-size:.75rem;color:var(--text-secondary);text-decoration:none}
+		/* List chrome (resource/list.templ): head row, filter bar, pager. */
+		.list-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+		.list-new{text-decoration:none;white-space:nowrap}
+		.filter-group{display:flex;gap:.25rem;align-items:center}
+		.filter-caption{font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em}
+		.filter-search{padding:.375rem .625rem;background:var(--pm7-input);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-primary);font-family:var(--font-sans);font-size:.8125rem}
+		.page-link{padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none}
+		.page-status{padding:.375rem .75rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.8125rem}
 		.crm-table tbody tr:last-child td{border-bottom:none}
 		.crm-table a{color:var(--text-primary);text-decoration:none}
 		.crm-table a:hover{color:var(--accent-text)}
@@ -766,6 +792,9 @@ templ layoutStyles() {
 			.crm-table[data-stack] tbody tr{display:block;margin-bottom:.625rem;padding:.375rem 0;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg)}
 			.crm-table[data-stack] td,.crm-table[data-stack] td:first-child{display:block;padding:.3125rem 1rem;border-bottom:0;text-align:left!important}
 			.crm-table[data-stack] td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";font-family:var(--font-mono);font-size:.6875rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary)}
+			.crm-table[data-stack] td{width:auto;min-width:0;white-space:normal}
+			.crm-table[data-stack] td.col-compact .cell-text,.crm-table[data-stack] td.col-numeric .cell-text,.crm-table[data-stack] .cell-sub{display:inline;max-width:none;overflow:visible;white-space:normal}
+			.crm-table[data-stack] .cell-sub{display:block}
 			.crm-table[data-stack] td[colspan]{padding:1rem}
 			.crm-table[data-stack] td[colspan]::before{content:none}
 		}

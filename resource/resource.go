@@ -76,6 +76,12 @@ const (
 type Cell struct {
 	Value string
 	HTML  bool // when true, Value is rendered as raw HTML (must be trusted/escaped by caller)
+	// Sub is an optional second line under Value, muted and one line (a label's
+	// operator, a name's e-mail). Always escaped text; ignored when HTML is set.
+	Sub string
+	// Title is the tooltip. Empty falls back to Value for text long enough to be
+	// clipped (see TimeCell, which puts the ISO instant here).
+	Title string
 }
 
 // Row is one table row in a list response.
@@ -218,6 +224,12 @@ type Resource struct {
 	Sort   admintable.Spec
 	Filter admintable.FilterSpec
 	Scope  tenant.Scope // city_slug scope; empty = global
+
+	// ColumnKinds overrides how a list column is sized, keyed by
+	// Sort.Columns[].Key. Absent keys get the default: first column primary,
+	// Align "right" numeric, the rest compact (see ColumnKind). Register panics
+	// on a key that names no column.
+	ColumnKinds map[string]ColumnKind
 
 	// Views is an optional closed set of modes for this resource, rendered as
 	// filter chips beside the other filters and delivered to the Lister as
@@ -902,6 +914,7 @@ func Register(p *Panel, r Resource) {
 	}
 	validateRoleConfig(p, r)
 	validateViewsConfig(r)
+	validateColumnKinds(r)
 	validateFilterLabels(r)
 	validateFilterGroupLabels(r)
 	validateTrashConfig(r)

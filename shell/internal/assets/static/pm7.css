@@ -5724,7 +5724,15 @@ a.pm7-sidebar-item--active:focus,
 }
 .gp-set-page {
   min-width: 0;
+}
+/* Forms and prose stay at a readable measure; a page whose body is a list
+   (a table needs the room for its columns) uses the full content width. */
+.gp-set-page-head,
+.gp-set-body {
   max-width: 48rem;
+}
+.gp-set-body:has(.crm-table) {
+  max-width: none;
 }
 .gp-set-page-head {
   margin: 0 0 1.25rem;
