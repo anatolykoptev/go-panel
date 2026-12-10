@@ -231,8 +231,46 @@ func TestStaticHandler_Gzip(t *testing.T) {
 	if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": etagOf(t, gz)}); got.Code != http.StatusNotModified {
 		t.Errorf("gzip ETag revalidation = %d, want 304", got.Code)
 	}
-	if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip;q=0"}); got.Header().Get("Content-Encoding") != "" {
-		t.Error("gzip;q=0 must not receive a gzip body")
+	for _, ae := range []string{"gzip;q=0", "gzip;Q=0", "gzip ; q=0.0"} {
+		if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": ae}); got.Header().Get("Content-Encoding") != "" {
+			t.Errorf("Accept-Encoding %q must not receive a gzip body", ae)
+		}
+	}
+
+	// gzip on a second Accept-Encoding field line still counts.
+	req := httptest.NewRequest(http.MethodGet, "/admin/static"+target, nil)
+	req.Header.Add("Accept-Encoding", "br")
+	req.Header.Add("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	http.StripPrefix("/admin/static", shell.StaticHandler()).ServeHTTP(rec, req)
+	if rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Error("gzip on a second Accept-Encoding line was ignored")
+	}
+
+	// A range of the encoded body means nothing to a client that decodes it: the
+	// whole gzip body comes back with 200, never 206 or a multipart envelope.
+	rg := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9,20-29"})
+	whole := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip"}) // gz's body was consumed by the decode above
+	if rg.Code != http.StatusOK || rg.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(rg.Body.Bytes(), whole.Body.Bytes()) {
+		t.Errorf("Range on a gzip response: code %d, want the whole body with 200", rg.Code)
+	}
+}
+
+// The gzip ETag names the compressed bytes: it is not the identity hash plus a suffix.
+// Falsification: derive it from the source hash again -> RED.
+func TestStaticHandler_GzipETagIsOfTheCompressedBytes(t *testing.T) {
+	rec := staticGetWith(t, "/third_party/basecoat.css", map[string]string{"Accept-Encoding": "gzip"})
+	sum := sha256.Sum256(rec.Body.Bytes())
+	want := `"` + hex.EncodeToString(sum[:])[:12] + `-gzip"`
+	if got := rec.Header().Get("ETag"); got != want {
+		t.Errorf("gzip ETag = %s, want %s (hash of the compressed body)", got, want)
+	}
+}
+
+// A trailing slash on a file keeps FileServer's redirect to the canonical URL.
+func TestStaticHandler_TrailingSlashRedirects(t *testing.T) {
+	if code := staticGet(t, "/admin.js/").Code; code != http.StatusMovedPermanently {
+		t.Errorf("/admin.js/ = %d, want 301 to /admin.js", code)
 	}
 }
 
@@ -308,39 +346,60 @@ func TestLoginJS_ServedAndAdminJSClean(t *testing.T) {
 	}
 }
 
-// Every row of VENDOR.md names a file and the sha256 of its bytes. A hand-kept
-// hash is the drift this guards: derive the truth from the embedded files.
-// Falsification: bump htmx.min.js without the row -> RED.
-func TestVendorMD_OutputHashesMatchEmbeddedBytes(t *testing.T) {
+// vendorRows parses the asset rows of VENDOR.md: name, version and the sha256 of
+// the output. A row that does not parse fails the test instead of being skipped.
+func vendorRows(t *testing.T) map[string][2]string {
+	t.Helper()
 	raw, err := os.ReadFile("internal/assets/VENDOR.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	row := regexp.MustCompile("(?m)^\\| `([^`]+)` \\|[^|]*\\|[^|]*\\|[^|]*\\| `([0-9a-f]{64})` \\|")
-	rows := row.FindAllStringSubmatch(string(raw), -1)
-	if len(rows) < 6 {
-		t.Fatalf("parsed %d VENDOR.md rows, want at least 6", len(rows))
+	digest := regexp.MustCompile("^`[0-9a-f]{64}`$")
+	rows := map[string][2]string{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if !strings.HasPrefix(line, "| `") {
+			continue
+		}
+		cells := strings.Split(strings.Trim(line, "| "), " | ")
+		if len(cells) < 6 {
+			t.Fatalf("VENDOR.md row has %d cells, want 6: %.80s", len(cells), line)
+		}
+		name := strings.Trim(cells[0], "`")
+		if !digest.MatchString(strings.TrimSpace(cells[4])) {
+			t.Fatalf("VENDOR.md row %s: output sha256 cell %q is not a digest", name, cells[4])
+		}
+		rows[name] = [2]string{strings.TrimSpace(cells[1]), strings.Trim(strings.TrimSpace(cells[4]), "`")}
 	}
-	for _, m := range rows {
-		b, err := fs.ReadFile(assets.StaticFS, "static/"+m[1])
+	if len(rows) < 7 {
+		t.Fatalf("parsed %d VENDOR.md rows, want at least 7", len(rows))
+	}
+	return rows
+}
+
+// Every row of VENDOR.md names a file and the sha256 of its bytes. A hand-kept
+// hash is the drift this guards: derive the truth from the embedded files.
+// Falsification: bump htmx.min.js without the row -> RED.
+func TestVendorMD_OutputHashesMatchEmbeddedBytes(t *testing.T) {
+	for name, row := range vendorRows(t) {
+		b, err := fs.ReadFile(assets.StaticFS, "static/"+name)
 		if err != nil {
-			t.Errorf("VENDOR.md names %s, which is not embedded: %v", m[1], err)
+			t.Errorf("VENDOR.md names %s, which is not embedded: %v", name, err)
 			continue
 		}
 		sum := sha256.Sum256(b)
-		if got := hex.EncodeToString(sum[:]); got != m[2] {
-			t.Errorf("%s: VENDOR.md output sha256 %s, embedded bytes %s", m[1], m[2], got)
+		if got := hex.EncodeToString(sum[:]); got != row[1] {
+			t.Errorf("%s: VENDOR.md output sha256 %s, embedded bytes %s", name, row[1], got)
 		}
 	}
 }
 
-func TestHtmx_Version(t *testing.T) {
-	body := staticGet(t, "/htmx.min.js").Body.String()
-	if !strings.Contains(body, `version:"2.0.11"`) {
-		t.Error("htmx.min.js is not 2.0.11")
+// htmx reports its own version; the VENDOR.md row must say the same.
+func TestHtmx_VersionMatchesVendorRow(t *testing.T) {
+	row, ok := vendorRows(t)["htmx.min.js"]
+	if !ok {
+		t.Fatal("VENDOR.md has no htmx.min.js row")
 	}
-	raw, _ := os.ReadFile("internal/assets/VENDOR.md")
-	if !strings.Contains(string(raw), "| `htmx.min.js` | 2.0.11 |") {
-		t.Error("VENDOR.md has no htmx 2.0.11 row")
+	if !strings.Contains(staticGet(t, "/htmx.min.js").Body.String(), `version:"`+row[0]+`"`) {
+		t.Errorf("htmx.min.js does not report version %s, the version VENDOR.md records", row[0])
 	}
 }
