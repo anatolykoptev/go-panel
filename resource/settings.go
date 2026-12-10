@@ -7,9 +7,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"net/url"
-	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -847,21 +846,14 @@ func (p *Panel) mountDefaultSettings() {
 		return
 	}
 	for _, raw := range p.pagePaths {
-		// The mux matches decoded, cleaned segments, so compare those: "%73ettings"
-		// is the same route as "settings".
-		taken, err := url.PathUnescape(raw)
-		if err != nil {
-			taken = raw
-		}
-		taken = strings.Trim(path.Clean("/"+taken), "/")
-		if taken == settingsPath || strings.HasPrefix(taken, settingsPath+"/") {
-			slog.Warn("resource: default settings area skipped, the path is taken by MountPage", "path", taken)
+		if takesSettingsPath(raw) {
+			slog.Warn("resource: default settings area skipped, the path is taken by MountPage", "path", raw)
 			return
 		}
 	}
 	for _, r := range p.resources {
-		if r.Name == settingsPath {
-			slog.Warn("resource: default settings area skipped, a Resource is named settings")
+		if takesSettingsPath(r.Name) {
+			slog.Warn("resource: default settings area skipped, a Resource owns the settings path", "resource", r.Name)
 			return
 		}
 	}
@@ -977,10 +969,23 @@ func (p *Panel) validateSettingsPages() {
 		switch {
 		case entry == nil:
 			panic(fmt.Sprintf("resource %q: SettingsPage %q is not a registered settings page", r.Name, r.SettingsPage))
-		case entry.URL == "" || strings.TrimSuffix(entry.URL, "/") != p.basePath+"/"+r.Name:
-			panic(fmt.Sprintf("resource %q: SettingsPage %q must be a URL entry whose URL is the Resource's list path %s/%s (got %q)", r.Name, r.SettingsPage, p.basePath, r.Name, entry.URL))
+		case entry.URL != p.basePath+"/"+r.Name:
+			panic(fmt.Sprintf("resource %q: SettingsPage %q must be a URL entry whose URL is exactly the Resource's list path %s/%s, no trailing slash (got %q)", r.Name, r.SettingsPage, p.basePath, r.Name, entry.URL))
 		case entry.RequiredRole != r.RequiredRole:
 			panic(fmt.Sprintf("resource %q: SettingsPage %q has RequiredRole %q but the Resource has %q: the link and the route would decide differently", r.Name, r.SettingsPage, entry.RequiredRole, r.RequiredRole))
 		}
 	}
+}
+
+// takesSettingsPath reports whether a registered path (or Resource name) is the
+// settings route or below it. The mux matches DECODED segments, so the first
+// segment is decoded on its own: "%73ettings" is "settings", while
+// "settings%2Fx" is one literal segment and is not.
+func takesSettingsPath(raw string) bool {
+	first, _, _ := strings.Cut(strings.Trim(raw, "/"), "/")
+	seg, err := url.PathUnescape(first)
+	if err != nil {
+		seg = first
+	}
+	return seg == settingsPath
 }

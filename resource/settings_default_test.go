@@ -393,8 +393,8 @@ func TestSettingsDefault_PasswordRoutesMountedImplicitlyBehindCSRF(t *testing.T)
 		req.AddCookie(sess)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		if rec.Code == http.StatusNotFound || rec.Code == http.StatusMethodNotAllowed || rec.Code < 300 {
-			t.Errorf("POST %s without a CSRF token = %d, want a refusal from a mounted route", path, rec.Code)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("POST %s without a CSRF token = %d, want 403 from a mounted route", path, rec.Code)
 		}
 	}
 }
@@ -419,6 +419,10 @@ func TestSettingsPages_ResourceBindingMustAgree(t *testing.T) {
 		"other route": func(r *resource.Resource, pg *[]resource.SettingsPage) {
 			r.SettingsPage = "q"
 			*pg = []resource.SettingsPage{{ID: "q", Title: "Q", URL: "/admin/elsewhere"}}
+		},
+		"trailing slash": func(r *resource.Resource, pg *[]resource.SettingsPage) {
+			r.SettingsPage = "q"
+			*pg = []resource.SettingsPage{{ID: "q", Title: "Q", URL: "/admin/queue/"}}
 		},
 		"role mismatch": func(r *resource.Resource, pg *[]resource.SettingsPage) {
 			r.SettingsPage, r.RequiredRole = "q", auth.RoleOwner
@@ -456,5 +460,18 @@ func TestSettingsGear_BadgeCallbackRunsOncePerRender(t *testing.T) {
 	get(t, h, "/admin/settings/appearance/", sess)
 	if calls != 1 {
 		t.Errorf("SettingsBadge ran %d times for one page render, want 1", calls)
+	}
+}
+
+// Escaped spellings of the settings route are the same route to the mux, for a
+// page and for a Resource name alike, and a literal escaped slash is not.
+func TestSettingsDefault_YieldsToEscapedResourceNameAndKeepsLiteralSlash(t *testing.T) {
+	newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) { resource.Register(p, queueResource("%73ettings")) })
+	e, h := newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
+		p.MountPage(resource.PageSpec{Path: "settings%2Fcustom", Handler: func(http.ResponseWriter, *http.Request) {}})
+	})
+	sess := bcryptLogin(t, e.a, "owner@example.com", owner0PW)
+	if rec := get(t, h, "/admin/settings/profile/", sess); rec.Code != http.StatusOK {
+		t.Errorf("a literal settings%%2Fcustom page must not disable the area: profile = %d", rec.Code)
 	}
 }
