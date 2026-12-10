@@ -143,6 +143,12 @@ func TestColumnKinds_CSSSizing(t *testing.T) {
 	if decl(rules[".crm-table .col-numeric"], "text-align") != "right" {
 		t.Errorf(".col-numeric is not right-aligned")
 	}
+	if decl(rules[".crm-table .row-edit"], "color") != "var(--text-secondary)" {
+		t.Errorf("Edit link colour is not scoped under .crm-table, the generic .crm-table a rule overrides it")
+	}
+	if decl(rules[".crm-table td.col-primary .cell-sub"], "white-space") != "normal" {
+		t.Errorf("primary sub line must wrap, or one long sub line sets the column's minimum width")
+	}
 	if !strings.Contains(rules[".crm-table td.col-primary .cell-text"], "line-clamp:2") {
 		t.Errorf("primary cell text is not clamped to two lines")
 	}

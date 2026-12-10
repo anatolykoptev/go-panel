@@ -398,9 +398,10 @@ templ layoutStyles() {
 		.crm-table td.col-primary .cell-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 		.crm-table td.col-compact .cell-text,.crm-table td.col-numeric .cell-text{max-width:var(--col-compact-max);overflow:hidden;text-overflow:ellipsis}
 		.crm-table .cell-sub{display:block;margin-top:.125rem;max-width:var(--col-compact-max);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;color:var(--text-secondary)}
-		.crm-table td.col-primary .cell-sub{max-width:none}
+		.crm-table td.col-primary .cell-sub{max-width:none;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 		.crm-table-empty{text-align:center;color:var(--text-muted);padding:2rem}
-		.row-edit{font-size:.75rem;color:var(--text-secondary);text-decoration:none}
+		.crm-table .row-edit{font-size:.75rem;color:var(--text-secondary);text-decoration:none}
+		.crm-table .row-edit:hover{color:var(--accent-text)}
 		/* List chrome (resource/list.templ): head row, filter bar, pager. */
 		.list-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 		.list-new{text-decoration:none;white-space:nowrap}
@@ -809,7 +810,7 @@ templ layoutStyles() {
 			.crm-table[data-stack] td{width:auto;min-width:0;white-space:normal}
 			.crm-table[data-stack] td.col-primary .cell-text{display:inline;overflow:visible}
 			.crm-table[data-stack] td.col-compact .cell-text,.crm-table[data-stack] td.col-numeric .cell-text,.crm-table[data-stack] .cell-sub{display:inline;max-width:none;overflow:visible;white-space:normal}
-			.crm-table[data-stack] .cell-sub{display:block}
+			.crm-table[data-stack] td.col-primary .cell-sub,.crm-table[data-stack] .cell-sub{display:block}
 			.crm-table[data-stack] td[colspan]{padding:1rem}
 			.crm-table[data-stack] td[colspan]::before{content:none}
 		}
