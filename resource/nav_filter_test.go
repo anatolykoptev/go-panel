@@ -17,6 +17,7 @@ import (
 	"github.com/anatolykoptev/go-panel/resource"
 	"github.com/anatolykoptev/go-panel/shell"
 	"github.com/anatolykoptev/go-panel/tenant"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // ── in-memory AccountStore for test-scoped role scenarios ──────────────────
@@ -67,14 +68,17 @@ func (s *testAccountStore) CreateAccount(_ context.Context, _, _, _, _ string) (
 // seedAccount adds a hashed-password account to store.
 func seedAccount(t *testing.T, store *testAccountStore, id, email, pw, role string) *auth.Account {
 	t.Helper()
-	h, err := auth.HashPassword(pw)
+	// MinCost, not auth.HashPassword's production cost 12: bcrypt dominates a
+	// test that seeds accounts and logs in (about 2 s a hash under -race), and
+	// the login compare reads the cost from the hash, so both sides get cheap.
+	h, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.MinCost)
 	if err != nil {
-		t.Fatalf("HashPassword: %v", err)
+		t.Fatalf("GenerateFromPassword: %v", err)
 	}
 	a := &auth.Account{
 		ID:           id,
 		Email:        email,
-		PasswordHash: h,
+		PasswordHash: string(h),
 		Role:         role,
 		Active:       true,
 	}
