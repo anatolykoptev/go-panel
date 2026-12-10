@@ -1,6 +1,6 @@
-# ADR-007 — List tables: our engine, Filament/TanStack column model, templUI visual details
+# ADR-009 — List tables: our engine, Filament/TanStack column model
 
-- Status: **Accepted** (2026-12-09): engine stays go-panel's; operator chose to take templUI's table look where PM7 has none
+- Status: **Accepted** (2026-12-09): engine stays go-panel's; the visual layer is decided by ADR-008 (Basecoat UI)
 - Deciders: operator
 - Relates: ADR-003 (framework core), DESIGN.md § Tables
 
@@ -53,18 +53,12 @@ still win.
 
 ## Visual layer
 
-Order of sources: (1) go-panel's PM7 tokens and conventions (card box, `--border`,
-`--border-subtle`, mono caps header, `--row-hover-bg`) so the table reads as part
-of the same family as cards, menus and inputs; (2) templUI's table
-(`components/table`, MIT, `cn-table-*` in its vega style) only for what PM7 lacks:
-the 2.5rem header height, the tighter cell padding, the hover/selected row pattern
-(`bg-muted/50`), caption, footer, the overflow wrapper and the `data-slot` /
-region markup. Tailwind utilities were compiled by hand into plain CSS over the
-existing tokens (muted -> `--bg-deep`, muted-foreground -> `--text-secondary`,
-foreground -> `--text-primary`); there is no second palette and no dependency.
-Attribution: `THIRD_PARTY.md` and a comment on the CSS block. Row dividers only
-and a borderless table were tried and dropped: beside PM7 cards they read as a
-shadcn island.
+Out of scope here. The table's look (header, row height, hover, dividers, caption,
+footer, markup hooks) is decided by ADR-008 (Basecoat UI migration). This ADR
+keeps only the Go column API and the CSS that sizes columns by kind, written over
+the existing tokens so it carries over. An earlier iteration ported templUI's
+table styles; it was dropped in favour of ADR-008, so no templUI code or
+attribution ships.
 
 ## Not ported
 

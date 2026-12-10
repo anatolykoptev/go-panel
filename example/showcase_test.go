@@ -87,7 +87,7 @@ func TestExampleList_UsesFilterLabelsAndEmphasis(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	body := rec.Body.String()
-	if !strings.Contains(body, ">Published</button>") || !strings.Contains(body, `<tr data-slot="table-row" class="row-emphasis">`) {
+	if !strings.Contains(body, ">Published</button>") || !strings.Contains(body, `<tr class="row-emphasis">`) {
 		t.Errorf("example list does not show a labelled chip and an emphasised row")
 	}
 }

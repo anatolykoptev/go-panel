@@ -40,12 +40,12 @@ func oneRow(sub, title string) []resource.Row {
 func TestColumnKinds_DefaultsFirstPrimaryRightNumericRestCompact(t *testing.T) {
 	body := renderList(t, keysLikeResource(nil, oneRow("", "")), "")
 	for _, want := range []string{
-		`<th data-slot="table-head" class="col-primary"`,
-		`<th data-slot="table-head" class="col-compact"`,
-		`<th data-slot="table-head" class="col-numeric"`,
-		`<td data-slot="table-cell" class="col-primary"`,
-		`<td data-slot="table-cell" class="col-compact"`,
-		`<td data-slot="table-cell" class="col-numeric"`,
+		`<th class="col-primary"`,
+		`<th class="col-compact"`,
+		`<th class="col-numeric"`,
+		`<td class="col-primary"`,
+		`<td class="col-compact"`,
+		`<td class="col-numeric"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
@@ -60,10 +60,10 @@ func TestColumnKinds_DeclaredKindWinsOverDefault(t *testing.T) {
 		"prefix": resource.ColumnPrimary,
 		"uses":   resource.ColumnActions,
 	}, oneRow("", "")), "")
-	if strings.Contains(body, `<th data-slot="table-head" class="col-numeric"`) {
+	if strings.Contains(body, `<th class="col-numeric"`) {
 		t.Errorf("declared ColumnActions on Align=right column still rendered numeric")
 	}
-	for _, want := range []string{`<th data-slot="table-head" class="col-actions"`, `<th data-slot="table-head" class="col-primary"`} {
+	for _, want := range []string{`<th class="col-actions"`, `<th class="col-primary"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}

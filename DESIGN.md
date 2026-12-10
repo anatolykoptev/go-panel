@@ -181,7 +181,7 @@ A runnable page that renders the work-queue components, the settings primitives,
 the occupancy board and the unit strip: `example/` (`/admin/showcase/`,
 `/admin/today/`).
 
-### Table columns — `resource.ColumnKind` (ADR-007)
+### Table columns — `resource.ColumnKind` (ADR-009)
 
 A list column is sized by what it is for, not by the text in it: the **primary**
 column (first by default) takes the free width, never narrower than
