@@ -82,3 +82,7 @@ Shape:
   settings rows; the output for a panel with no bell is unchanged.
 - OxAnswer wires a source over its pending-spend table in its own PR; nothing in
   go-panel names it.
+
+## Addendum: styling reuse
+
+The dropdown surface (background, border, radius, shadow) and header label come from the PM7 menu tokens and `.pm7-menu-label` already embedded in the panel, and the unread count is the shared `.badge .badge-negative`. `PM7Menu` itself is not used: its popup must live inside the trigger element, which the clipped sidebar would cut off, and it binds its items once while this list is swapped by htmx. templUI was evaluated and not ported (a second menu implementation beside PM7).

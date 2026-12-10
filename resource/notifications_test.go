@@ -203,14 +203,14 @@ func TestNotifications_BellHiddenWithoutSourceOrWhenDisabled(t *testing.T) {
 func TestNotifications_BadgeCountRendered(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	body := g.get("u1", "/admin/things").Body.String()
-	for _, want := range []string{`class="gp-bell-badge" aria-hidden="true">1<`, "1 unread", `data-gp-bell`, `id="gp-notif-pop"`, `hx-trigger="every 45s"`} {
+	for _, want := range []string{`class="badge badge-negative gp-bell-badge" aria-hidden="true">1<`, "1 unread", `data-gp-bell`, `id="gp-notif-pop"`, `hx-trigger="every 45s"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
 	// Nothing unread: no pip.
 	g.src.items["u1"][0].Read = true
-	if body = g.get("u1", "/admin/things").Body.String(); strings.Contains(body, `class="gp-bell-badge"`) {
+	if body = g.get("u1", "/admin/things").Body.String(); strings.Contains(body, `gp-bell-badge"`) {
 		t.Errorf("a pip is drawn with zero unread")
 	}
 }
@@ -343,7 +343,7 @@ func TestNotifications_SourceFailureDegrades(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("a failing source took the page down: %d", w.Code)
 	}
-	if strings.Contains(w.Body.String(), `class="gp-bell-badge"`) {
+	if strings.Contains(w.Body.String(), `gp-bell-badge"`) {
 		t.Error("a pip is drawn though the count is unknown")
 	}
 	if body := g.get("u1", "/admin/notifications/menu/").Body.String(); !strings.Contains(body, "could not be loaded") {
@@ -355,7 +355,7 @@ func TestNotifications_HTMXMarkReturnsMenuAndPip(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	w := g.do("u1", http.MethodPost, "/admin/notifications/read", url.Values{"id": {"a1"}}, true, true)
 	body := w.Body.String()
-	if w.Code != http.StatusOK || !strings.Contains(body, `hx-swap-oob="true"`) || strings.Contains(body, `class="gp-bell-badge"`) {
+	if w.Code != http.StatusOK || !strings.Contains(body, `hx-swap-oob="true"`) || strings.Contains(body, `gp-bell-badge"`) {
 		t.Errorf("code %d; want 200 with an out-of-band pip showing no unread: %s", w.Code, body)
 	}
 }
