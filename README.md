@@ -83,6 +83,8 @@ control; the severity/state enums are `NoticeLevel`, `StepState`, `SpanTone`,
 | Stepper | An ordered lifecycle with a terminal outcome step and a hint line | Showing — and advancing — a record's workflow state | `components.StepperView(components.Stepper{Steps: []components.Step{{Label: "Paid", State: components.StepCurrent}}, Labels: components.StepperLabels{Done: "done"}})` |
 | Funnel | Labelled bars scaled to the largest count, with exact numbers as text | Stage conversion of a pipeline | `components.FunnelView(components.Funnel{Bars: []components.FunnelBar{{Label: "Won", Count: 3, Tone: components.ToneGreen}}})` |
 | Notice | A page-level severity message with an optional trailing link | A warning, a caveat, a blocked-action banner | `components.NoticeView(components.Notice{Level: components.NoticeWarn, Title: "Estimate", Text: "Totals exclude refunds"})` |
+| Badge | A status chip: one word in a tone from the closed `Tone` set, escaped, unknown tone falls back to neutral | A status inside a custom page or detail section; in a list cell use `resource.BadgeCell(tone, text)` | `components.Badge(components.ToneGreen, "Active")` |
+| Diff | An old → new change inline: old value struck through, new one bold, an arrow between; an empty side renders only the other | A changed value in a history or audit row; in a list cell use `resource.DiffCell(from, to)` | `components.Diff("draft", "live")` |
 | OccupancyBoard | A month-grid of lease spans per row, free gaps as links, zoom control | The time axis of positions over 6/12/18 months | `components.OccupancyBoard(components.Occupancy{Rows: []components.OccupancyRow{{Num: 1, Label: "Board 1"}}, Spans: []components.Span{{Row: 1, From: from, To: to, Tone: components.SpanHold}}, Start: start, Months: 6, Today: today, GapHref: "/admin/leases/new?row={row}&from={from}&to={to}", ZoomHref: "/admin/occupancy?months={months}", Labels: components.OccupancyLabels{}})` — free-gap links appear only when `GapHref` is set |
 | UnitStrip | Numbered state tiles (free/hold/sold/…) wrapping inside a list cell | The state-today of many rows — a stacking-plan cell | `components.UnitStrip(components.UnitRow{Units: []components.Unit{{Num: 3, Tone: components.UnitSale}}, Labels: components.UnitLabels{}})` — `components.UnitLegend(labels)` once above the list |
 | Switch | An on/off setting that posts on click and swaps in place | A boolean setting that flips without leaving the page | `components.SwitchView(components.Switch{Action: "/admin/toggle", Token: csrfToken, Fields: []components.SwitchField{{Name: "id", Value: "7"}}, On: true, Label: "Collector enabled"})` |
@@ -90,10 +92,9 @@ control; the severity/state enums are `NoticeLevel`, `StepState`, `SpanTone`,
 | Settings frame | Titled sections of label+control rows inside a sub-navigated settings layout | Any settings page | `components.SettingsLayoutView(components.SettingsLayout{Nav: []components.SettingsNavGroup{{Items: []components.SettingsNavItem{{Title: "General", URL: "/admin/settings"}}}}})` wrapping `components.SettingsSectionView(components.SettingsSection{Rows: []components.SettingsRow{{Label: "Enabled"}}})` — `components.SettingsRowView(row)` for one row |
 | PostAction | Not visual itself: the real `<form method=post>` + hx-post primitive behind Stepper steps, queue actions and switches | Any state-changing action — never a bare GET link | `components.PostAction{URL: "/admin/x/approve", Token: csrfToken, Fields: []components.HiddenField{{Name: "id", Value: "7"}}, Target: "#row-7"}` |
 
-`Badge`/`Pagination` are **not** here on purpose: the standard list pagination and the
+`Pagination` is **not** here on purpose: the standard list pagination and the
 sidebar badges are rendered by the framework itself (`resource` list chrome, a
-`NavItem.Badge` callback) — you declare them, you never call them. A status chip on a
-custom page uses `.badge` with `components.Tone`.
+`NavItem.Badge` callback) — you declare them, you never call them.
 
 ## Building a new admin on go-panel — checklist
 

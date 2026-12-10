@@ -41,6 +41,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/csrf"
 	"github.com/anatolykoptev/go-panel/i18n"
@@ -252,6 +253,13 @@ type Resource struct {
 	// CSRF token and confirm prompt (see [RowAction]). Each row opts in through
 	// [Row.Actions]. Empty (the default) adds no column and no token.
 	RowActions []RowAction
+
+	// Header renders a component between the page title and the filter bar of
+	// the list page: a legend, a caveat, a summary the table cannot hold. It
+	// runs for full-page renders only (not the htmx rows fragment, which swaps
+	// the table region below it), after authentication. Nil (the default)
+	// renders nothing. Returning a nil component also renders nothing.
+	Header func(ctx context.Context, r *http.Request) templ.Component
 
 	// FilterLabels maps filter key -> submitted value -> chip text, for the
 	// closed-set (Allowed) filters. Without an entry a chip shows its submitted
@@ -680,7 +688,7 @@ func New(cfg Config) *Panel {
 // tenant a request names.
 func (p *Panel) Handler() http.Handler {
 	p.finalize()
-	return withBasePath(p.basePath, p.withStrings(p.withSkin(withTenantResolution(p.resolver, withSecurityHeaders(p.mux)))))
+	return withBasePath(p.basePath, withSecurityHeaders(p.withFlash(p.withStrings(p.withSkin(withTenantResolution(p.resolver, p.mux))))))
 }
 
 // withSecurityHeaders applies shell.SecurityHeaders to every response the mux
@@ -717,7 +725,7 @@ func (p *Panel) withSkin(next http.Handler) http.Handler {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(shell.ContextWithChrome(r.Context(), p.chromeStateFrom(r))))
+		next.ServeHTTP(w, r.WithContext(shell.ContextWithChrome(r.Context(), p.chromeStateBase(r))))
 	})
 }
 
@@ -2190,6 +2198,8 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			renderListFragment(ctx, w, data, q.Get("append") == "1")
 			return
 		}
+		// Only a full-page render shows the header, so resolve it only now.
+		data.HeaderComp = r.listHeader(ctx, req)
 
 		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)
