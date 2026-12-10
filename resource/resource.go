@@ -812,6 +812,19 @@ func (p *Panel) handleIndex(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, n.URL, http.StatusSeeOther)
 		return
 	}
+	// Nothing in the sidebar to open, but a page the consumer hosts behind the
+	// gear may be open to this operator (a Resource with SettingsPage has no nav
+	// item): land there rather than on a placeholder with no way onward. The
+	// built-in pages alone do not count, so a panel with nothing registered keeps
+	// its placeholder.
+	if a := p.settings; a != nil {
+		for _, e := range a.visiblePages(r, a.account(r)) {
+			if e.title == nil { // a consumer page, not a built-in
+				http.Redirect(w, r, e.hrefIn(a), http.StatusSeeOther)
+				return
+			}
+		}
+	}
 	// No accessible resources registered — return a minimal placeholder page.
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write([]byte("<html><body><h1>" + html.EscapeString(p.strings.IndexHeading) +

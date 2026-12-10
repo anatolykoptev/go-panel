@@ -341,3 +341,40 @@ func TestSettingsPages_UnknownSettingsPageOnAResourcePanics(t *testing.T) {
 		resource.Register(p, r)
 	})
 }
+
+// The home of a panel whose only open page lives behind the gear lands there,
+// not on the empty placeholder.
+//
+// Falsification: drop the consumer-page branch in handleIndex -> RED.
+func TestSettingsPages_HomeLandsOnAGearHostedResource(t *testing.T) {
+	e, h := newDefEnv(t, nil, func(p *resource.Panel, _ *defEnv) {
+		r := queueResource("queue")
+		r.SettingsPage = "queue"
+		resource.Register(p, r)
+		p.MountSettings(resource.SettingsConfig{Pages: []resource.SettingsPage{{ID: "queue", Title: "Queue", URL: "/admin/queue"}}})
+	})
+	sess := bcryptLogin(t, e.a, "owner@example.com", owner0PW)
+	rec := get(t, h, "/admin/", sess)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/queue" {
+		t.Errorf("GET /admin/ = %d -> %q, want 303 -> /admin/queue", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
+// The single-user sidebar item follows a consumer's own SettingsURL, and the
+// collapsed sidebar takes the hidden profile gear out of the tab order.
+//
+// Falsification: set SettingsLink to the area URL in chromeStateFrom -> RED;
+// remove the .sidebar.collapsed .sidebar-gear rule -> RED.
+func TestSettingsGear_SingleUserUsesCustomURLAndCollapsedGearLeavesTabOrder(t *testing.T) {
+	p, _ := pickerPanel("", nil)
+	p.SetProfile(shell.ProfileConfig{SettingsURL: "/admin/prefs/"})
+	h := p.Handler()
+	_ = h
+	body := renderSkinned(t, p)
+	if !strings.Contains(body, `href="/admin/prefs/"`) || strings.Contains(body, `class="sidebar-item sidebar-rail-only"`) && strings.Contains(body, `href="/admin/settings/"`) {
+		t.Error("the single-user Settings item ignores ProfileConfig.SettingsURL")
+	}
+	if !strings.Contains(body, ".sidebar.collapsed .sidebar-gear{display:none}") {
+		t.Error("the collapsed sidebar leaves the profile gear focusable")
+	}
+}
