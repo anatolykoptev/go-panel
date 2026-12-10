@@ -31,6 +31,7 @@ func filtersCapture(t *testing.T, rawQuery string) map[string][]string {
 		Filter: admintable.FilterSpec{Filters: []admintable.Filter{
 			{Key: "kind", SQLExpr: "kind", Match: admintable.Eq, Allowed: []string{"buy", "sell"}},
 			{Key: "tag", SQLExpr: "tag", Match: admintable.AnyOf, Allowed: []string{"a", "b"}},
+			{Key: "open", SQLExpr: "open", Match: admintable.AnyOf},
 			{Key: "setting", SQLExpr: "setting", Match: admintable.Eq},
 			{Key: "q", SQLExprs: []string{"name"}, Match: admintable.ILike},
 		}},
@@ -68,6 +69,8 @@ func TestListQuery_Filters(t *testing.T) {
 		{"eq value outside allowed set", url.Values{"kind": {"hold"}}, nil},
 		{"eq open set passes any value", url.Values{"setting": {"copy.share"}}, map[string][]string{"setting": {"copy.share"}}},
 		{"anyof keeps only allowed", url.Values{"tag": {"a", "zzz", "b"}}, map[string][]string{"tag": {"a", "b"}}},
+		{"anyof drops empty element", url.Values{"tag": {"", "a"}}, map[string][]string{"tag": {"a"}}},
+		{"anyof open set drops empty element", url.Values{"open": {"", "x"}}, map[string][]string{"open": {"x"}}},
 		{"anyof all outside dropped", url.Values{"tag": {"zzz"}}, nil},
 		{"ilike free text", url.Values{"q": {"foo"}}, map[string][]string{"q": {"foo"}}},
 		{"empty value is absent", url.Values{"kind": {""}, "setting": {""}}, nil},
