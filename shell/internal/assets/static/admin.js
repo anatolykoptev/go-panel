@@ -691,10 +691,16 @@
   var bell=document.querySelector('[data-gp-bell]');
   var pop=document.getElementById('gp-notif-pop');
   if(!bell||!pop) return;
-  var at=-1;
+  var at=-1, first=false;
+  // The same query that makes the panel a bottom sheet (notifStyles): the sheet
+  // covers the bell, so there focus moves into the panel on open and the panel closes
+  // when focus returns to the bell. On the desktop focus stays on the bell.
+  var sheet=window.matchMedia('(max-width:767px)');
+  function head(){return pop.querySelector('.gp-np-all')||pop.querySelector('.gp-np-foot a')||pop;}
   pop.addEventListener('toggle',function(e){
-    if(e.newState==='closed') at=-1;
-    else if(window.htmx) htmx.ajax('GET',bell.dataset.menuUrl,{target:'#gp-notif-body',swap:'innerHTML'});
+    if(e.newState==='closed'){ at=-1; first=false; return; }
+    if(sheet.matches){ first=true; head().focus(); }
+    if(window.htmx) htmx.ajax('GET',bell.dataset.menuUrl,{target:'#gp-notif-body',swap:'innerHTML'});
   });
   function leave(e){
     var to=e.relatedTarget;
@@ -702,21 +708,30 @@
   }
   pop.addEventListener('focusout',leave);
   bell.addEventListener('focusout',leave);
+  bell.addEventListener('focus',function(){
+    if(sheet.matches&&pop.matches(':popover-open')) pop.hidePopover();
+  });
   function isBody(e){return e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body';}
+  // A list swap replaces the focused control: remember the row (or the footer, -2)
+  // before it and put focus on its replacement after, instead of letting it drop to <body>.
   document.body.addEventListener('htmx:beforeSwap',function(e){
     var a=document.activeElement;
     if(!isBody(e)||a===pop||!pop.contains(a)) return;
     var li=a.closest('.gp-np-item');
-    at=li?Array.prototype.indexOf.call(li.parentNode.children,li):0;
+    at=li?Array.prototype.indexOf.call(li.parentNode.children,li):(a.closest('.gp-np-foot')?-2:0);
   });
   document.body.addEventListener('htmx:afterSettle',function(e){
-    if(!isBody(e)||at<0) return;
+    if(!isBody(e)||!pop.matches(':popover-open')) return;
+    if(first){ first=false; at=-1; head().focus(); return; }
+    if(at===-1) return;
     var i=at; at=-1;
     var a=document.activeElement;
-    if(!pop.matches(':popover-open')||a!==pop&&pop.contains(a)) return;
-    var rows=pop.querySelectorAll('.gp-np-item');
+    if(a!==pop&&pop.contains(a)) return;
     var t=null;
-    for(var k=i;k<rows.length&&!t;k++) t=rows[k].querySelector('a,button');
+    if(i>=0){
+      var rows=pop.querySelectorAll('.gp-np-item');
+      for(var k=i;k<rows.length&&!t;k++) t=rows[k].querySelector('a,button');
+    }
     (t||pop.querySelector('.gp-np-foot a')||pop).focus();
   });
 })();

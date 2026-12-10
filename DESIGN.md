@@ -380,7 +380,7 @@ the data lives in the consumer's store. Decision record:
   on a phone, its transform). The browser owns open, Escape (focus returns to the bell) and outside click;
   `admin.js` (about 30 lines) fetches the list by htmx on every open (never stale), closes the panel when Tab
   leaves it, and, when a list swap replaces the focused control (Mark read), moves focus to the same row's
-  first control. No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
+  first control (or to the replacement View all when it was focused). No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
   menus (the user menu), and its arrow-key, Tab-closes and click-closes rules fought a list of links and
   buttons. Surface, border, radius and shadow are Basecoat's popover tokens through `bridge.css`. Fixed beside
   the sidebar, 24 rem wide, `max-height` capped, `overflow:clip` (`.gp-np-list` is the only scroller); a
@@ -389,7 +389,9 @@ the data lives in the consumer's store. Decision record:
   unread (the unread row is the bold title).
 - **Keyboard.** Enter or Space on the bell opens it and focus stays on the bell. Tab walks Mark all read, then
   each row's primary control and its Mark read, then View all; Shift+Tab back to the bell keeps it open; Tab
-  past View all, Escape or an outside click closes it. No arrow keys and no type-ahead. Mark read and Mark
+  past View all, Escape or an outside click closes it. In the phone sheet (under 768 px), which covers the
+  bell, focus moves into the panel on open (Mark all read, else View all) and Shift+Tab back to the bell closes
+  it. No arrow keys and no type-ahead. Mark read and Mark
   all read keep the panel open. A row's focused control shows the `:focus-visible` ring. In the phone drawer
   the first Escape closes only the panel and the second closes the drawer. Without JS the initial "View all"
   link and the rail item reach the page.
