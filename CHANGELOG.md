@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.3](https://github.com/anatolykoptev/go-panel/compare/v0.24.2...v0.24.3) (2026-12-10)
+
+
+### Added
+
+* **shell:** embed Basecoat 1.4.5; notifications bell on dropdown-menu and badge ([#265](https://github.com/anatolykoptev/go-panel/issues/265)) ([d2c0d0d](https://github.com/anatolykoptev/go-panel/commit/d2c0d0d4718c4658d3333afe3b83f396db777755))
+
+
+### Documentation
+
+* **design:** Basecoat is the component library, not the style ([#267](https://github.com/anatolykoptev/go-panel/issues/267)) ([57ee2a3](https://github.com/anatolykoptev/go-panel/commit/57ee2a3e542707d0123bab4ef31d0a1d25d009ac))
+
 ## [0.24.2](https://github.com/anatolykoptev/go-panel/compare/v0.24.1...v0.24.2) (2026-12-10)
 
 
