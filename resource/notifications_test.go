@@ -411,3 +411,34 @@ func i18nNotificationPages(t *testing.T, rec *i18nRecorder, o i18nOpts) {
 	src.failAll = errors.New("down")
 	rec.do("notifications-failed", h, i18nRequest(http.MethodGet, "/admin/notifications/menu/", nil, ck, true))
 }
+
+// A consumer's own page or Resource at the notifications path wins: the
+// feature is skipped (logged) rather than panicking the mux or shadowing it.
+// "%6Eotifications" is the same first segment once decoded.
+func TestNotifications_SkippedWhenPathTaken(t *testing.T) {
+	for name, mount := range map[string]func(*resource.Panel){
+		"page": func(p *resource.Panel) {
+			p.MountPage(resource.PageSpec{Path: "notifications/mine", Handler: func(http.ResponseWriter, *http.Request) {}})
+		},
+		"encoded page": func(p *resource.Panel) {
+			p.MountPage(resource.PageSpec{Path: "%6Eotifications", Handler: func(http.ResponseWriter, *http.Request) {}})
+		},
+		"resource": func(p *resource.Panel) { resource.Register(p, openResource("notifications")) },
+	} {
+		store := newTestAccountStore()
+		seedAccount(t, store, "u1", "alice@example.com", "s3cret", "admin")
+		a := auth.NewBcryptTOTPAuth(auth.BcryptConfig{Store: store, HMACKey: []byte("test-hmac-key-32-bytes-long-here"), BasePath: "/admin", SessionTTL: time.Hour})
+		p := resource.New(resource.Config{Title: "P", BasePath: "/admin", Auth: a, CSRFKey: notifCSRFKey,
+			Notifications: resource.NotificationsConfig{Source: twoUserSource()}})
+		resource.Register(p, openResource("things"))
+		mount(p)
+		cookie := bcryptLogin(t, a, "alice@example.com", "s3cret")
+		req := httptest.NewRequest(http.MethodGet, "/admin/things", nil)
+		req.AddCookie(cookie)
+		w := httptest.NewRecorder()
+		p.Handler().ServeHTTP(w, req)
+		if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "data-gp-bell") {
+			t.Errorf("%s: code %d, bell drawn despite a taken path", name, w.Code)
+		}
+	}
+}
