@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.24.1](https://github.com/anatolykoptev/go-panel/compare/v0.24.0...v0.24.1) (2026-12-10)
+
+
+### Added
+
+* notifications bell and centre (NotificationSource) ([#255](https://github.com/anatolykoptev/go-panel/issues/255)) ([21a1a67](https://github.com/anatolykoptev/go-panel/commit/21a1a67f076e6918b6d83411117c0ed52d901fd6))
+
+
+### Changed
+
+* **shell:** bell dropdown and count reuse PM7 menu tokens and .badge-negative ([#259](https://github.com/anatolykoptev/go-panel/issues/259)) ([7f37ac1](https://github.com/anatolykoptev/go-panel/commit/7f37ac146b2d04802fc82bb36c683b98a1cc4cbe))
+
+
+### Documentation
+
+* component catalogue, admin-building checklist, tenant as any scope ([#254](https://github.com/anatolykoptev/go-panel/issues/254)) ([f3c3845](https://github.com/anatolykoptev/go-panel/commit/f3c3845f9c17872ab6752ed8b36ffa942701b679))
+
 ## [0.24.0](https://github.com/anatolykoptev/go-panel/compare/v0.23.29...v0.24.0) (2026-12-10)
 
 
