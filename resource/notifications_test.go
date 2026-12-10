@@ -748,7 +748,7 @@ func TestNotifStyles_NoFullRowTint(t *testing.T) {
 			t.Errorf("rule %q sets a background: unread must not tint the row", strings.TrimSpace(r[1]))
 		}
 	}
-	for _, bad := range []string{"--tone-bg", "var(--pm7-", "-bg)"} {
+	for _, bad := range []string{"--tone-bg", "var(--pm7-"} {
 		if strings.Contains(css, bad) {
 			t.Errorf("notification styles contain %q", bad)
 		}

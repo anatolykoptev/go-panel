@@ -586,3 +586,49 @@ func TestCanon_DestructiveBadgeAA(t *testing.T) {
 		}
 	}
 }
+
+// Basecoat 1.4.5 draws .badge[data-variant=destructive] as a soft badge (text in
+// --color-destructive on a 10%/20% tint of it), and the bridge maps that token to
+// the solid button fill, which reads at ~2:1 on its own tint in dark. The bell
+// therefore sets its own colours, the status pair --negative on --negative-bg,
+// and that pair must clear 4.5:1 in every skin and theme.
+//
+// Falsification: delete `background-color:var(--negative-bg);color:var(--negative)`
+// from .gp-bell-badge in shell/notifications.templ -> the style assertion goes RED;
+// set iris --negative-bg to #ffdada -> the contrast assertion goes RED.
+func TestCanon_BellBadgeAA(t *testing.T) {
+	g := newNotifRig(t, twoUserSource(), nil)
+	body := g.get("u1", "/admin/things").Body.String()
+	if !strings.Contains(body, ".gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);") {
+		t.Fatal("the bell badge does not set the --negative on --negative-bg pair")
+	}
+	base := canonThemes(t)
+	overlay := func(maps ...map[string]string) map[string]string {
+		out := map[string]string{}
+		for _, m := range maps {
+			for k, v := range m {
+				out[k] = v
+			}
+		}
+		return out
+	}
+	type combo struct {
+		name   string
+		tokens map[string]string
+	}
+	combos := []combo{{"graphite light", base["light"]}, {"graphite dark", base["dark"]}}
+	for _, sk := range shell.Skins() {
+		if sk.Head == nil {
+			continue
+		}
+		light, dark := skinTokenBlocks(t, sk)
+		combos = append(combos, combo{sk.Name + " light", overlay(base["light"], light)}, combo{sk.Name + " dark", overlay(base["dark"], light, dark)})
+	}
+	for _, c := range combos {
+		neg := mustHex(t, c.name, c.tokens, "var(--negative)")
+		bg := mustHex(t, c.name, c.tokens, "var(--negative-bg)")
+		if r := wcagContrastRatio(neg, bg); r < 4.5 {
+			t.Errorf("%s: badge text %s on %s = %.2f:1 < 4.5", c.name, neg, bg, r)
+		}
+	}
+}

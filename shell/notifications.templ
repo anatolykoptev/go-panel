@@ -143,14 +143,14 @@ templ notifStyles() {
 		.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}
 		/* the dropdown-menu root is only a wrapper: the trigger keeps its place in the profile row */
 		.gp-bell-menu{display:contents}
-		/* count = Basecoat's destructive badge; only the pin and size are local */
-		.gp-bell-badge{position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}
+		/* count = Basecoat's badge element (shape, type, data-variant=destructive). In 1.4.5 that variant is text plus a 10%/20% tint of --color-destructive, which the bridge maps to the solid button fill: unreadable on its own tint in dark. So the colours are the status pair --negative on --negative-bg (AA per skin and theme: TestCanon_BellBadgeAA); the pin and size are local too */
+		.gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}
 		/* surface = Basecoat's popover tokens. Top layer (popover=manual), fixed at the sidebar's edge; a phone gets a bottom sheet. inset is spelled out because the UA [popover] rule says inset:0 */
 		.gp-notif-pop{position:fixed;inset:auto auto .75rem 228px;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));margin:0;padding:0;gap:0;display:flex;flex-direction:column;background-color:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);overflow:hidden;z-index:1100}
 		.gp-notif-pop:not(:popover-open){display:none}
 		.gp-notif-pop [role=menu]{display:flex;flex-direction:column;min-height:0;flex:1}
 		#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}
-		.gp-np-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}
+		.gp-np-head{display:flex;align-items:center;min-height:2.25rem;box-sizing:border-box;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}
 		.gp-np-title{margin:0;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}
 		.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
 		.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border);font-size:.75rem}

@@ -708,4 +708,12 @@
     });
   }
   new MutationObserver(onToggle).observe(bell,{attributes:true,attributeFilter:['aria-expanded']});
+  // A swap that replaces the focused button (Mark read) drops focus to <body>,
+  // where Basecoat's root keydown handler no longer sees Escape. Put it back on the menu.
+  document.body.addEventListener('htmx:afterSettle',function(e){
+    if(e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body'&&bell.getAttribute('aria-expanded')==='true'&&!root.contains(document.activeElement)){
+      menu.focus({preventScroll:true});
+      if(window.basecoat) window.basecoat.refresh(root);
+    }
+  });
 })();
