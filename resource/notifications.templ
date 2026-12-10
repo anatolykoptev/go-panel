@@ -1,0 +1,154 @@
+package resource
+
+import (
+	"github.com/anatolykoptev/go-panel/i18n"
+	"github.com/anatolykoptev/go-panel/shell"
+)
+
+// notifMenuWithState is the dropdown plus an out-of-band replacement of the
+// bell's counts (the pip and the rail's), so a mark-read inside the dropdown
+// updates both at once.
+templ notifMenuWithState(d notifView) {
+	@notifMenu(d)
+	@shell.NotificationStateOOB(d.BadgeStatus)
+	@shell.NotificationRailOOB(d.BadgeStatus)
+}
+
+// notifBadge is the polled response: the pip and the rail count, one of which
+// is the poller (BadgeStatus.RailPolls) and the other refreshed out of band.
+templ notifBadge(n shell.NotificationsChrome) {
+	if n.RailPolls {
+		@shell.NotificationRail(n, false)
+	} else {
+		@shell.NotificationState(n)
+		@shell.NotificationRailOOB(n)
+	}
+}
+
+// notifMenu is the dropdown's body: heading with "Mark all read", the recent
+// items (unread first, as the source orders them) and a link to the page.
+templ notifMenu(d notifView) {
+	{{ s := i18n.From(ctx) }}
+	<div class="gp-np-head">
+		<h2 class="gp-np-title pm7-menu-label">{ s.Notifications }</h2>
+		if d.Unread > 0 {
+			@notifReadAll(d)
+		}
+	</div>
+	@notifList(d)
+	<div class="gp-np-foot"><a href={ templ.SafeURL(d.PageURL) }>{ s.NotificationsViewAll }</a></div>
+}
+
+templ notifReadAll(d notifView) {
+	{{ s := i18n.From(ctx) }}
+	<form
+		method="post"
+		action={ templ.SafeURL(d.ReadAllURL) }
+		if d.MenuTarget {
+			hx-post={ d.ReadAllURL }
+			hx-target="#gp-notif-body"
+			hx-swap="innerHTML"
+		}
+	>
+		<input type="hidden" name={ csrfFormField } value={ d.Token }/>
+		<input type="hidden" name="next" value={ d.Next }/>
+		<button type="submit" class="gp-np-all">{ s.NotificationsMarkAllRead }</button>
+	</form>
+}
+
+// notifList is the item list, shared by the dropdown and the full page.
+templ notifList(d notifView) {
+	{{ s := i18n.From(ctx) }}
+	if d.Failed {
+		<p class="gp-np-empty" role="alert">{ s.NotificationsLoadFailed }</p>
+	} else if len(d.Items) == 0 {
+		<p class="gp-np-empty">{ s.NotificationsEmpty }</p>
+	} else {
+		<ul class="gp-np-list">
+			for _, it := range d.Items {
+				@notifRow(d, it)
+			}
+		</ul>
+	}
+}
+
+templ notifRow(d notifView, it notifItem) {
+	{{ s := i18n.From(ctx) }}
+	<li class={ "gp-np-item", "gp-np-" + it.Level, templ.KV("unread", it.Unread) }>
+		if it.Href != "" && it.Unread {
+			<form method="post" action={ templ.SafeURL(d.OpenURL) }>
+				<input type="hidden" name={ csrfFormField } value={ d.Token }/>
+				<input type="hidden" name="id" value={ it.ID }/>
+				<input type="hidden" name="href" value={ it.Href }/>
+				<button type="submit" class="gp-np-link">
+					@notifText(it)
+				</button>
+			</form>
+		} else if it.Href != "" {
+			<a class="gp-np-link" href={ templ.SafeURL(it.Href) }>
+				@notifText(it)
+			</a>
+		} else {
+			<span class="gp-np-link">
+				@notifText(it)
+			</span>
+		}
+		if it.Unread {
+			<form
+				class="gp-np-markform"
+				method="post"
+				action={ templ.SafeURL(d.ReadURL) }
+				if d.MenuTarget {
+					hx-post={ d.ReadURL }
+					hx-target="#gp-notif-body"
+					hx-swap="innerHTML"
+				}
+			>
+				<input type="hidden" name={ csrfFormField } value={ d.Token }/>
+				<input type="hidden" name="id" value={ it.ID }/>
+				<input type="hidden" name="next" value={ d.Next }/>
+				<button type="submit" class="gp-np-mark">{ s.NotificationsMarkRead }</button>
+			</form>
+		}
+	</li>
+}
+
+templ notifText(it notifItem) {
+	{{ s := i18n.From(ctx) }}
+	<span class="gp-sr">{ levelWord(s, it.Level) }:</span>
+	<span class="gp-np-t">{ it.Title }</span>
+	if it.Body != "" {
+		<span class="gp-np-b">{ it.Body }</span>
+	}
+	if it.Time != "" {
+		<time class="gp-np-time" datetime={ it.TimeISO } title={ it.TimeAt }>{ it.Time }</time>
+	}
+}
+
+// notifPage is the full notifications page: the list, "Mark all read" and a pager.
+templ notifPage(d notifView, title string) {
+	{{ s := i18n.From(ctx) }}
+	<div class="gp-np-page">
+		<div class="page-header">
+			<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
+				<h2>{ title }</h2>
+				if d.Unread > 0 {
+					@notifReadAll(d)
+				}
+			</div>
+		</div>
+		@notifList(d)
+		if d.Prev != "" || d.More != "" {
+			<nav class="gp-np-pager" aria-label={ title }>
+				if d.Prev != "" {
+					<a href={ templ.SafeURL(d.Prev) } style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none">&larr; { s.Prev }</a>
+				} else {
+					<span></span>
+				}
+				if d.More != "" {
+					<a href={ templ.SafeURL(d.More) } style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none">{ s.Next } &rarr;</a>
+				}
+			</nav>
+		}
+	</div>
+}

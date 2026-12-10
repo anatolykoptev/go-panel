@@ -169,6 +169,7 @@ on the left, use the right; do not rebuild it.
 | Label/value metadata | `.dl-compact` | Definition list |
 | A titled white panel grouping a page section; a short read-only list inside it | `components.Group`; `components.ListRows` / `ListRowView` (`ListRow`) | Group and list rows |
 | A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
+| A bell with unread count and a list of things waiting for the operator | `Config.Notifications` with a `resource.NotificationSource` (the bell, the dropdown and `{base}/notifications/` appear on their own) | [Notifications bell](#notifications-bell) |
 | Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
 | The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
 | A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
@@ -357,6 +358,43 @@ content slot; the login page is `shell.LoginPage`, the second factor
 - **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
   `sb-t` for light/dark, `Config.Skin` / `Config.Skins` for graphite and iris
   (see [Skins](#skins)).
+
+### Notifications bell
+
+On when `Config.Notifications.Source` is set (`resource.NotificationSource`:
+`Unread`, `List`, `MarkRead`, `MarkAllRead`, all scoped by the signed-in identity);
+the data lives in the consumer's store. Decision record:
+[ADR-007](docs/adr/ADR-007-notifications.md).
+
+- **Where.** A 32 px bell button in the profile row, left of the settings gear
+  (same `.sidebar-gear` box, so it follows every skin); in the icon rail it is an
+  ordinary rail item linking to the page; a single-user sidebar shows it as a
+  row above Settings. A panel without a source emits no markup and no CSS.
+- **Pip.** `.badge .badge-negative` (the shared badge) pinned to the bell by `.gp-bell-badge`, mono 11 px,
+  "99+" above 99, nothing at zero or when the source failed. Its text is
+  `aria-hidden`; a `.gp-sr` sibling carries "3 unread" inside the button's name,
+  and the wrapper `#gp-bell-state` is `aria-live="polite"`.
+- **Dropdown.** `#gp-notif-pop` (surface, border, radius, shadow and header label are PM7 menu tokens and `.pm7-menu-label`; PM7Menu is not used, its popup cannot leave the clipped sidebar and it binds items once, while the list is swapped by htmx) (role `dialog`, outside the sidebar because the
+  sidebar clips and, on a phone, transforms its children): fixed beside the
+  sidebar, 24 rem wide, `max-height` capped; a bottom sheet under 768 px.
+  Fetched by htmx on every open (never stale). Rows are unread first as the
+  source orders them; level = a 3 px left rule plus a solid dim tint from the
+  status roles (`--info`, `--warning`, `--positive`, `--negative`) and a
+  screen-reader word, never colour alone; an unread row carries the tint, a read
+  one is plain. Escape and an outside click close it; Escape returns focus to the
+  bell. Without JS the rail item and "View all" reach the page.
+- **Click.** An unread row with a same-origin URL is a POST (`notifications/open`)
+  that marks it read and redirects; a read row is a plain link; a row with no
+  safe URL is text with a "Mark read" button. Only same-origin paths are ever
+  followed or linked.
+- **Page.** `{base}/notifications/`: the same rows, "Mark all read", Prev/Next
+  (`?page=`), 20 per page.
+- **Refresh.** The pip polls `{base}/notifications/badge/` every 45 s
+  (`NotificationsConfig.PollInterval`, floor 15 s) through `hx-trigger`; no
+  websocket. Mark actions answer an htmx request with the refreshed dropdown plus
+  an out-of-band pip.
+- **Safety.** All three mark routes are `MountAction` (auth, CSRF, form cap); the
+  identity is the session's `UserID` (`""` for `HMACAuth`), never a form field.
 
 ### Definition list — `.dl-compact`
 
