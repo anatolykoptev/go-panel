@@ -393,8 +393,8 @@ func TestSettingsDefault_PasswordRoutesMountedImplicitlyBehindCSRF(t *testing.T)
 		req.AddCookie(sess)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("POST %s without a CSRF token = %d, want 403 from a mounted route", path, rec.Code)
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "invalid CSRF token") {
+			t.Errorf("POST %s without a CSRF token = %d %q, want 403 invalid CSRF token from a mounted route", path, rec.Code, rec.Body.String())
 		}
 	}
 }
