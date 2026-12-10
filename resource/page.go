@@ -132,6 +132,7 @@ func (p *Panel) finalize() {
 		// came first (it must precede Handler) and is never doubled.
 		p.mountDefaultSettings()
 		p.validateSettingsPages()
+		p.mountNotifications()
 		h := p.indexOverride
 		if h == nil {
 			h = p.guard("", p.handleIndex)

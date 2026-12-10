@@ -421,6 +421,9 @@ type Panel struct {
 	settings *settingsArea
 	// settingsOff is set by MountSettings(SettingsConfig{Disabled: true}).
 	settingsOff bool
+	// notifCfg is Config.Notifications; notif is the mounted feature (nil = no bell).
+	notifCfg NotificationsConfig
+	notif    *notifArea
 	// settingsURL is the area's URL when the sidebar's Settings item should
 	// point at it (the consumer left ProfileConfig.SettingsURL empty).
 	settingsURL string
@@ -582,6 +585,9 @@ type Config struct {
 	// Empty (the zero value) means no control and no cookie handling: every page
 	// renders byte-identically to a panel without this field.
 	Skins []string
+	// Notifications turns on the bell in the sidebar and the notifications page
+	// when its Source is set (ADR-007). The zero value renders nothing.
+	Notifications NotificationsConfig
 }
 
 // New creates a Panel with the given config.
@@ -624,6 +630,7 @@ func New(cfg Config) *Panel {
 		defTheme:    cfg.DefaultTheme,
 		brand:       cfg.Brand,
 		offered:     offeredSkins(cfg.Skin, cfg.Skins),
+		notifCfg:    cfg.Notifications,
 	}
 	// Mount standard routes.
 	p.mux.Handle(bp+"/static/", http.StripPrefix(bp+"/static", shell.StaticHandler()))
@@ -1330,7 +1337,7 @@ func detailHandler(p *Panel, r Resource) http.HandlerFunc {
 		}
 		content, req := p.inSettingsFrame(req, r, detailPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, content)
-		renderCtx := shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req))
+		renderCtx := shell.ContextWithChrome(req.Context(), p.pageChrome(req))
 		if err := layoutComp.Render(renderCtx, w); err != nil {
 			slog.Error("resource: render detail page", "resource", r.Name, "id", strconv.Quote(sanitizeForLog(id)), "err", err)
 			http.Error(w, "render failed", http.StatusInternalServerError)
@@ -1422,7 +1429,7 @@ func newFormHandler(p *Panel, r Resource) http.HandlerFunc {
 		}
 		formContent, req := p.inSettingsFrame(req, rr, formPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, formContent)
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render new form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -1479,7 +1486,7 @@ func editFormHandler(p *Panel, r Resource) http.HandlerFunc {
 		}
 		formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, formContent)
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render edit form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -1859,7 +1866,7 @@ func renderValidationErrors(w http.ResponseWriter, req *http.Request, p *Panel, 
 	}
 	formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
 	layoutComp := shell.Layout(p.title, nav, formContent)
-	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req)), w); err != nil {
+	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.pageChrome(req)), w); err != nil {
 		slog.Error("resource: render validation errors", "resource", r.Name, "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 	}
@@ -2149,7 +2156,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 
 		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render list page", "resource", r.Name, "err", err)
 			http.Error(w, "render failed", http.StatusInternalServerError)
 		}

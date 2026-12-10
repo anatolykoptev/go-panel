@@ -676,3 +676,38 @@
     if(toggle) toggle.focus();
   });
 })();
+
+;(function(){
+  // Notifications bell: open/close the dropdown that .gp-notif-pop holds.
+  // The list is fetched by htmx on every open (so it is never stale); the
+  // count pip polls on its own (hx-trigger). Escape and an outside click close
+  // it and Escape returns focus to the bell. The markup exists only when a
+  // NotificationSource is configured, so these listeners are inert otherwise.
+  var pop=document.getElementById('gp-notif-pop');
+  if(!pop) return;
+  var bell=null;
+  function close(refocus){
+    pop.hidden=true;
+    if(bell){bell.setAttribute('aria-expanded','false'); if(refocus) bell.focus();}
+  }
+  function open(btn){
+    bell=btn;
+    pop.hidden=false;
+    btn.setAttribute('aria-expanded','true');
+    if(window.htmx){
+      htmx.ajax('GET',btn.getAttribute('data-menu-url'),{target:'#gp-notif-body',swap:'innerHTML'}).then(function(){pop.focus();});
+    }
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-gp-bell]');
+    if(btn){
+      e.preventDefault();
+      if(pop.hidden) open(btn); else close(true);
+      return;
+    }
+    if(!pop.hidden && !pop.contains(e.target)) close(false);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && !pop.hidden){e.preventDefault(); close(true);}
+  });
+})();
