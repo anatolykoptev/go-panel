@@ -602,11 +602,25 @@ func (a *BcryptTOTPAuth) verifyPassword(w http.ResponseWriter, r *http.Request, 
 	// whitespace must still resolve. (Behavior change: logins are
 	// case-insensitive on email.)
 	email = strings.ToLower(strings.TrimSpace(email))
-	acct, err := a.store.GetByEmail(r.Context(), email)
+	verifier, compares := a.store.(CredentialVerifier)
+	var acct *Account
+	var err error
+	if compares {
+		acct, err = verifier.VerifyCredentials(r.Context(), email, password)
+		if err == nil && acct == nil {
+			err = ErrAccountNotFound // a verifier that returns neither an account nor an error refuses
+		}
+	} else {
+		acct, err = a.store.GetByEmail(r.Context(), email)
+	}
 	if err != nil {
 		// Equalize timing with the verify path: an unknown/inactive email must
 		// cost the same bcrypt work as a wrong password (no enumeration oracle).
-		_ = VerifyPassword(password, dummyPasswordHash)
+		// A CredentialVerifier store has compared the password itself (a wrong
+		// password ends here too), so it equalizes itself.
+		if !compares {
+			_ = VerifyPassword(password, dummyPasswordHash)
+		}
 		msg := i18n.From(r.Context()).ErrInvalidEmailOrPassword
 		if a.loginFailHint != nil {
 			if hint, ok := a.loginFailHint(r.Context(), email); ok {
@@ -618,7 +632,7 @@ func (a *BcryptTOTPAuth) verifyPassword(w http.ResponseWriter, r *http.Request, 
 		a.renderLogin(r.Context(), w, msg)
 		return nil, false
 	}
-	if !VerifyPassword(password, acct.PasswordHash) {
+	if !compares && !VerifyPassword(password, acct.PasswordHash) {
 		a.observer.Observe(OpBcryptLogin, OutcomeInvalidCredentials, time.Since(start))
 		w.WriteHeader(http.StatusUnauthorized)
 		a.renderLogin(r.Context(), w, i18n.From(r.Context()).ErrInvalidEmailOrPassword)
