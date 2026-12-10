@@ -21,6 +21,7 @@ func TestStrip(t *testing.T) {
 		{"inside layer", `@layer components{.sidebar>nav{a:1}.k{b:2}}`, `@layer components{.k{b:2}}`},
 		{"empty layer removed, nested", `@layer components{@media(hover:hover){.sidebar a:hover{a:1}}}.k{b:2}`, `.k{b:2}`},
 		{"supports wrapper", `@supports (color: color-mix(in lab,red,red)){.sidebar{a:1}.k{b:2}}`, `@supports (color: color-mix(in lab,red,red)){.k{b:2}}`},
+		{"an at-rule that was already empty is not ours to remove", `@media(width>=48rem){}.sidebar{a:1}.k{b:2}`, `@media(width>=48rem){}.k{b:2}`},
 		{"untouched input is byte-identical", `@layer a,b;.k{c:calc(1px + 2px)}`, `@layer a,b;.k{c:calc(1px + 2px)}`},
 	}
 	for _, tc := range tests {
