@@ -22,9 +22,12 @@ func TestNoVendorSegmentInModuleOrEmbeddedFS(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		if d.IsDir() {
+			return nil
+		}
 		for _, seg := range strings.Split(p, "/") {
 			if seg == "vendor" {
-				t.Errorf("embedded path %q has a vendor segment; the module zip would drop it", p)
+				t.Errorf("embedded file %q has a vendor segment; the module zip would drop it", p)
 			}
 		}
 		return nil
@@ -41,9 +44,14 @@ func TestNoVendorSegmentInModuleOrEmbeddedFS(t *testing.T) {
 		if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules") {
 			return filepath.SkipDir
 		}
-		if d.IsDir() && d.Name() == "vendor" {
-			rel, _ := filepath.Rel(root, p)
-			t.Errorf("source directory %q is named vendor; the module zip drops what sits under it", filepath.ToSlash(rel))
+		// A file is what the zip drops; an empty leftover directory is harmless.
+		if rel, _ := filepath.Rel(root, p); !d.IsDir() {
+			for _, seg := range strings.Split(filepath.ToSlash(rel), "/")[:strings.Count(filepath.ToSlash(rel), "/")] {
+				if seg == "vendor" {
+					t.Errorf("source file %q sits under a vendor directory; the module zip drops it", filepath.ToSlash(rel))
+					break
+				}
+			}
 		}
 		return nil
 	})
