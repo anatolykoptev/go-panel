@@ -281,6 +281,12 @@ func mustDummyHash() string {
 // SessionCookieName implements resource.sessionCookier for CSRF double-submit binding.
 func (a *BcryptTOTPAuth) SessionCookieName() string { return a.cookieName }
 
+// AccountStore returns the store the authenticator signs operators in against.
+// The resource package reads it to back the settings area's account pages by
+// default (profile e-mail, change password, sign out elsewhere), which must use
+// exactly this store.
+func (a *BcryptTOTPAuth) AccountStore() AccountStore { return a.store }
+
 // sessionData is the JSON payload of a bcrypt session token.
 type sessionData struct {
 	UserID string `json:"uid"`
@@ -425,6 +431,19 @@ func (a *BcryptTOTPAuth) mfaFromRequest(r *http.Request) (*sessionData, bool) {
 	return a.parseTokenWithDomain(c.Value, mfaPendingMacDomain)
 }
 
+// clearSessionCookie drops the session cookie.
+func (a *BcryptTOTPAuth) clearSessionCookie(w http.ResponseWriter) {
+	//nolint:gosec // Secure is configured per-environment; this only deletes the cookie.
+	http.SetCookie(w, &http.Cookie{
+		Name:     a.cookieName,
+		Path:     a.basePath,
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   a.secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 // clearMFACookie drops the mfa_pending cookie.
 func (a *BcryptTOTPAuth) clearMFACookie(w http.ResponseWriter) {
 	//nolint:gosec // Secure is configured per-environment; this cookie only deletes the mfa pending state.
@@ -436,6 +455,33 @@ func (a *BcryptTOTPAuth) clearMFACookie(w http.ResponseWriter) {
 		Secure:   a.secure,
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+// loginGET serves GET /login. A live session goes to the panel. A cookie whose MAC
+// is good but whose account was revoked (role changed, deactivated, password
+// rotated) must not: Require would send it straight back here, a redirect loop the
+// browser ends with ERR_TOO_MANY_REDIRECTS. It is dropped and the form is shown.
+// When the store cannot answer, the cookie may still be valid: keep it and ask
+// for a retry rather than signing the operator out over an outage.
+func (a *BcryptTOTPAuth) loginGET(w http.ResponseWriter, r *http.Request) {
+	sd, unknown := a.checkSession(r)
+	if sd != nil {
+		http.Redirect(w, r, a.basePath+"/", http.StatusSeeOther)
+		return
+	}
+	if unknown {
+		w.Header().Set("Retry-After", "5")
+		http.Error(w, "sign-in check is unavailable; try again in a few seconds", http.StatusServiceUnavailable)
+		return
+	}
+	if _, err := r.Cookie(a.cookieName); err == nil {
+		a.clearSessionCookie(w)
+	}
+	if _, ok := a.mfaFromRequest(r); ok {
+		a.renderMFA(r.Context(), w, "")
+		return
+	}
+	a.renderLogin(r.Context(), w, "")
 }
 
 // LoginHandler implements Authenticator: GET renders the form, POST runs the
@@ -452,15 +498,7 @@ func (a *BcryptTOTPAuth) LoginHandler() http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if r.Method != http.MethodPost {
-			if a.Verified(r) {
-				http.Redirect(w, r, a.basePath+"/", http.StatusSeeOther)
-				return
-			}
-			if _, ok := a.mfaFromRequest(r); ok {
-				a.renderMFA(r.Context(), w, "")
-				return
-			}
-			a.renderLogin(r.Context(), w, "")
+			a.loginGET(w, r)
 			return
 		}
 		const maxLoginBodyBytes = 4096
@@ -570,11 +608,25 @@ func (a *BcryptTOTPAuth) verifyPassword(w http.ResponseWriter, r *http.Request, 
 	// whitespace must still resolve. (Behavior change: logins are
 	// case-insensitive on email.)
 	email = strings.ToLower(strings.TrimSpace(email))
-	acct, err := a.store.GetByEmail(r.Context(), email)
+	verifier, compares := a.store.(CredentialVerifier)
+	var acct *Account
+	var err error
+	if compares {
+		acct, err = verifier.VerifyCredentials(r.Context(), email, password)
+		if err == nil && acct == nil {
+			err = ErrAccountNotFound // a verifier that returns neither an account nor an error refuses
+		}
+	} else {
+		acct, err = a.store.GetByEmail(r.Context(), email)
+	}
 	if err != nil {
 		// Equalize timing with the verify path: an unknown/inactive email must
 		// cost the same bcrypt work as a wrong password (no enumeration oracle).
-		_ = VerifyPassword(password, dummyPasswordHash)
+		// A CredentialVerifier store has compared the password itself (a wrong
+		// password ends here too), so it equalizes itself.
+		if !compares {
+			_ = VerifyPassword(password, dummyPasswordHash)
+		}
 		msg := i18n.From(r.Context()).ErrInvalidEmailOrPassword
 		if a.loginFailHint != nil {
 			if hint, ok := a.loginFailHint(r.Context(), email); ok {
@@ -586,7 +638,7 @@ func (a *BcryptTOTPAuth) verifyPassword(w http.ResponseWriter, r *http.Request, 
 		a.renderLogin(r.Context(), w, msg)
 		return nil, false
 	}
-	if !VerifyPassword(password, acct.PasswordHash) {
+	if !compares && !VerifyPassword(password, acct.PasswordHash) {
 		a.observer.Observe(OpBcryptLogin, OutcomeInvalidCredentials, time.Since(start))
 		w.WriteHeader(http.StatusUnauthorized)
 		a.renderLogin(r.Context(), w, i18n.From(r.Context()).ErrInvalidEmailOrPassword)
@@ -838,15 +890,7 @@ func (a *BcryptTOTPAuth) LogoutHandler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		//nolint:gosec // Secure is configured per-environment; logout only deletes the cookie.
-		http.SetCookie(w, &http.Cookie{
-			Name:     a.cookieName,
-			Path:     a.basePath,
-			MaxAge:   -1,
-			HttpOnly: true,
-			Secure:   a.secure,
-			SameSite: http.SameSiteLaxMode,
-		})
+		a.clearSessionCookie(w)
 		a.clearMFACookie(w)
 		http.Redirect(w, r, a.basePath+"/login", http.StatusSeeOther)
 	})
@@ -880,35 +924,43 @@ func (a *BcryptTOTPAuth) Require(next http.HandlerFunc) http.HandlerFunc {
 // crypto-valid session live for up to SessionTTL, trading availability
 // for instant revocation under a degraded store.
 func (a *BcryptTOTPAuth) liveSession(r *http.Request) *sessionData {
+	sd, _ := a.checkSession(r)
+	return sd
+}
+
+// checkSession is liveSession that also says when the answer is unknown: unknown
+// is true only when the store failed transiently and the session was denied
+// fail-closed, so a caller can tell "revoked" from "cannot tell right now".
+func (a *BcryptTOTPAuth) checkSession(r *http.Request) (sd *sessionData, unknown bool) {
 	c, err := r.Cookie(a.cookieName)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	sd, ok := a.parseToken(c.Value)
 	if !ok {
-		return nil
+		return nil, false
 	}
 	start := time.Now()
 	acct, err := a.store.GetByID(r.Context(), sd.UserID)
 	if err != nil {
 		if errors.Is(err, ErrAccountNotFound) {
-			return nil // account deleted -> revoke
+			return nil, false // account deleted -> revoke
 		}
 		a.observer.Observe(OpSessionRecheck, OutcomeError, time.Since(start))
 		if a.revocationFailOpen {
 			slog.Warn("auth: session recheck DB error — allowing crypto-valid token (RevocationFailOpen)", "err", err)
-			return sd // fail open only when explicitly requested
+			return sd, false // fail open only when explicitly requested
 		}
 		slog.Warn("auth: session recheck DB error — denying (fail-closed)", "err", err)
-		return nil // fail closed on transient DB error (default)
+		return nil, true // fail closed on transient DB error (default)
 	}
 	if acct == nil || !acct.Active || acct.Role != sd.Role {
-		return nil // deactivated, role changed, or store contract violation -> revoke
+		return nil, false // deactivated, role changed, or store contract violation -> revoke
 	}
 	if acct.PasswordChangedAt != nil && sd.Iat < acct.PasswordChangedAt.UnixMilli() {
-		return nil // password rotated after this token was issued -> revoke
+		return nil, false // password rotated after this token was issued -> revoke
 	}
-	return sd
+	return sd, false
 }
 
 // SessionFromRequest returns the validated, revocation-checked Session for r —

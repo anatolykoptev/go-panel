@@ -1,12 +1,12 @@
 # go-panel — developer quality gate. `make check` is the pre-merge contract.
 .RECIPEPREFIX = >
-.PHONY: check build vet test race lint vuln gen generate preflight-db
+.PHONY: check build vet test race lint vuln gen generate preflight-db vendor-ui vendorui-test
 
 # GOWORK=off — this repo must build standalone; a workspace file in an outer
 # directory would otherwise pull unrelated modules into every go command.
 export GOWORK = off
 
-check: build vet race lint vuln
+check: build vet race vendorui-test lint vuln
 
 build:
 > go build ./...
@@ -44,3 +44,29 @@ generate: gen
 # generic build/test failure).
 preflight-db:
 > ./scripts/preflight-db.sh
+
+# vendorui-test: tools/vendorui is a nested module (its parser dependency never
+# reaches a consumer), so the root `go test ./...` does not see it.
+vendorui-test:
+> cd tools/vendorui && go test -race ./...
+
+# vendor-ui: re-vendor Basecoat from the npm tarball, verifying the pinned
+# sha256 of every input, and refresh shell/internal/assets/VENDOR.md.
+# Deterministic: the same version yields the same bytes. Bump
+# BASECOAT_VERSION and the three input hashes together.
+BASECOAT_VERSION := 1.4.5
+BASECOAT_CSS_SHA := 6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd
+BASECOAT_CORE_SHA := da5bf06b4db5404c735182453625b2b92c41cf2f2075e5de025d055598b44770
+BASECOAT_DROPDOWN_SHA := e3bd0868cce15a1c51f03a814288a586279ed8cb8f59708aef794ce2c7f986df
+ASSETS := shell/internal/assets
+VENDOR_TMP := /tmp/go-panel-vendor-ui-$(BASECOAT_VERSION)
+BASECOAT_TARBALL := https://registry.npmjs.org/basecoat-css/-/basecoat-css-$(BASECOAT_VERSION).tgz
+vendor-ui:
+> set -eu; mkdir -p "$(VENDOR_TMP)"; \
+> (cd "$(VENDOR_TMP)" && npm pack --silent basecoat-css@$(BASECOAT_VERSION) >/dev/null && tar xzf basecoat-css-$(BASECOAT_VERSION).tgz); \
+> src="$(VENDOR_TMP)/package"; root="$$PWD"; cd tools/vendorui; \
+> run() { go run . "$$@" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(BASECOAT_VERSION); }; \
+> run strip --class sidebar --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/vendor/basecoat.css" --name vendor/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
+> run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/vendor/basecoat/basecoat.min.js" --name vendor/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
+> run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/vendor/basecoat/dropdown-menu.min.js" --name vendor/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
+> run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/vendor/BASECOAT-LICENSE.md" --name vendor/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"

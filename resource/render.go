@@ -29,8 +29,20 @@ func (p *Panel) RenderPage(w http.ResponseWriter, r *http.Request, title, active
 	// Strings are also set here, not only by Handler: a consumer's own route
 	// that calls RenderPage may never have passed through the panel's mux, and
 	// its sidebar must not fall back to English.
-	ctx := i18n.WithMerged(shell.ContextWithChrome(r.Context(), p.chromeStateFrom(r)), p.strings)
+	ctx := i18n.WithMerged(shell.ContextWithChrome(r.Context(), p.pageChrome(r)), p.strings)
 	return shell.Layout(title, p.navItemsFor(r.Context(), activeID), content).Render(ctx, w)
+}
+
+// pageChrome is chromeStateFrom plus the notifications bell, for a page behind
+// the guard. The bell is added here and not in chromeStateFrom because that also
+// runs for the login screen (withSkin), where nobody is signed in and the
+// NotificationSource must not be asked for a count.
+func (p *Panel) pageChrome(r *http.Request) shell.ChromeState {
+	st := p.chromeStateFrom(r)
+	if p.notif != nil {
+		st.Notifications = p.notif.chrome(r)
+	}
+	return st
 }
 
 // chromeStateFrom reads per-request chrome state from cookies and the session,
@@ -61,12 +73,16 @@ func (p *Panel) chromeStateFrom(r *http.Request) shell.ChromeState {
 	state.Skin = p.skinFor(r)
 	state.DefaultTheme = p.defTheme
 	state.Skins = p.offered
-	if p.settings != nil {
-		state.SettingsLink = p.settings.url
-	}
 	state.StaticBase = p.basePath + "/static"
 	state.CollapsedGroups = collapsedGroupsFromCookie(r)
 	state.Profile = p.profileFor(r)
+	if p.settings != nil {
+		// The single-user sidebar's item follows the same URL the gear does, so a
+		// consumer's own ProfileConfig.SettingsURL wins there too.
+		state.SettingsLink = state.Profile.SettingsURL
+		state.SettingsActive = p.settingsActive(r)
+	}
+	state.Brand = p.brand
 	return state
 }
 
@@ -155,6 +171,11 @@ func (p *Panel) profileFor(r *http.Request) shell.ProfileConfig {
 	if prof.SettingsURL == "" {
 		prof.SettingsURL = p.settingsURL // "" unless MountSettings set it
 	}
+	if prof.LogoutURL == "" {
+		// The panel's own route, so a custom BasePath signs out where it should
+		// (the shell's fallback is the literal /admin/logout).
+		prof.LogoutURL = p.basePath + "/logout"
+	}
 	s, ok := auth.SessionFrom(r.Context())
 	if !ok {
 		return prof
@@ -236,12 +257,17 @@ func (p *Panel) RenderError(ctx context.Context, w http.ResponseWriter, title st
 // chromeSkinned makes sure a context handed to RenderError (which has no
 // request to read cookies from) still renders in the panel's skin: when the
 // caller's chrome state names no skin/default theme the panel's own are filled
-// in, everything else the caller set is kept. A graphite panel returns ctx as is.
+// in, everything else the caller set is kept. The panel Brand is filled the
+// same way. A graphite, brand-less panel returns ctx as is.
 func (p *Panel) chromeSkinned(ctx context.Context) context.Context {
+	st := shell.ChromeFromContext(ctx)
+	if st.Brand.Mark == nil && p.brand.Mark != nil {
+		st.Brand = p.brand
+		ctx = shell.ContextWithChrome(ctx, st)
+	}
 	if !p.skinned() && p.defTheme == "" {
 		return ctx
 	}
-	st := shell.ChromeFromContext(ctx)
 	if st.Skin == "" {
 		st.Skin = p.skin
 	}

@@ -13,6 +13,9 @@ import (
 // admin.js already owns.
 const SkinCookie = "sb-k"
 
+// tileWhite is the light-theme card surface shared by the light skins.
+const tileWhite = "#ffffff"
+
 // Text is a short user-visible string per UI language ("ru", "en", ...). For
 // picks the entry for lang and falls back to English, so a registry entry that
 // has not been translated into a panel's language still renders.
@@ -62,14 +65,14 @@ var skinRegistry = []Skin{
 	{
 		Name:         SkinGraphite,
 		Label:        Text{"en": "Graphite", "ru": "Графит"},
-		Light:        Swatch{Ground: "#f3f3f3", Tile: "#ffffff", Ink: "#242424", Accent: "#005fb8"},
+		Light:        Swatch{Ground: "#f3f3f3", Tile: tileWhite, Ink: "#242424", Accent: "#005fb8"},
 		Dark:         Swatch{Ground: "#141414", Tile: "#1f1f1f", Ink: "#d6d6d6", Accent: "#0078d4"},
 		DefaultTheme: ThemeDark,
 	},
 	{
 		Name:         SkinIris,
 		Label:        Text{"en": "Iris", "ru": "Ирис"},
-		Light:        Swatch{Ground: "#eef0f6", Tile: "#ffffff", Ink: "#141729", Accent: "#5046e4"},
+		Light:        Swatch{Ground: "#eef0f6", Tile: tileWhite, Ink: "#141729", Accent: "#5046e4"},
 		Dark:         Swatch{Ground: "#0f1120", Tile: "#171a2c", Ink: "#eceef6", Accent: "#8b84ff"},
 		DefaultTheme: ThemeLight,
 		Head: func(base string) templ.Component {
@@ -77,6 +80,19 @@ var skinRegistry = []Skin{
 		},
 		AuthHead: func(base string) templ.Component {
 			return concat(templ.Raw(skinFontCSS(base)), irisTokens(), irisAuth())
+		},
+	},
+	{
+		Name:         SkinOxfoundry,
+		Label:        Text{"en": "OxFoundry", "ru": "Оксфаундри"},
+		Light:        Swatch{Ground: "#f2f4f7", Tile: tileWhite, Ink: "#111418", Accent: "#0b5fd3"},
+		Dark:         Swatch{Ground: "#111418", Tile: "#191c20", Ink: "#e9ecef", Accent: "#5b9bf0"},
+		DefaultTheme: ThemeLight,
+		Head: func(base string) templ.Component {
+			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryChrome())
+		},
+		AuthHead: func(base string) templ.Component {
+			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryAuth())
 		},
 	},
 }

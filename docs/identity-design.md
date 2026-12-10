@@ -2,7 +2,7 @@
 
 ## Overview
 
-Multi-role public authentication for the piter.now / city-guide platform. Two sibling systems live in go-panel — operator auth (`go-panel/auth`, existing HMACAuth) and public auth (`go-panel/identity`, this doc). They never share code paths, cookies, or stores.
+Multi-role public authentication for the piter.now / city-guide platform. Two sibling systems live in go-panel — operator auth (`go-panel/auth`: `HMACAuth`, `BcryptTOTPAuth`) and public auth (`go-panel/identity`, this doc). They never share code paths, cookies, or stores.
 
 **Scope of this document:** `go-panel/identity` — the reusable framework. Per-region storage lives in `go-grad/identitystore` (see `go-grad/docs/identity-auth-storage.md`).
 
@@ -27,10 +27,10 @@ Non-goals (deferred):
 | Dimension | Operator (existing) | Public (this doc) |
 |---|---|---|
 | Package | `go-panel/auth` | `go-panel/identity` |
-| Cookie name | (HMACAuth internal) | `pn_pub` |
+| Cookie name | `panel_admin` (default, `CookieName`) | `pn_pub` (`identity.DefaultCookieName`) |
 | Cookie scope | `Path=/admin`, host-only | exact-host (`piter.now`), no `Domain=` wildcard |
-| Session store | stateless HMAC token | opaque Redis hash |
-| DB schema | none (stateless) | `auth.*` in per-region PG |
+| Session store | stateless signed cookie (`BcryptTOTPAuth` also rechecks the account row on each request) | opaque Redis hash |
+| DB schema | none for `HMACAuth`; `panel_accounts` for `BcryptTOTPAuth` | `auth.*` in per-region PG |
 | Code sharing | zero | zero |
 
 A bug in public auth cannot escalate to operator privilege because they share zero code paths, zero cookie jars, and zero stores. `admin.piter.now` is a real operator subdomain; a `Domain=.piter.now` wildcard would leak `pn_pub` into the admin host — hence exact-host only.
@@ -39,92 +39,96 @@ A bug in public auth cannot escalate to operator privilege because they share ze
 
 ```
 go-panel/identity/
-  provider.go          # Provider interface + Registry
-  store.go             # UserStore interface
-  session.go           # SessionStore interface + RedisSessionStore
-  auth.go              # PublicAuthenticator (wires provider + store + session)
-  handlers.go          # HTTP handler builders: MagicStart, MagicVerify, Logout, LinkDevice
-  email.go             # EmailSender interface + generic SMTP impl + dev log-only impl
-  model.go             # User, Org, Membership, DeviceLink value types
-  magiclink/
-    provider.go        # MagicLinkProvider implements Provider
-    token.go           # token generation, storage, single-use verify
+  auth.go              # Config, PublicAuthenticator, New (wires provider + store + session)
+  handlers.go          # MagicStartHandler, MagicVerifyHandler, LogoutHandler, LinkDeviceHandler
+  store.go             # UserStore interface; User, Org, Membership value types
+  cookie.go            # CookieConfig, DefaultCookieConfig (pn_pub, exact-host)
+  hash.go              # ProviderUIDHasher (pepper-keyed HMAC-SHA256)
+  ratelimit.go         # RateLimiter interface, RateRule
+  observer.go          # Observer interface, NopObserver
+  provider/            # Provider interface + Registry (Kind: magic-link now)
+    magiclink/         # MagicLinkProvider: Start / Verify, single-use token in Redis
+  session/             # SessionStore interface + RedisSessionStore
+  email/               # EmailSender interface, SMTP sender, dev LogSender
+  ratelimit/           # RedisLimiter (fail-closed)
+  promobs/             # Prometheus Observer
 ```
 
-The framework is pure library code. It imports nothing from go-grad. go-grad imports it and wires concrete deps (pgxpool → UserStore impl, Redis → SessionStore, SMTP creds, pepper).
+Subpackages that pull a heavy dependency (redis, prometheus) are separate so a host
+that does not use them never compiles them (see CONTRIBUTING.md).
 
 ## Core Interfaces
 
 ### Provider
 
 ```go
-// Provider authenticates an identity claim and returns a normalized identifier.
-// Each provider has a unique string name (e.g. "email", "vk", "google").
+// Provider names and classifies an authentication method. Only KindMagicLink is
+// implemented; KindOAuth and KindPassword are reserved.
 type Provider interface {
     Name() string
-    // StartFlow begins the auth flow. For magic-link: sends email, stores token.
-    // Returns opaque data the handler passes to the response (e.g. "check your mail").
-    StartFlow(ctx context.Context, input FlowInput) (FlowStarted, error)
-    // CompleteFlow verifies a callback/token and returns the provider UID.
-    // provider UID is the raw string before HMAC (email address, VK user id, etc.).
-    CompleteFlow(ctx context.Context, callback FlowCallback) (ProviderUID string, err error)
+    Kind() Kind
 }
 
-type Registry struct { /* map[string]Provider, thread-safe */ }
+// Registry is a thread-safe map[string]Provider (provider.NewRegistry()).
+// The email magic-link flow is the *magiclink.MagicLinkProvider, which also has
+// Start(ctx, email) (token, err) and Verify(ctx, token) (ProviderIdentity, err);
+// identity.MagicProvider is the narrow interface the handlers consume.
 ```
 
 ### UserStore
 
 ```go
-// UserStore is implemented by go-grad/identitystore over pgxpool.
+// UserStore is the one seam a host implements, over its own database.
 type UserStore interface {
-    // UpsertIdentity finds or creates user+identity for (provider, providerUIDHmac).
-    // On create: inserts user row, identity row. On find: returns existing user.
-    // city_slug is carried from the session context.
-    UpsertIdentity(ctx context.Context, provider string, providerUIDHmac []byte, citySlug string) (*User, error)
-    // FindUser returns user by UUID. Used for session rehydration.
-    FindUser(ctx context.Context, userID uuid.UUID) (*User, error)
-    // ListOrgs returns org memberships for a user.
-    ListOrgs(ctx context.Context, userID uuid.UUID) ([]OrgMembership, error)
-    // LinkDevice records epid → user mapping (favorites merge).
-    LinkDevice(ctx context.Context, epid string, userID uuid.UUID) error
+    // UpsertIdentity finds or creates the user+identity for (provider, uidHash),
+    // recording email as the contact address. Returns the user id and whether
+    // a user was created.
+    UpsertIdentity(ctx context.Context, provider string, uidHash []byte, email string) (userID string, created bool, err error)
+    // GetUserSnapshot returns the session snapshot (identity + memberships).
+    GetUserSnapshot(ctx context.Context, userID string) (session.UserSnapshot, error)
+    // LinkDevice records an anonymous device (epid) -> user mapping.
+    LinkDevice(ctx context.Context, epid, userID string) error
 }
 ```
 
 ### SessionStore
 
 ```go
-type Session struct {
-    ID          string    // opaque 256-bit hex id (crypto/rand)
-    UserID      uuid.UUID
+// UserSnapshot is the session payload (identity + memberships at login time).
+type UserSnapshot struct {
+    UserID      string
     DisplayName string
     CitySlug    string
-    Orgs        []OrgMembership // snapshot, refreshed on rev bump
+    Orgs        []OrgRef // empty until the advertiser cabinet (NG2)
     Rev         int
+    IssuedAt    time.Time
     ExpiresAt   time.Time
 }
 
 type SessionStore interface {
-    Create(ctx context.Context, s Session) error          // SET pn_sess:<id> hash, TTL
-    Get(ctx context.Context, id string) (*Session, error) // HGETALL
-    Revoke(ctx context.Context, id string) error          // DEL + remove from user set
-    RevokeAll(ctx context.Context, userID uuid.UUID) error // logout-everywhere
-    Rotate(ctx context.Context, oldID string) (newID string, err error) // fixation defense
+    Create(ctx context.Context, snap UserSnapshot, ttl time.Duration) (sid string, err error)
+    Get(ctx context.Context, sid string) (UserSnapshot, error) // ErrSessionNotFound
+    Revoke(ctx context.Context, sid string) error              // idempotent
+    RevokeAllForUser(ctx context.Context, userID string) error // logout-everywhere
+    Rotate(ctx context.Context, oldSID string) (newSID string, err error) // fixation defense
 }
 ```
 
-Redis key layout:
-- `pn_sess:<id>` — hash with session fields, TTL = exp
-- `pn_user_sessions:<user_id>` — set of active session ids (for RevokeAll)
+Redis key layout (`session.RedisSessionStore`):
+- `pn_sess:<sid>` — hash with the snapshot fields, TTL = session lifetime
+- `pn_sess_user:<user_id>` — set of active sids (for `RevokeAllForUser`)
 
 ### EmailSender
 
 ```go
 type EmailSender interface {
-    SendMagicLink(ctx context.Context, to, link string) error
+    Send(ctx context.Context, to, subject, htmlBody, textBody string) error
 }
-// GenericSMTPSender: reads SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM from env.
-// DevLogSender: logs the link to stdout/slog, no network call. Active when SMTP_HOST="".
+// email.NewSMTPSender(email.SMTPConfig{Host, Port, Username, Password, From, FromName}):
+//   settings are injected by the host (read from env there), TLS is mandatory
+//   (implicit TLS on 465, otherwise required STARTTLS, fail-closed).
+// email.NewLogSender(logger): dev only, logs the message INCLUDING the magic link.
+//   Never wire it in production.
 ```
 
 ## Magic-Link Flow
@@ -135,41 +139,42 @@ User                   go-grad (/auth/magic/start)      Redis            Email
  │──POST email──────────────>│                             │               │
  │                           │── rate-limit check ────────>│               │
  │                           │   (per-email + per-IP)      │               │
- │                           │── generate token (32B rand) │               │
- │                           │── SET pn_ml:<token_hash> ──>│ TTL=15min     │
- │                           │      {email, city_slug}     │               │
+ │                           │── generate token (48B rand) │               │
+ │                           │── SET magic:<HMAC(selector)>│ TTL<=15min    │
+ │                           │      {email, HMAC(verifier)}│               │
  │                           │── EmailSender.Send ─────────────────────────>
- │<── 200 "check your mail" ─│                             │               │
+ │<── 204 (always) ──────────│                             │               │
  │                                                         │               │
  │<────── email arrives with /auth/magic/verify?token=... ─────────────────│
  │                                                                         │
  │──GET /auth/magic/verify?token=...──────────────────────>│               │
- │                           │── GETDEL pn_ml:<hash(token)>│ (single-use)  │
- │                           │── constant-time compare     │               │
+ │                           │── GETDEL magic:<HMAC(sel.)> │ (single-use)  │
+ │                           │── constant-time compare of the verifier MAC │
  │                           │── UpsertIdentity(provider_uid_hmac)         │
- │                           │── FindOrCreateUser                          │
+ │                           │── GetUserSnapshot                           │
  │                           │── Session.Create ───────────>│               │
  │                           │── Set-Cookie: pn_pub=<sid>  │               │
  │<── redirect to / ─────────│                             │               │
 ```
 
-Token design:
-- 32 bytes crypto/rand → hex-encode → that is the token in the email link
-- Stored in Redis as `pn_ml:<SHA256(token)>` so the plaintext never touches Redis
-- GETDEL (atomic): read + delete in one command → guaranteed single-use
-- `constant-time compare` via `crypto/subtle.ConstantTimeCompare` on the SHA256
+Token design (`identity/provider/magiclink`):
+- 48 bytes crypto/rand, base64url: a 16-byte selector and a 32-byte verifier; that is the token in the email link
+- Redis holds `magic:<base64url(HMAC-SHA256(selector, pepper))>` -> `{email, HMAC(verifier)}`, so neither part of the token is stored in the clear
+- TTL is capped at `magiclink.MaxTTL` (15 min) whatever is configured
+- GETDEL (atomic): read + delete in one command -> guaranteed single-use
+- The verifier MAC is compared in constant time (`hmac.Equal`); every failure returns the same `ErrInvalidToken` (no oracle)
 
-Rate limits (go-kit ratelimit):
-- Per-email: 5 start attempts / 15 min
-- Per-IP: 20 start attempts / 15 min
+Rate limits (`identity/ratelimit.RedisLimiter`, fail-closed; the framework only calls `Allow`):
+- Per-email and per-IP, from `Config.EmailRate` / `Config.IPRate` (the host chooses; `identity/README.md` shows 5/hour and 30/hour)
+- The per-IP key needs `Config.ClientIP` behind a proxy (SECURITY.md)
 
 ## Session Lifecycle
 
-1. **Login**: `Rotate("") → newID`; create session hash; set `pn_pub` cookie (HttpOnly, Secure, SameSite=Lax, exact-host, no Domain=).
-2. **Request**: Astro reads `pn_pub` cookie → `HGETALL pn_sess:<id>` → session struct. If exp < now or key missing → treat as logged-out. Zero HTTP calls to go-grad on normal render path.
+1. **Login**: `Sessions.Create(snapshot, SessionTTL)` mints a fresh sid; set `pn_pub` cookie (HttpOnly, Secure, SameSite=Lax, exact-host, no Domain=).
+2. **Request**: Astro reads `pn_pub` cookie → `HGETALL pn_sess:<sid>` → session struct. If exp < now or key missing → treat as logged-out. Zero HTTP calls to go-grad on normal render path.
 3. **go-grad down**: Astro fails the HGETALL (Redis still up) → still renders. F1 invariant: go-grad down → public p99 unchanged.
-4. **Logout**: `Revoke(id)` → DEL pn_sess:<id> + remove from user set → clear cookie.
-5. **Logout-everywhere**: `RevokeAll(userID)` → scan pn_user_sessions:<uid> set → DEL all sessions.
+4. **Logout**: `Revoke(sid)` → DEL pn_sess:<sid> + remove from user set → clear cookie.
+5. **Logout-everywhere**: `RevokeAllForUser(userID)` → read pn_sess_user:<uid> set → DEL all sessions.
 6. **Membership change**: bump user.rev in PG → next session create (or explicit refresh) writes updated Orgs snapshot. The `rev` field lets consumers detect stale snapshots.
 
 ## Cookie Spec
@@ -182,10 +187,12 @@ No `Domain=` attribute → exact-host binding to `piter.now`. Admin subdomain (`
 
 ## HTTP Handler Builders
 
-`PublicAuthenticator.MagicStartHandler() http.Handler` — rate-limited, calls provider.StartFlow, returns 200.
-`PublicAuthenticator.MagicVerifyHandler() http.Handler` — calls provider.CompleteFlow, upserts user, creates session, sets cookie, redirects.
-`PublicAuthenticator.LogoutHandler() http.Handler` — revokes session, clears cookie.
-`PublicAuthenticator.LinkDeviceHandler() http.Handler` — reads epid from request, calls store.LinkDevice, returns 204.
+Plain functions taking the `*PublicAuthenticator` from `identity.New`:
+
+`identity.MagicStartHandler(a)` — POST; rate-limited (per email, per IP); always answers 204 whatever happened (no user enumeration).
+`identity.MagicVerifyHandler(a)` — GET; verifies the token, upserts the user, creates the session, sets the cookie and the device link, redirects (to the same-origin `return` parameter, else root; a failed verify goes to `Config.LoginPath`).
+`identity.LogoutHandler(a)` — POST; revokes the session, clears the cookie, redirects.
+`identity.LinkDeviceHandler(a)` — POST; needs a live session (401 otherwise), reads the `epid` from the request, calls `store.LinkDevice`, answers 204.
 
 go-grad mounts these on its public mux at `/auth/magic/start`, `/auth/magic/verify`, `/auth/logout`, `/auth/device/link`.
 
@@ -221,13 +228,13 @@ The framework MUST NOT assume a single region: no package-level pepper, no packa
 | Property | Mechanism |
 |---|---|
 | provider_uid privacy (152-FZ) | identity-link index = HMAC-SHA256(value, per-region pepper from env); the user's email contact address is stored plaintext in `auth.users` per the ADR-002 amendment (operational need: email registered users). See ADR-002. |
-| Token single-use | Redis GETDEL (atomic); token in email is plaintext, only SHA256 in Redis |
-| Session fixation | Rotate(oldID) on login creates new session id, deletes old |
+| Token single-use | Redis GETDEL (atomic); the token in the email is plaintext, Redis holds only keyed HMACs of its selector and verifier |
+| Session fixation | every login mints a fresh sid (`Sessions.Create`); the id is never taken from the request. `SessionStore.Rotate` is available for a host that needs it |
 | Cookie isolation | Exact-host, no Domain= wildcard |
-| Magic-link rate limit | Per-email 5/15min + per-IP 20/15min via go-kit ratelimit |
+| Magic-link rate limit | Per-email and per-IP, `Config.EmailRate` / `IPRate`, via `identity/ratelimit.RedisLimiter` (fail-closed) |
 | Audit trail | sessions_audit table: every login/logout/revoke event with sid_hash, user_id, ip, provider |
-| Constant-time compare | crypto/subtle.ConstantTimeCompare on token hash verify |
-| RED metrics | auth_magic_start_total, auth_magic_verify_total{result="ok|invalid|expired"}, auth_session_revoke_total |
+| Constant-time compare | `hmac.Equal` on the verifier MAC |
+| Metrics | `auth_ops_total` (op, outcome) and `auth_op_duration_seconds` (op), from `identity/promobs` |
 
 ## CI Fitness Functions
 

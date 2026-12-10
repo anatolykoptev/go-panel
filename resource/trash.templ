@@ -85,10 +85,10 @@ templ trashSectionBlock(d trashPageData, s trashSection) {
 				<table class="crm-table">
 					<thead>
 						<tr>
-							for _, col := range s.Resource.Sort.Columns {
-								<th style={ colHeaderStyle(col) }>{ col.Label }</th>
+							for i, col := range s.Resource.Sort.Columns {
+								<th class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colHeaderStyle(col) }>{ col.Label }</th>
 							}
-							<th style="width:5rem"></th>
+							<th class="col-actions"></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -118,12 +118,15 @@ templ trashRow(d trashPageData, s trashSection, row Row) {
 	<tr>
 		for i, cell := range row.Cells {
 			if cell.HTML {
-				<td style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>@templ.Raw(cell.Value)</td>
+				<td class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>@templ.Raw(cell.Value)</td>
 			} else {
-				<td style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>{ cell.Value }</td>
+				<td class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>
+					<span class="cell-text" title={ cellTitle(cell) }>{ cell.Value }</span>
+					@cellSub(cell)
+				</td>
 			}
 		}
-		<td style="text-align:right;white-space:nowrap">
+		<td class="col-actions">
 			// No hx-target/hx-swap: restoreHandler answers HX-Refresh, so htmx
 			// reloads the page rather than swapping this row. Carrying swap
 			// attributes that never fire would suggest a row-level exchange that
@@ -132,7 +135,7 @@ templ trashRow(d trashPageData, s trashSection, row Row) {
 			<button
 				type="button"
 				class="row-undo"
-				hx-post={ d.BasePath + "/" + s.Resource.Name + "/" + row.ID + "/restore" }
+				hx-post={ resourceRowPath(d.BasePath, s.Resource.Name, row.ID, "/restore") }
 				hx-vals={ csrfVals(d.CSRFToken) }
 				aria-label={ str.RestoreRowLabel(row.ID) }
 			>{ str.Undo }</button>

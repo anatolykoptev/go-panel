@@ -419,7 +419,13 @@ func TestTOTPConfirm_WrongPassword_StaysDisabled(t *testing.T) {
 	}
 
 	// Same code + right password still confirms (the rejected attempt ran the
-	// password check first and never consumed the step).
+	// password check first and never consumed the step). Confirm validates at
+	// skew 0 against the wall clock, and this test can run for many seconds
+	// under -race: when the 30s step rolled over since the code was made,
+	// take the code of the current step instead of failing on the clock.
+	if time.Now().Unix()/30 != now.Unix()/30 {
+		code = validCodeForSecret(t, secret, time.Now())
+	}
 	w = totpPost(t, p, cookie, "/admin/"+totpTestPrefix+"/confirm/", url.Values{
 		"code":             {code},
 		"current_password": {"pw"},

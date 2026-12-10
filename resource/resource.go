@@ -76,6 +76,12 @@ const (
 type Cell struct {
 	Value string
 	HTML  bool // when true, Value is rendered as raw HTML (must be trusted/escaped by caller)
+	// Sub is an optional second line under Value, muted and one line (a label's
+	// operator, a name's e-mail). Always escaped text; ignored when HTML is set.
+	Sub string
+	// Title is the tooltip. Empty falls back to Value for text long enough to be
+	// clipped (see TimeCell, which puts the ISO instant here).
+	Title string
 }
 
 // Row is one table row in a list response.
@@ -218,6 +224,12 @@ type Resource struct {
 	Sort   admintable.Spec
 	Filter admintable.FilterSpec
 	Scope  tenant.Scope // city_slug scope; empty = global
+
+	// ColumnKinds overrides how a list column is sized, keyed by
+	// Sort.Columns[].Key. Absent keys get the default: first column primary,
+	// Align "right" numeric, the rest compact (see ColumnKind). Register panics
+	// on a key that names no column.
+	ColumnKinds map[string]ColumnKind
 
 	// Views is an optional closed set of modes for this resource, rendered as
 	// filter chips beside the other filters and delivered to the Lister as
@@ -368,6 +380,14 @@ type Resource struct {
 	//   - Writer.Load and Writer.Save are called with that row's ID.
 	// Requires Writer to be non-nil (Register panics otherwise).
 	SingleRow bool
+
+	// SettingsPage is the ID of a SettingsPage entry (one with a URL equal to
+	// this Resource's list path). When set, the Resource's list, detail and form
+	// pages render inside the settings frame with that entry active, and the
+	// Resource adds no sidebar item: it lives behind the gear. Register panics
+	// when the settings area is not mounted or has no such entry (checked at
+	// the first Handler()).
+	SettingsPage string
 }
 
 // Panel is the minimal composition root go-panel provides.
@@ -401,12 +421,21 @@ type Panel struct {
 	// skin and defTheme are Config.Skin / Config.DefaultTheme, stored raw: the
 	// shell resolves them (total) at render time, so there is one resolution point.
 	skin, defTheme string
+	// brand is Config.Brand: the optional product identity rendered in the
+	// sidebar header and on the login page. Zero value = no brand.
+	brand shell.Brand
 	// offered is the skins the Appearance picker lists and the sb-k cookie may
 	// select: Config.Skin's resolved skin first, then Config.Skins. Empty = no
 	// picker (the zero value), which keeps every request path as it was.
 	offered []shell.Skin
-	// settings is the settings area (MountSettings); nil = not mounted.
+	// settings is the settings area (mounted by default, or by MountSettings);
+	// nil = not mounted (opted out, or not finalized yet).
 	settings *settingsArea
+	// settingsOff is set by MountSettings(SettingsConfig{Disabled: true}).
+	settingsOff bool
+	// notifCfg is Config.Notifications; notif is the mounted feature (nil = no bell).
+	notifCfg NotificationsConfig
+	notif    *notifArea
 	// settingsURL is the area's URL when the sidebar's Settings item should
 	// point at it (the consumer left ProfileConfig.SettingsURL empty).
 	settingsURL string
@@ -547,6 +576,13 @@ type Config struct {
 	// It reaches pages rendered through the layout; graphite's own login and MFA
 	// pages carry a dark-only palette and stay dark whatever the default is.
 	DefaultTheme string
+	// Brand is the panel's optional product identity: a mark (a templ.Component,
+	// typically a small inline SVG) plus the product name, rendered at 26 px +
+	// 18 px in the sidebar header and on the default login page. The zero value
+	// renders the plain text title exactly as before — byte-identical output.
+	// A consumer-supplied LoginTempl is the consumer's own page and does not
+	// inherit the brand row.
+	Brand shell.Brand
 	// Skins turns on the sidebar theme control: the skins an operator may choose
 	// between (names from shell.Skins(): shell.SkinGraphite, shell.SkinIris). An
 	// unknown name panics in New, because a typo would otherwise be an option
@@ -561,6 +597,9 @@ type Config struct {
 	// Empty (the zero value) means no control and no cookie handling: every page
 	// renders byte-identically to a panel without this field.
 	Skins []string
+	// Notifications turns on the bell in the sidebar and the notifications page
+	// when its Source is set (ADR-007). The zero value renders nothing.
+	Notifications NotificationsConfig
 }
 
 // New creates a Panel with the given config.
@@ -601,7 +640,9 @@ func New(cfg Config) *Panel {
 		profileName: cfg.ProfileName,
 		skin:        cfg.Skin,
 		defTheme:    cfg.DefaultTheme,
+		brand:       cfg.Brand,
 		offered:     offeredSkins(cfg.Skin, cfg.Skins),
+		notifCfg:    cfg.Notifications,
 	}
 	// Mount standard routes.
 	p.mux.Handle(bp+"/static/", http.StripPrefix(bp+"/static", shell.StaticHandler()))
@@ -652,16 +693,17 @@ func (p *Panel) skinned() bool {
 // picker reports whether the theme picker is enabled (Config.Skins non-empty).
 func (p *Panel) picker() bool { return len(p.offered) > 0 }
 
-// withSkin puts the panel's skin and theme on every request context of a
-// skinned panel, so pages that are not rendered through Layout's own
+// withSkin puts the panel's skin, theme and brand on every request context of
+// a panel that uses them, so pages that are not rendered through Layout's own
 // chromeStateFrom — the login and MFA screens the authenticators mount on the
-// mux — carry the skin too. A graphite panel (the zero value) is passed
-// through untouched: same context, same bytes.
+// mux — carry them too. A graphite, brand-less panel (the zero value) is
+// passed through untouched: same context, same bytes.
 func (p *Panel) withSkin(next http.Handler) http.Handler {
 	// A picker panel is wrapped whatever its default skin is: the operator's
 	// cookie may name a skin the default does not, and the login screen has to
-	// follow it.
-	if !p.skinned() && !p.picker() {
+	// follow it. A branded panel is wrapped whatever its skin is: the login
+	// screen renders the brand row.
+	if !p.skinned() && !p.picker() && p.brand.Mark == nil {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -801,6 +843,19 @@ func (p *Panel) handleIndex(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, n.URL, http.StatusSeeOther)
 		return
 	}
+	// Nothing in the sidebar to open, but a page the consumer hosts behind the
+	// gear may be open to this operator (a Resource with SettingsPage has no nav
+	// item): land there rather than on a placeholder with no way onward. The
+	// built-in pages alone do not count, so a panel with nothing registered keeps
+	// its placeholder.
+	if a := p.settings; a != nil {
+		for _, e := range a.visiblePages(r, a.account(r)) {
+			if e.title == nil { // a consumer page, not a built-in
+				http.Redirect(w, r, e.hrefIn(a), http.StatusSeeOther)
+				return
+			}
+		}
+	}
 	// No accessible resources registered — return a minimal placeholder page.
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write([]byte("<html><body><h1>" + html.EscapeString(p.strings.IndexHeading) +
@@ -878,13 +933,16 @@ func Register(p *Panel, r Resource) {
 	}
 	validateRoleConfig(p, r)
 	validateViewsConfig(r)
+	validateColumnKinds(r)
 	validateFilterLabels(r)
 	validateFilterGroupLabels(r)
 	validateTrashConfig(r)
 	validateRelationsConfig(&r)
 	p.resources = append(p.resources, r)
 
-	addNavEntry(p, r)
+	if r.SettingsPage == "" {
+		addNavEntry(p, r)
+	}
 
 	listHandler := p.makeListHandler(r)
 	mountListRoutes(p, r, listHandler)
@@ -1017,7 +1075,7 @@ func mountListRoutes(p *Panel, r Resource, listHandler func(http.ResponseWriter,
 				listHandler(w, req, nav, false)
 				return
 			}
-			editURL := p.basePath + "/" + r.Name + "/" + rows[0].ID + "/edit"
+			editURL := resourceRowPath(p.basePath, r.Name, rows[0].ID, "/edit")
 			if render.IsHTMX(req) {
 				w.Header().Set("HX-Redirect", editURL)
 				w.WriteHeader(http.StatusOK)
@@ -1194,7 +1252,7 @@ func (p *Panel) requireTenant(next http.HandlerFunc) http.HandlerFunc {
 		if err != nil || !ok {
 			slog.WarnContext(r.Context(), "resource: tenant-denied",
 				"tenant", t.CitySlug,
-				"path", r.URL.Path,
+				"path", sanitizeForLog(r.URL.Path),
 				"method", r.Method,
 				"err", err,
 			)
@@ -1302,9 +1360,9 @@ func detailHandler(p *Panel, r Resource) http.HandlerFunc {
 			sessVal := p.sessionValue(req)
 			d.CSRFToken = csrf.Issue(p.csrfKey, sessVal, csrf.DefaultTTL)
 		}
-		content := detailPageContent(d)
+		content, req := p.inSettingsFrame(req, r, detailPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, content)
-		renderCtx := shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req))
+		renderCtx := shell.ContextWithChrome(req.Context(), p.pageChrome(req))
 		if err := layoutComp.Render(renderCtx, w); err != nil {
 			slog.Error("resource: render detail page", "resource", r.Name, "id", strconv.Quote(sanitizeForLog(id)), "err", err)
 			http.Error(w, "render failed", http.StatusInternalServerError)
@@ -1394,8 +1452,9 @@ func newFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			Locales:      p.locales,
 			ActiveLocale: p.locales.Default,
 		}
-		layoutComp := shell.Layout(p.title, nav, formPageContent(d))
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		formContent, req := p.inSettingsFrame(req, rr, formPageContent(d))
+		layoutComp := shell.Layout(p.title, nav, formContent)
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render new form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -1450,8 +1509,9 @@ func editFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			Locales:      p.locales,
 			ActiveLocale: loc,
 		}
-		layoutComp := shell.Layout(p.title, nav, formPageContent(d))
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
+		layoutComp := shell.Layout(p.title, nav, formContent)
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render edit form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
@@ -1723,6 +1783,23 @@ func restoreHandler(p *Panel, r Resource) http.HandlerFunc {
 	}
 }
 
+// resourceRowPath builds a per-row URL under a resource:
+// {basePath}/{resourceName}/{id}{suffix}. It is the single escaping point for
+// every row-level link and hx-post target the framework emits: id is a database
+// value, and a slug containing '/', '?' or '#' concatenated raw either stops
+// matching the {id} single-segment route or, after browser normalisation, aims
+// the POST at a different resource's route. PathEscape rather than the isIDRune
+// allowlist: the allowlist exists for the ?restorable= toast, where dropping a
+// non-id-shaped value is correct, but a valid slugged id must still reach its
+// own row here — escaped, not dropped.
+//
+// Note this cannot fix the id "..": browsers normalise %2e%2e back to a dot
+// segment before the request leaves, so no escaping survives. Consumers keying
+// rows on arbitrary strings must keep ".." out of their ids regardless.
+func resourceRowPath(basePath, resourceName, id, suffix string) string {
+	return basePath + "/" + resourceName + "/" + url.PathEscape(id) + suffix
+}
+
 // restorableIDParam sanitises the ?restorable= value before it reaches a URL in
 // the rendered toast. Anything that is not a plain id is dropped rather than
 // escaped: the parameter exists to name a row this admin just deleted, and a
@@ -1812,8 +1889,9 @@ func renderValidationErrors(w http.ResponseWriter, req *http.Request, p *Panel, 
 		Locales:      p.locales,
 		ActiveLocale: loc,
 	}
-	layoutComp := shell.Layout(p.title, nav, formPageContent(d))
-	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req)), w); err != nil {
+	formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
+	layoutComp := shell.Layout(p.title, nav, formContent)
+	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.pageChrome(req)), w); err != nil {
 		slog.Error("resource: render validation errors", "resource", r.Name, "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 	}
@@ -2092,6 +2170,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		// whole affordance and there is no second place to keep in step.
 		if r.Writer != nil && r.Writer.Delete != nil && r.Writer.Restore != nil {
 			data.CSRFToken = csrf.Issue(p.csrfKey, p.sessionValue(req), csrf.DefaultTTL)
+			// A dropped id is intended: the toast is a convenience; the row stays restorable from the trash view.
 			data.RestorableID = restorableIDParam(q.Get("restorable"))
 		}
 
@@ -2100,9 +2179,9 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			return
 		}
 
-		content := listPageContent(data)
+		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)
-		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
+		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
 			slog.Error("resource: render list page", "resource", r.Name, "err", err)
 			http.Error(w, "render failed", http.StatusInternalServerError)
 		}
@@ -2250,11 +2329,11 @@ func validateFilterGroupLabels(r Resource) {
 // time for the same misconfiguration; this covers a page that mounts without it.
 func (p *Panel) CSRFToken(r *http.Request) string {
 	if len(p.csrfKey) < minCSRFKeyLen {
-		slog.Error("resource: CSRFToken called without a usable Config.CSRFKey", "path", r.URL.Path)
+		slog.Error("resource: CSRFToken called without a usable Config.CSRFKey", "path", sanitizeForLog(r.URL.Path))
 		return ""
 	}
 	if _, ok := p.auth.(sessionCookier); !ok {
-		slog.Error("resource: CSRFToken: authenticator has no SessionCookieName()", "path", r.URL.Path)
+		slog.Error("resource: CSRFToken: authenticator has no SessionCookieName()", "path", sanitizeForLog(r.URL.Path))
 		return ""
 	}
 	return csrf.Issue(p.csrfKey, p.sessionValue(r), csrf.DefaultTTL)

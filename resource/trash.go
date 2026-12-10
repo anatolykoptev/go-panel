@@ -161,7 +161,7 @@ func (p *Panel) handleTrash(w http.ResponseWriter, req *http.Request) {
 	}
 
 	layoutComp := shell.Layout(p.title, p.activeNav(ctx, trashNavID), trashPageContent(d))
-	renderCtx := shell.ContextWithChrome(ctx, p.chromeStateFrom(req))
+	renderCtx := shell.ContextWithChrome(ctx, p.pageChrome(req))
 	if err := layoutComp.Render(renderCtx, w); err != nil {
 		slog.ErrorContext(ctx, "resource: render trash page", "err", err)
 		http.Error(w, "render failed", http.StatusInternalServerError)

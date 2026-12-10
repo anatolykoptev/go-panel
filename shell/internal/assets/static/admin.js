@@ -672,7 +672,66 @@
   document.addEventListener('keydown',function(e){
     if(e.key!=='Escape') return;
     if(!sb||!sb.classList.contains('sidebar--open')) return;
+    // an open bell panel takes this Escape first (the browser closes it); the drawer waits for the next one
+    if(document.querySelector('#gp-notif-pop:popover-open')) return;
     closeDrawer();
     if(toggle) toggle.focus();
+  });
+})();
+
+;(function(){
+  // Notifications bell: a disclosure on a native popover="auto". The browser owns
+  // open (popovertarget), Escape (focus returns to the bell) and outside click; this
+  // block adds three things it cannot know. (1) The list is fetched by htmx every
+  // time the panel opens (never stale). (2) Tab leaving the panel closes it (a
+  // disclosure, not a modal). (3) A list swap that replaces the focused control
+  // (Mark read) would drop focus to <body>: the focused row's index is read before
+  // the swap and focus moves to the same row's first control after it. No state
+  // outlives one swap. The markup exists only when a NotificationSource is set.
+  var bell=document.querySelector('[data-gp-bell]');
+  var pop=document.getElementById('gp-notif-pop');
+  if(!bell||!pop) return;
+  var at=-1, first=false;
+  // The same query that makes the panel a bottom sheet (notifStyles): the sheet
+  // covers the bell, so there focus moves into the panel on open and the panel closes
+  // when focus returns to the bell. On the desktop focus stays on the bell.
+  var sheet=window.matchMedia('(max-width:767px)');
+  function head(){return pop.querySelector('.gp-np-all')||pop.querySelector('.gp-np-foot a')||pop;}
+  pop.addEventListener('toggle',function(e){
+    if(e.newState==='closed'){ at=-1; first=false; return; }
+    if(sheet.matches){ first=true; head().focus(); }
+    if(window.htmx) htmx.ajax('GET',bell.dataset.menuUrl,{target:'#gp-notif-body',swap:'innerHTML'});
+  });
+  function leave(e){
+    var to=e.relatedTarget;
+    if(pop.matches(':popover-open')&&to&&!pop.contains(to)&&to!==bell) pop.hidePopover();
+  }
+  pop.addEventListener('focusout',leave);
+  bell.addEventListener('focusout',leave);
+  bell.addEventListener('focus',function(){
+    if(sheet.matches&&pop.matches(':popover-open')) pop.hidePopover();
+  });
+  function isBody(e){return e.detail&&e.detail.target&&e.detail.target.id==='gp-notif-body';}
+  // A list swap replaces the focused control: remember the row (or the footer, -2)
+  // before it and put focus on its replacement after, instead of letting it drop to <body>.
+  document.body.addEventListener('htmx:beforeSwap',function(e){
+    var a=document.activeElement;
+    if(!isBody(e)||a===pop||!pop.contains(a)) return;
+    var li=a.closest('.gp-np-item');
+    at=li?Array.prototype.indexOf.call(li.parentNode.children,li):(a.closest('.gp-np-foot')?-2:0);
+  });
+  document.body.addEventListener('htmx:afterSettle',function(e){
+    if(!isBody(e)||!pop.matches(':popover-open')) return;
+    if(first){ first=false; at=-1; head().focus(); return; }
+    if(at===-1) return;
+    var i=at; at=-1;
+    var a=document.activeElement;
+    if(a!==pop&&pop.contains(a)) return;
+    var t=null;
+    if(i>=0){
+      var rows=pop.querySelectorAll('.gp-np-item');
+      for(var k=i;k<rows.length&&!t;k++) t=rows[k].querySelector('a,button');
+    }
+    (t||pop.querySelector('.gp-np-foot a')||pop).focus();
   });
 })();

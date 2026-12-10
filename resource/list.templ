@@ -38,12 +38,9 @@ type listPageData struct {
 	Selected url.Values
 }
 
-// rowPath builds a per-row URL under this resource: {basePath}/{name}/{id}.
-//
-// PathEscape because id is a database value. A slug with a slash in it does not
-// error, it silently builds a URL pointing somewhere else.
+// rowPath builds a per-row URL under this resource; resourceRowPath owns the escaping rationale.
 func rowPath(d listPageData, id string, suffix string) string {
-	return d.BasePath + "/" + d.Resource.Name + "/" + url.PathEscape(id) + suffix
+	return resourceRowPath(d.BasePath, d.Resource.Name, id, suffix)
 }
 
 // rowDetailHref is where a row's FIRST cell links to, or "" for no link.
@@ -151,14 +148,14 @@ templ listPageContent(d listPageData) {
 		// toast stays, which is the safe direction.
 		<div class="undo-toast" data-undo-after="5000" role="status">
 			<span>{ s.Deleted(d.Resource.Title) }</span>
-			<form method="POST" action={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name + "/" + d.RestorableID + "/restore") }>
+			<form method="POST" action={ templ.SafeURL(rowPath(d, d.RestorableID, "/restore")) }>
 				<input type="hidden" name={ csrfFormField } value={ d.CSRFToken }/>
 				<button type="submit" class="row-undo">{ s.Undo }</button>
 			</form>
 		</div>
 	}
 	<div class="page-header">
-		<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
+		<div class="list-head">
 			<div>
 				<h2>{ d.Resource.Title }</h2>
 				<p>{ s.Total(d.Total) }</p>
@@ -166,8 +163,7 @@ templ listPageContent(d listPageData) {
 			if d.Resource.Writer != nil {
 				<a
 					href={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name + "/new") }
-					class="pm7-button pm7-button--primary"
-					style="text-decoration:none;white-space:nowrap"
+					class="pm7-button pm7-button--primary list-new"
 				>{ s.New }</a>
 			}
 		</div>
@@ -182,7 +178,7 @@ templ listPageContent(d listPageData) {
 // sort/filter/pagination click has no target and htmx silently does nothing.
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
-		<div class="crm-table-scroll">
+		<div class="crm-table-scroll" role="region" tabindex="0" aria-label={ d.Resource.Title }>
 			@listTable(d)
 		</div>
 		@pagination(d)
@@ -211,8 +207,8 @@ templ filterBar(d listPageData) {
 			hx-trigger="change, submit"
 		>
 			if len(d.Resource.Views) > 0 {
-				<div style="display:flex;gap:.25rem;align-items:center">
-					<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ viewsLabel(s, d.Resource) }</span>
+				<div class="filter-group">
+					<span class="filter-caption">{ viewsLabel(s, d.Resource) }</span>
 					for _, v := range d.Resource.Views {
 						<button
 							type="submit"
@@ -225,8 +221,8 @@ templ filterBar(d listPageData) {
 			}
 			for _, f := range d.Resource.Filter.Filters {
 				if len(f.Allowed) > 0 {
-					<div style="display:flex;gap:.25rem;align-items:center">
-						<span style="font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em">{ filterCaption(d.Resource, f.Key) }</span>
+					<div class="filter-group">
+						<span class="filter-caption">{ filterCaption(d.Resource, f.Key) }</span>
 						for _, a := range f.Allowed {
 							<button
 								type="submit"
@@ -239,10 +235,10 @@ templ filterBar(d listPageData) {
 				} else {
 					<input
 						type="search"
+						class="filter-search"
 						name={ f.Key }
 						value={ d.Selected.Get(f.Key) }
 						placeholder={ s.SearchPlaceholder(filterCaption(d.Resource, f.Key)) }
-						style="padding:.375rem .625rem;background:var(--pm7-input);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-primary);font-family:var(--font-sans);font-size:.8125rem"
 					/>
 				}
 			}
@@ -256,8 +252,8 @@ templ listTable(d listPageData) {
 	<table class="crm-table" data-stack="cards" id={ d.Resource.Name + "-table" }>
 		<thead>
 			<tr>
-				for _, col := range d.Resource.Sort.Columns {
-					<th style={ colHeaderStyle(col) }>
+				for i, col := range d.Resource.Sort.Columns {
+					<th class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colHeaderStyle(col) }>
 						if col.Sortable {
 							<a
 								class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
@@ -276,7 +272,7 @@ templ listTable(d listPageData) {
 					</th>
 				}
 				if d.Resource.Writer != nil {
-					<th style="width:4rem"></th>
+					<th class="col-actions"></th>
 				}
 			</tr>
 		</thead>
@@ -285,7 +281,7 @@ templ listTable(d listPageData) {
 				<tr>
 					<td
 						colspan={ listColspan(d) }
-						style="text-align:center;color:var(--text-muted);padding:2rem"
+						class="crm-table-empty"
 					>
 						{ s.NoResults }
 					</td>
@@ -316,29 +312,30 @@ templ listRow(d listPageData, row Row) {
 	<tr class={ templ.KV("row-emphasis", row.Emphasis) }>
 		for i, cell := range row.Cells {
 			if i == 0 && detailHref != "" {
-				<td style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
+				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
 					// Plain string, never templ.SafeURL: SafeURL is the opt-OUT
 					// of templ's URL sanitiser, so casting a consumer-supplied
 					// Row.Href to it renders javascript: verbatim in the href.
-					<a class="row-name" href={ detailHref }>{ cell.Value }</a>
+					<span class="cell-text" title={ cellTitle(cell) }><a class="row-name" href={ detailHref }>{ cell.Value }</a></span>
+					@cellSub(cell)
 				</td>
 			} else if cell.HTML {
-				<td style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>@templ.Raw(cell.Value)</td>
+				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>@templ.Raw(cell.Value)</td>
 			} else {
-				<td style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>{ cell.Value }</td>
+				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
+					<span class="cell-text" title={ cellTitle(cell) }>{ cell.Value }</span>
+					@cellSub(cell)
+				</td>
 			}
 		}
 		if d.Resource.Writer != nil {
-			<td style="text-align:right;white-space:nowrap">
-				<a
-					href={ rowPath(d, row.ID, "/edit") }
-					style="font-size:.75rem;color:var(--text-secondary);text-decoration:none"
-				>{ s.Edit }</a>
+			<td class="col-actions">
+				<a class="row-edit" href={ rowPath(d, row.ID, "/edit") }>{ s.Edit }</a>
 				if d.Resource.Writer.Restore != nil && d.CSRFToken != "" {
 					<button
 						type="button"
 						class="row-delete"
-						hx-post={ d.BasePath + "/" + d.Resource.Name + "/" + row.ID + "/delete" }
+						hx-post={ rowPath(d, row.ID, "/delete") }
 						hx-vals={ csrfVals(d.CSRFToken) }
 						hx-target="closest tr"
 						hx-swap="outerHTML"
@@ -348,6 +345,13 @@ templ listRow(d listPageData, row Row) {
 			</td>
 		}
 	</tr>
+}
+
+// cellSub is the muted second line of a cell, when it has one.
+templ cellSub(c Cell) {
+	if c.Sub != "" {
+		<span class="cell-sub" title={ c.Sub }>{ c.Sub }</span>
+	}
 }
 
 // deletedRow replaces a row the operator just deleted: dimmed, and offering the
@@ -365,11 +369,11 @@ templ deletedRow(d listPageData, id string, label string) {
 		<td colspan={ listColspanExceptActions(d) } class="row-deleted-label">
 			{ s.Deleted(label) }
 		</td>
-		<td style="text-align:right;white-space:nowrap">
+		<td class="col-actions">
 			<button
 				type="button"
 				class="row-undo"
-				hx-post={ d.BasePath + "/" + d.Resource.Name + "/" + id + "/restore" }
+				hx-post={ rowPath(d, id, "/restore") }
 				hx-vals={ csrfVals(d.CSRFToken) }
 				hx-target="closest tr"
 				hx-swap="outerHTML"
@@ -400,10 +404,10 @@ templ paginationInner(d listPageData) {
 					hx-target={ "#" + d.Resource.Name + "-region" }
 					hx-swap="outerHTML"
 					hx-push-url="true"
-					style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none"
+					class="page-link"
 				>&larr; { s.Prev }</a>
 			}
-			<span style="padding:.375rem .75rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.8125rem">
+			<span class="page-status">
 				{ fmt.Sprintf("%d / %d", d.Page, d.TotalPages) }
 			</span>
 			if d.Page < d.TotalPages {
@@ -413,14 +417,14 @@ templ paginationInner(d listPageData) {
 					hx-target={ "#" + d.Resource.Name + "-region" }
 					hx-swap="outerHTML"
 					hx-push-url="true"
-					style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none"
+					class="page-link"
 				>{ s.Next } &rarr;</a>
 				<a
 					href={ templ.SafeURL(pageHref(d, d.Page+1)) }
 					hx-get={ appendURL(d) }
 					hx-target={ "#" + d.Resource.Name + "-table tbody" }
 					hx-swap="beforeend"
-					style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none"
+					class="page-link"
 				>{ s.LoadMore } &darr;</a>
 			}
 		</div>
