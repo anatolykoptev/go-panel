@@ -5,7 +5,7 @@ and hashes are listed in [shell/internal/assets/VENDOR.md](shell/internal/assets
 
 | Material | Licence | Where |
 |---|---|---|
-| [Basecoat](https://basecoatui.com) 1.4.5 (CSS and the core and dropdown-menu scripts) | MIT, Copyright (c) 2025 Ronan Berder | `shell/internal/assets/static/vendor/`, licence in `BASECOAT-LICENSE.md` beside it |
+| [Basecoat](https://basecoatui.com) 1.4.5 (CSS and the core and dropdown-menu scripts) | MIT, Copyright (c) 2025 Ronan Berder | `shell/internal/assets/static/third_party/`, licence in `BASECOAT-LICENSE.md` beside it |
 | [Lucide](https://lucide.dev) icons `info`, `triangle-alert`, `circle-check`, `circle-x` (paths in `resource/notifications.templ`) | ISC, Copyright (c) Lucide Icons and Contributors | notification level icons |
 | htmx | 0BSD | `shell/internal/assets/static/htmx.min.js` |
 | Skin fonts | see the `LICENSE-*.txt` files | `shell/internal/assets/static/fonts/` |

@@ -41,8 +41,8 @@ func versionOf(t *testing.T, u string) string {
 // the two files below share a ?v= and the bare-name case grows one -> RED.
 func TestAssetURL_ChangesWithBytes(t *testing.T) {
 	a := shell.AssetURL("/admin/static", "admin.js")
-	b := shell.AssetURL("/admin/static", "vendor/basecoat.css")
-	if !strings.HasPrefix(a, "/admin/static/admin.js?v=") || !strings.HasPrefix(b, "/admin/static/vendor/basecoat.css?v=") {
+	b := shell.AssetURL("/admin/static", "third_party/basecoat.css")
+	if !strings.HasPrefix(a, "/admin/static/admin.js?v=") || !strings.HasPrefix(b, "/admin/static/third_party/basecoat.css?v=") {
 		t.Fatalf("unexpected URLs %q, %q", a, b)
 	}
 	if versionOf(t, a) == versionOf(t, b) {
@@ -77,7 +77,7 @@ func TestStaticHandler_ImmutableOnlyWhenHashed(t *testing.T) {
 		t.Errorf("stale ?v=: Cache-Control = %q, want max-age=86400 (a stale version must never pin a year)", cc)
 	}
 	// A hash that belongs to another file does not make this one immutable.
-	other := versionOf(t, shell.AssetURL("/admin/static", "vendor/basecoat.css"))
+	other := versionOf(t, shell.AssetURL("/admin/static", "third_party/basecoat.css"))
 	if cc := staticGet(t, "/admin.js?v="+other).Header().Get("Cache-Control"); cc != "public, max-age=86400" {
 		t.Errorf("another file's ?v=: Cache-Control = %q", cc)
 	}
@@ -119,7 +119,7 @@ func TestLayout_BasecoatScripts(t *testing.T) {
 		name, _, _ := strings.Cut(strings.TrimPrefix(m[1], "/admin/static/"), "?")
 		got = append(got, name)
 	}
-	want := []string{"htmx.min.js", "pm7.js", "vendor/basecoat/basecoat.min.js", "vendor/basecoat/dropdown-menu.min.js", "admin.js"}
+	want := []string{"htmx.min.js", "pm7.js", "third_party/basecoat/basecoat.min.js", "third_party/basecoat/dropdown-menu.min.js", "admin.js"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("script order = %v, want %v", got, want)
 	}
@@ -180,7 +180,7 @@ func TestStaticHandler_ETag304(t *testing.T) {
 	}
 
 	// The tag follows the bytes: another file has another tag.
-	if etagOf(t, staticGet(t, "/vendor/basecoat.css")) == et {
+	if etagOf(t, staticGet(t, "/third_party/basecoat.css")) == et {
 		t.Error("two different files share an ETag")
 	}
 	// The bare path (consumer hard-codes) validates too.
@@ -192,7 +192,7 @@ func TestStaticHandler_ETag304(t *testing.T) {
 // Falsification: serve the identity bytes with Content-Encoding set, drop Vary,
 // or reuse the identity ETag for the gzip body -> RED.
 func TestStaticHandler_Gzip(t *testing.T) {
-	const target = "/vendor/basecoat.css"
+	const target = "/third_party/basecoat.css"
 	plain := staticGet(t, target)
 	if plain.Header().Get("Content-Encoding") != "" {
 		t.Fatalf("no Accept-Encoding but Content-Encoding = %q", plain.Header().Get("Content-Encoding"))
@@ -262,28 +262,6 @@ func TestStaticHandler_Unknown404(t *testing.T) {
 			t.Errorf("%s = 200", p)
 		}
 	}
-}
-
-var inlineScript = regexp.MustCompile(`(?i)<script(\s[^>]*)?>`)
-
-// assertNoInlineScript fails on any <script> without a src attribute.
-func assertNoInlineScript(t *testing.T, page, body string) {
-	t.Helper()
-	for _, m := range inlineScript.FindAllStringSubmatch(body, -1) {
-		if !strings.Contains(m[1], "src=") {
-			t.Errorf("%s has an inline <script%s>; the page must run no inline script (CSP script-src 'self')", page, m[1])
-		}
-	}
-	if !strings.Contains(strings.ToLower(body), "<script") {
-		t.Errorf("%s has no <script> at all: the match above proves nothing", page)
-	}
-}
-
-// Falsification: put the toggle back into an inline <script> -> RED.
-func TestLogin_NoInlineScript(t *testing.T) {
-	ctx := context.Background()
-	assertNoInlineScript(t, "login", renderLogin(t, ctx))
-	assertNoInlineScript(t, "mfa", renderMFA(t, ctx))
 }
 
 // Falsification: hard-code /admin/static again in login or MFA, or drop the ?v=

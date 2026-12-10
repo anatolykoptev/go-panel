@@ -15,17 +15,17 @@ var sidebarClass = regexp.MustCompile(`\.sidebar(?:[^-\w\\]|$)`)
 //
 // Falsification: re-vendor the unstripped basecoat.cdn.min.css -> 140+ matches -> RED.
 func TestBasecoat_NoSidebarSelectors(t *testing.T) {
-	rec := staticGet(t, "/vendor/basecoat.css")
+	rec := staticGet(t, "/third_party/basecoat.css")
 	if rec.Code != 200 || rec.Body.Len() < 100_000 {
-		t.Fatalf("vendor/basecoat.css not served (%d, %d bytes)", rec.Code, rec.Body.Len())
+		t.Fatalf("third_party/basecoat.css not served (%d, %d bytes)", rec.Code, rec.Body.Len())
 	}
 	if n := len(sidebarClass.FindAllString(rec.Body.String(), -1)); n != 0 {
-		t.Errorf("vendor/basecoat.css still has %d .sidebar class selectors", n)
+		t.Errorf("third_party/basecoat.css still has %d .sidebar class selectors", n)
 	}
 	// Stripping must not have eaten unrelated rules.
 	for _, keep := range []string{".dropdown-menu{", ".badge", "--color-accent"} {
 		if !strings.Contains(rec.Body.String(), keep) {
-			t.Errorf("vendor/basecoat.css lost %q", keep)
+			t.Errorf("third_party/basecoat.css lost %q", keep)
 		}
 	}
 }
