@@ -9,6 +9,9 @@
 // and builds a scratch consumer module that imports the module's packages
 // through a replace directive.
 //
+// It packs the working directory, so run it on a clean checkout (CI does): an
+// uncommitted embedded file would be in the zip here and absent from a release.
+//
 // usage: modzipcheck [moduleDir] [pkg ...]   (default: . and the packages below)
 package main
 
