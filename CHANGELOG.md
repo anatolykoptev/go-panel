@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.29](https://github.com/anatolykoptev/go-panel/compare/v0.23.28...v0.23.29) (2026-12-10)
+
+
+### Added
+
+* **auth:** CredentialVerifier, an AccountStore that compares the password itself ([#248](https://github.com/anatolykoptev/go-panel/issues/248)) ([1eee2c9](https://github.com/anatolykoptev/go-panel/commit/1eee2c9e3fb31c5ba11019de4ad423ae103376cc))
+
 ## [0.23.28](https://github.com/anatolykoptev/go-panel/compare/v0.23.27...v0.23.28) (2026-12-09)
 
 
