@@ -240,6 +240,20 @@
 		.sidebar-profile-name{font-size:.8125rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 		.sidebar-profile-role{font-size:.6875rem;font-family:var(--font-mono);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.0625rem}
 		.sidebar.collapsed .sidebar-profile-info,.sidebar.collapsed .sidebar-profile{overflow:hidden;opacity:0;height:0;padding:0}
+		/* ── Settings gear: an SVG button in the profile row, beside the name ──
+		   32px hit target, 16px icon in currentColor. In the icon rail the row is
+		   hidden, so .sidebar-rail-only (an ordinary rail item) takes over. */
+		.sidebar-gear{position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:var(--radius);color:var(--text-secondary);text-decoration:none;transition:color .15s,background-color .15s}
+		.sidebar-gear:hover{color:var(--text-primary);background:var(--accent-glow)}
+		.sidebar-gear:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+		.sidebar-gear.active{color:var(--accent-text);background:var(--accent-soft)}
+		.sidebar-gear-badge{position:absolute;top:-.125rem;right:-.125rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning);font-family:var(--font-mono);font-size:.6875rem;font-weight:600;line-height:.75rem;text-align:center;font-variant-numeric:tabular-nums}
+		.gp-gear-icon{display:block;flex-shrink:0}
+		.sidebar-icon .gp-gear-icon{margin:0 auto}
+		.sidebar-rail-only{display:none}
+		.sidebar.collapsed .sidebar-rail-only{display:flex}
+		.sidebar-rail-only{position:relative}
+		.sidebar.collapsed .sidebar-rail-only .sidebar-count{display:block;position:absolute;top:.125rem;right:.5rem;margin:0;padding:0 .25rem;font-size:.6875rem;background:var(--warning-bg);color:var(--warning);border-color:var(--warning)}
 		/* ── Sidebar collapse (icon-rail 220→56px) ────────────────────────────
 		   CSS ported from go-nerv internal/admin/templates/layout.html:67-86.
 		   cubic-bezier(.4,0,.2,1) = standard material ease-in-out. */

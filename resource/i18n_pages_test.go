@@ -275,7 +275,7 @@ func i18nResourcePages(t *testing.T, rec *i18nRecorder, o i18nOpts, mode *trashM
 		o.cfg(&cfg)
 	}
 	p := resource.New(cfg)
-	p.SetProfile(shell.ProfileConfig{SettingsURL: "/admin/settings"})
+	p.SetProfile(shell.ProfileConfig{SettingsURL: "/admin/settings", SettingsBadge: func(context.Context) string { return "3" }})
 	kitchen := i18nKitchen(mode)
 	if o.res != nil {
 		o.res(&kitchen)

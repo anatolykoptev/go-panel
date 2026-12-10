@@ -63,6 +63,7 @@ func (p *Panel) chromeStateFrom(r *http.Request) shell.ChromeState {
 	state.Skins = p.offered
 	if p.settings != nil {
 		state.SettingsLink = p.settings.url
+		state.SettingsActive = p.settingsActive(r)
 	}
 	state.StaticBase = p.basePath + "/static"
 	state.CollapsedGroups = collapsedGroupsFromCookie(r)

@@ -368,6 +368,14 @@ type Resource struct {
 	//   - Writer.Load and Writer.Save are called with that row's ID.
 	// Requires Writer to be non-nil (Register panics otherwise).
 	SingleRow bool
+
+	// SettingsPage is the ID of a SettingsPage entry (one with a URL equal to
+	// this Resource's list path). When set, the Resource's list, detail and form
+	// pages render inside the settings frame with that entry active, and the
+	// Resource adds no sidebar item: it lives behind the gear. Register panics
+	// when the settings area is not mounted or has no such entry (checked at
+	// the first Handler()).
+	SettingsPage string
 }
 
 // Panel is the minimal composition root go-panel provides.
@@ -408,8 +416,11 @@ type Panel struct {
 	// select: Config.Skin's resolved skin first, then Config.Skins. Empty = no
 	// picker (the zero value), which keeps every request path as it was.
 	offered []shell.Skin
-	// settings is the settings area (MountSettings); nil = not mounted.
+	// settings is the settings area (mounted by default, or by MountSettings);
+	// nil = not mounted (opted out, or not finalized yet).
 	settings *settingsArea
+	// settingsOff is set by MountSettings(SettingsConfig{Disabled: true}).
+	settingsOff bool
 	// settingsURL is the area's URL when the sidebar's Settings item should
 	// point at it (the consumer left ProfileConfig.SettingsURL empty).
 	settingsURL string
@@ -884,7 +895,9 @@ func Register(p *Panel, r Resource) {
 	validateRelationsConfig(&r)
 	p.resources = append(p.resources, r)
 
-	addNavEntry(p, r)
+	if r.SettingsPage == "" {
+		addNavEntry(p, r)
+	}
 
 	listHandler := p.makeListHandler(r)
 	mountListRoutes(p, r, listHandler)
@@ -1302,7 +1315,7 @@ func detailHandler(p *Panel, r Resource) http.HandlerFunc {
 			sessVal := p.sessionValue(req)
 			d.CSRFToken = csrf.Issue(p.csrfKey, sessVal, csrf.DefaultTTL)
 		}
-		content := detailPageContent(d)
+		content, req := p.inSettingsFrame(req, r, detailPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, content)
 		renderCtx := shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req))
 		if err := layoutComp.Render(renderCtx, w); err != nil {
@@ -1394,7 +1407,8 @@ func newFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			Locales:      p.locales,
 			ActiveLocale: p.locales.Default,
 		}
-		layoutComp := shell.Layout(p.title, nav, formPageContent(d))
+		formContent, req := p.inSettingsFrame(req, rr, formPageContent(d))
+		layoutComp := shell.Layout(p.title, nav, formContent)
 		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
 			slog.Error("resource: render new form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
@@ -1450,7 +1464,8 @@ func editFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			Locales:      p.locales,
 			ActiveLocale: loc,
 		}
-		layoutComp := shell.Layout(p.title, nav, formPageContent(d))
+		formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
+		layoutComp := shell.Layout(p.title, nav, formContent)
 		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
 			slog.Error("resource: render edit form", "resource", r.Name, "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
@@ -1829,7 +1844,8 @@ func renderValidationErrors(w http.ResponseWriter, req *http.Request, p *Panel, 
 		Locales:      p.locales,
 		ActiveLocale: loc,
 	}
-	layoutComp := shell.Layout(p.title, nav, formPageContent(d))
+	formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
+	layoutComp := shell.Layout(p.title, nav, formContent)
 	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.chromeStateFrom(req)), w); err != nil {
 		slog.Error("resource: render validation errors", "resource", r.Name, "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -2118,7 +2134,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			return
 		}
 
-		content := listPageContent(data)
+		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)
 		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.chromeStateFrom(req)), w); err != nil {
 			slog.Error("resource: render list page", "resource", r.Name, "err", err)

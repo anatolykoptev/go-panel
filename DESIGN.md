@@ -562,14 +562,29 @@ A consumer's own `LoginTempl` is its own page and is not skinned.
 
 ### Settings area and the theme choice
 
-`Panel.MountSettings(resource.SettingsConfig{...})` mounts a settings *area*, the
-GitHub / Linear / Stripe shape: `{base}/settings` redirects (302) to the first page
-the operator may see, each page is `{base}/settings/<id>/`, and a left
-sub-navigation lists them in two groups (a horizontally scrolling row at ≤767px).
-It also points the sidebar's «Настройки» item at the area: `ProfileConfig.SettingsURL`
-when the consumer left it empty, and an item of its own in the single-user sidebar.
-A panel that never calls `MountSettings` serves no route, renders no link and is
-byte-identical to before (goldens in `shell/testdata/`; `TestSettings_NotMountedMeansNoRouteNoLink`).
+The settings *area* (the GitHub / Linear / Stripe shape) is **on by default**: every
+panel mounts it at the first `Handler()` call, with no call from the consumer.
+`{base}/settings` redirects (302) to the first page the operator may see, each
+page is `{base}/settings/<id>/`, and a left sub-navigation lists them in two
+groups (a horizontally scrolling row at ≤767px). A **gear** button in the sidebar's
+profile row, right of the operator's name, opens it (see [The gear](#the-gear)).
+
+- **Account rows come with the authenticator.** `*auth.BcryptTOTPAuth` exposes its
+  store (`AccountStore()`), so profile e-mail, change password and sign out
+  elsewhere work with no wiring; `HMACAuth` has no per-operator identity and gets
+  Appearance only. A store that cannot back a row (no `auth.EpochStore`, no
+  `CSRFKey` of 32 bytes) simply does not get it, and the default logs why.
+- **Opt out:** `p.MountSettings(resource.SettingsConfig{Disabled: true})`. No route,
+  no link.
+- **Extend, never double-mount.** `MountSettings` may be called any number of
+  times before `Handler()`: pages are appended, a `Store` fills in an area that had
+  none, a duplicate page ID panics. `Panel.AddSettingsPage(page)` registers one
+  page and mounts the default area first when nothing has. An explicit
+  `MountSettings(SettingsConfig{})` with no `Store` means no account rows even
+  though the authenticator could supply one. The default yields (logs, never
+  panics) to a Resource or `MountPage` already named `settings`.
+- The sidebar's gear (and the single-user sidebar's Settings item) point at the area
+  (`ProfileConfig.SettingsURL` when the consumer left it empty).
 
 | Group | Page | Shown when |
 |---|---|---|
@@ -641,6 +656,35 @@ through `chromeStateFrom` (`RenderPage`, list, detail, forms, validation re-rend
 and MFA get it from `withSkin`, which is on for a panel that is skinned **or** offers a choice;
 `RenderError` follows it when the caller passes the request's context. The light/dark toggle is
 independent (`sb-t`); the Режим radios and the sidebar toggle share `setTheme`, so they stay in step.
+
+### Consumer pages in the frame, and the gear
+
+A consumer page the framework body cannot express still sits inside the frame:
+
+| Need | Hook |
+|---|---|
+| A page whose body you render | `SettingsPage{ID, Title, BodyFunc}` (above) |
+| A page served at its OWN route (own handler, own status codes, own gate) | `SettingsPage{ID, Title, URL: "/admin/queue/", RequiredRole}`: a sub-nav entry only, no `/settings/<id>/` route; `RequiredRole` hides the link, the route keeps its own gate |
+| A count on that entry | `SettingsPage.Badge func(ctx) string` (contract of `NavItem.Badge`; wrap a count in `shell.CachedBadge`) |
+| Render any body inside the frame (a POST result, a form that re-renders with errors) | `Panel.RenderSettings(w, r, activeID, status, title, subtitle, body)`; `title == ""` leaves the heading to the body |
+| A Resource (a list of rows) inside the frame | `Resource.SettingsPage = "<id>"` of a `URL` entry equal to its list path: list, detail and forms render in the frame with that entry active, and the Resource adds no sidebar item. `Register` order does not matter; an unknown ID panics at the first `Handler()` |
+| Header actions on that list | `Resource.Header` (the list header slot), not a second mechanism |
+
+#### The gear
+
+`shell.ProfileConfig` carries it: with `SettingsURL` set (the area does it) the
+profile row ends in a 32 x 32 button with a 16 px SVG gear (stroke 1.75,
+`currentColor`, never a glyph), hover `--accent-glow`, focus ring as every sidebar
+control. It is `.active` (`--accent-soft` ground, `--accent-text`,
+`aria-current="page"`) on any page of the area, on a `URL` entry's page and on
+anything rendered through `RenderSettings`. `ProfileConfig.SettingsBadge func(ctx)
+string` draws a `--warning` count pip on its top-right corner and names it:
+`aria-label`/`title` become `Strings.SettingsWaiting` ("Settings, 2 waiting").
+Collapsed (icon-rail) mode hides the profile row, so the same entry is also drawn
+as an ordinary rail item (`.sidebar-rail-only`, tooltip and badge kept). The
+single-user sidebar shows that rail item always. `ProfileConfig.LegacySettingsRow`
+brings back the pre-gear separate row. Goldens: the `i18n` goldens carry the gear;
+`chrome_zero_golden.html` moved by CSS only.
 
 **Roadmap (phase 2, not built):** profile editing with confirmation, a device list, notification
 channels, interface language, an audit log, and a shared staff / roles / invitations primitive.

@@ -18,6 +18,7 @@ var english = Strings{
 
 	Logout:             "Logout",
 	Settings:           "Settings",
+	SettingsWaiting:    "Settings, %s waiting",
 	ToggleSidebar:      "Toggle sidebar",
 	OpenNavigation:     "Open navigation",
 	SwitchToLightTheme: "Switch to light theme",

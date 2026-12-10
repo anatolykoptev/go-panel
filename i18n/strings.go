@@ -37,6 +37,7 @@ type Strings struct {
 	// Sidebar chrome.
 	Logout             string
 	Settings           string
+	SettingsWaiting    string // aria-label/tooltip of the gear with a badge; one %s (the count)
 	ToggleSidebar      string
 	OpenNavigation     string
 	SwitchToLightTheme string // aria-label of the theme toggle while dark
