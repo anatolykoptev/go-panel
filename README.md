@@ -60,7 +60,7 @@ oxpulse-admin, go-grad.
 
 Every exported component of [`components`](./components/), one row each. **Pick from
 this table before writing any markup of your own** — the catalogue is enforced by
-`components/catalogue_doc_test.go`, so it cannot drift from the code. Shared
+`components/catalogue_doc_test.go`, which fails when an exported component is not named in this section. Shared
 primitives used across rows: `Tone`, `Variant` and `Trend` are the closed colour /
 button-look / direction enums (never pass a CSS class); `PostAction` +
 `HiddenField` are the CSRF-carrying POST-form primitive behind every mutating
@@ -78,27 +78,32 @@ control; the severity/state enums are `NoticeLevel`, `StepState`, `SpanTone`,
 | BarList | Horizontal rows scaled to a caller-declared shared total, never to the largest row | Comparing rows honestly against the same total — survey answers, named choices | `components.BarListView(components.BarList{Rows: []components.BarRow{{Label: "Yes", Count: 42, Highlight: true, Note: "you"}}, Total: 120})` |
 | Columns | Vertical time-series bars scaled to the series maximum, with the current period accented | Counts over days, weeks or months | `components.ColumnsView(components.Columns{Series: []components.Column{{Label: "Mon", Value: 5}}, Current: 0})` |
 | Timeline | Notes, status changes (From → To chips) and system events in time order | The history of one record on its detail page | `components.Timeline([]components.TimelineItem{{Kind: components.TimelineStatus, From: components.TimelineChip{Label: "new"}, To: components.TimelineChip{Label: "paid"}}})` |
-| QueueList | A list of heterogeneous actionable rows, at most three actions per row | An action queue: leads, expiring placements, unpaid invoices | `components.QueueList([]components.QueueRow{{Title: "Lead #5", Actions: []components.RowAction{{Label: "Approve", Variant: components.VariantPrimary, Post: post}}}})` — `components.QueueRowView(row)` re-renders one row for an htmx fragment |
+| QueueList | A list of heterogeneous actionable rows, at most three actions per row | An action queue: leads, expiring placements, unpaid invoices | `components.QueueList([]components.QueueRow{{Title: "Lead #5", Actions: []components.RowAction{{Label: "Approve", Variant: components.VariantPrimary, Post: &post}}}})` — `components.QueueRowView(row)` re-renders one row for an htmx fragment |
 | Grouped list | A titled white panel (`Group`) containing compact rows with a title, secondary line, value or action | A short read-only or lightly actionable list inside a detail page — never a hand-written table | `components.Group("Read most", "Pages read more than once")` wrapping `components.ListRows([]components.ListRow{{Title: "Page", Href: "/admin/pages/7", Value: "12"}})` — `components.ListRowView(row)` re-renders one row for an htmx fragment |
 | Stepper | An ordered lifecycle with a terminal outcome step and a hint line | Showing — and advancing — a record's workflow state | `components.StepperView(components.Stepper{Steps: []components.Step{{Label: "Paid", State: components.StepCurrent}}, Labels: components.StepperLabels{Done: "done"}})` |
 | Funnel | Labelled bars scaled to the largest count, with exact numbers as text | Stage conversion of a pipeline | `components.FunnelView(components.Funnel{Bars: []components.FunnelBar{{Label: "Won", Count: 3, Tone: components.ToneGreen}}})` |
 | Notice | A page-level severity message with an optional trailing link | A warning, a caveat, a blocked-action banner | `components.NoticeView(components.Notice{Level: components.NoticeWarn, Title: "Estimate", Text: "Totals exclude refunds"})` |
-| OccupancyBoard | A month-grid of lease spans per row, free gaps as links, zoom control | The time axis of positions over 6/12/18 months | `components.OccupancyBoard(components.Occupancy{Rows: []components.OccupancyRow{{Num: 1, Label: "Board 1"}}, Spans: []components.Span{{Row: 1, Tone: components.SpanHold}}, Labels: components.OccupancyLabels{}})` |
+| OccupancyBoard | A month-grid of lease spans per row, free gaps as links, zoom control | The time axis of positions over 6/12/18 months | `components.OccupancyBoard(components.Occupancy{Rows: []components.OccupancyRow{{Num: 1, Label: "Board 1"}}, Spans: []components.Span{{Row: 1, From: from, To: to, Tone: components.SpanHold}}, Start: start, Months: 6, Today: today, GapHref: "/admin/leases/new?row={row}&from={from}&to={to}", ZoomHref: "/admin/occupancy?months={months}", Labels: components.OccupancyLabels{}})` — free-gap links appear only when `GapHref` is set |
 | UnitStrip | Numbered state tiles (free/hold/sold/…) wrapping inside a list cell | The state-today of many rows — a stacking-plan cell | `components.UnitStrip(components.UnitRow{Units: []components.Unit{{Num: 3, Tone: components.UnitSale}}, Labels: components.UnitLabels{}})` — `components.UnitLegend(labels)` once above the list |
 | Switch | An on/off setting that posts on click and swaps in place | A boolean setting that flips without leaving the page | `components.SwitchView(components.Switch{Action: "/admin/toggle", Token: csrfToken, Fields: []components.SwitchField{{Name: "id", Value: "7"}}, On: true, Label: "Collector enabled"})` |
-| Theme controls | Segmented skin choice with colour swatches, and a light/dark choice | The theme rows of a settings page (data built by `shell.ThemeRows`) | `components.ThemeSkinControlView(components.ThemeChoice{Skins: []components.ThemeSkin{{Value: "pm7", Light: components.Swatch{}, Dark: components.Swatch{}}}})` / `components.ThemeModeControlView(choice)` |
+| Theme controls | Segmented skin choice with colour swatches, and a light/dark choice | The theme rows of a settings page (a `ThemeChoice` of `ThemeSkin` options, each with a light and dark `Swatch`, built by `shell.ThemeRows`) | `components.ThemeSkinControlView(choice)` with `choice` from `shell.ThemeRows` (the skin control shows only with two or more skins) / `components.ThemeModeControlView(choice)` |
 | Settings frame | Titled sections of label+control rows inside a sub-navigated settings layout | Any settings page | `components.SettingsLayoutView(components.SettingsLayout{Nav: []components.SettingsNavGroup{{Items: []components.SettingsNavItem{{Title: "General", URL: "/admin/settings"}}}}})` wrapping `components.SettingsSectionView(components.SettingsSection{Rows: []components.SettingsRow{{Label: "Enabled"}}})` — `components.SettingsRowView(row)` for one row |
 | PostAction | Not visual itself: the real `<form method=post>` + hx-post primitive behind Stepper steps, queue actions and switches | Any state-changing action — never a bare GET link | `components.PostAction{URL: "/admin/x/approve", Token: csrfToken, Fields: []components.HiddenField{{Name: "id", Value: "7"}}, Target: "#row-7"}` |
 
-`Badge`/`Pagination` are **not** here on purpose: they are rendered by the framework
-itself (`resource` list chrome, sidebar badges) — you declare them, you never call them.
+`Badge`/`Pagination` are **not** here on purpose: the standard list pagination and the
+sidebar badges are rendered by the framework itself (`resource` list chrome, a
+`NavItem.Badge` callback) — you declare them, you never call them. A status chip on a
+custom page uses `.badge` with `components.Tone`.
 
 ## Building a new admin on go-panel — checklist
 
 1. **Scope with `tenant`.** A tenant is any scope key — a city, a company, a client.
    Declare `Scope: tenant.Scope{Column: "p.company_slug"}` on the resource and resolve
    the tenant at request entry with `tenant.PathResolver` (`/admin/tenant/{slug}/…`)
-   or `tenant.SubdomainResolver`; the framework injects the WHERE unconditionally.
+   or `tenant.SubdomainResolver`; the framework injects the WHERE unconditionally, but
+   your `Lister` must apply `ListQuery.WhereConds` / `WhereArgs` to its SQL. Set
+   `Config.TenantAuthorizer` as well: the default (`tenant.GlobalOnlyAuthorizer`) allows
+   only the built-in global tenant and denies every other.
 2. **A list of rows is a `resource.Resource`.** Always — even when the rows are
    computed (`Lister` is arbitrary SQL, `GROUP BY` included). Never hand-write a
    `<table>`.
