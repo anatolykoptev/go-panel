@@ -77,7 +77,7 @@ vendor-ui:
 	(cd "$(VENDOR_TMP)" && npm pack --silent basecoat-css@$(BASECOAT_VERSION) >/dev/null && tar xzf basecoat-css-$(BASECOAT_VERSION).tgz); \
 	src="$(VENDOR_TMP)/package"; root="$$PWD"; cd tools/vendorui; \
 	run() { go run . "$$@" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(BASECOAT_VERSION); }; \
-	run strip --class sidebar --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
+	run strip --class sidebar --drop-bare --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
 	run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
 	run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
 	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"; \

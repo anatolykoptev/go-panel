@@ -11,7 +11,7 @@ Paths are relative to `shell/internal/assets/static/`.
 
 | Asset | Version | Source | sha256 of input | sha256 of output | Transform |
 |---|---|---|---|---|---|
-| `third_party/basecoat.css` | 1.4.5 | https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.4.5.tgz `dist/basecoat.cdn.min.css` | `6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd` | `2885cde17d44c301f70257d1d236083c82281cce2ec9c275dbb08183cac189b6` | strip --class sidebar |
+| `third_party/basecoat.css` | 1.4.5 | https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.4.5.tgz `dist/basecoat.cdn.min.css` | `6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd` | `22630788b9896e63cabe1a027a8cf85b5c3584737837b881d915df072bafc120` | strip --class sidebar --drop-bare |
 | `third_party/basecoat/basecoat.min.js` | 1.4.5 | https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.4.5.tgz `dist/js/basecoat.min.js` | `da5bf06b4db5404c735182453625b2b92c41cf2f2075e5de025d055598b44770` | `da5bf06b4db5404c735182453625b2b92c41cf2f2075e5de025d055598b44770` | verbatim |
 | `third_party/basecoat/dropdown-menu.min.js` | 1.4.5 | https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.4.5.tgz `dist/js/dropdown-menu.min.js` | `e3bd0868cce15a1c51f03a814288a586279ed8cb8f59708aef794ce2c7f986df` | `e3bd0868cce15a1c51f03a814288a586279ed8cb8f59708aef794ce2c7f986df` | verbatim |
 | `third_party/BASECOAT-LICENSE.md` | 1.4.5 | https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.4.5.tgz `LICENSE.md` | `160a6cea26ff1931297957499ab739e94c4bc79ecea18b490c9f533fa76ace78` | `160a6cea26ff1931297957499ab739e94c4bc79ecea18b490c9f533fa76ace78` | verbatim |
