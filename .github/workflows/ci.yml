@@ -95,6 +95,14 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go build ./...
+      # What a consumer downloads is the module zip, not this checkout: pack it as the
+      # proxy does, unzip, and build a scratch consumer against it (a go:embed path
+      # under vendor/ is in the checkout but not in the zip). Same command locally.
+      - name: Module zip builds for a consumer
+        timeout-minutes: 5
+        run: make modzipcheck
+      - name: tools/vendorui tests (nested module, not covered by go test ./...)
+        run: make vendorui-test
       - name: Verify templ codegen is fresh
         run: |
           go tool templ generate ./...
