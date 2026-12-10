@@ -1,13 +1,19 @@
 package shell
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/anatolykoptev/go-panel/shell/internal/assets"
 )
@@ -80,15 +86,150 @@ func cacheControlFor(urlPath, v string) string {
 	return shortCache
 }
 
-// staticHandler is the asset file server shared by StaticHandler.
+// compressible reports whether an embedded file is text worth gzipping. Fonts and
+// images are already compressed: gzip would spend CPU and could grow them.
+func compressible(name string) bool {
+	switch path.Ext(name) {
+	case ".css", ".js", ".mjs", ".svg", ".json", ".html", ".txt", ".md", ".map", ".xml":
+		return true
+	}
+	return false
+}
+
+// gzipAsset is the gzip representation of an embedded text file. Its ETag is the
+// hash of the compressed bytes, so a different compressor output never reuses a
+// validator that named another stream (RFC 9110 8.8.1: a strong ETag names one
+// representation).
+type gzipAsset struct {
+	body []byte
+	etag string
+}
+
+// gzipped holds, per embedded name, the gzip representation of a compressible
+// file. It is built once, when the handler is constructed: the assets are
+// immutable for the life of the binary.
+var (
+	gzipOnce sync.Once
+	gzipped  map[string]gzipAsset
+)
+
+func gzippedAssets() map[string]gzipAsset {
+	gzipOnce.Do(func() {
+		gzipped = map[string]gzipAsset{}
+		sub, err := fs.Sub(assets.StaticFS, "static")
+		if err != nil {
+			panic("shell: failed to sub static FS: " + err.Error())
+		}
+		err = fs.WalkDir(sub, ".", func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !compressible(p) {
+				return err
+			}
+			raw, err := fs.ReadFile(sub, p)
+			if err != nil {
+				return err
+			}
+			var buf bytes.Buffer
+			zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+			if _, err := zw.Write(raw); err != nil {
+				return err
+			}
+			if err := zw.Close(); err != nil {
+				return err
+			}
+			sum := sha256.Sum256(buf.Bytes())
+			gzipped[p] = gzipAsset{body: buf.Bytes(), etag: `"` + hex.EncodeToString(sum[:])[:hashLen] + `-gzip"`}
+			return nil
+		})
+		if err != nil {
+			panic("shell: failed to gzip static assets: " + err.Error())
+		}
+	})
+	return gzipped
+}
+
+// acceptsGzip reports whether the Accept-Encoding header allows gzip (q > 0).
+func acceptsGzip(h string) bool {
+	for _, part := range strings.Split(h, ",") {
+		coding, params, _ := strings.Cut(strings.TrimSpace(part), ";")
+		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+			continue
+		}
+		if _, q, ok := strings.Cut(strings.ToLower(strings.ReplaceAll(params, " ", "")), "q="); ok {
+			// A weight that does not parse, is not positive, or exceeds 1 is not an offer of gzip.
+			if f, err := strconv.ParseFloat(q, 64); err != nil || f <= 0 || f > 1 {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// noRanges stops ServeContent advertising byte ranges on a gzip response, where
+// a Range request is answered with the whole body (see staticHandler).
+type noRanges struct{ http.ResponseWriter }
+
+func (n noRanges) WriteHeader(code int) {
+	n.Header().Set("Accept-Ranges", "none")
+	n.ResponseWriter.WriteHeader(code)
+}
+
+// staticHandler serves the embedded assets with Cache-Control, a strong ETag per
+// representation (If-None-Match gets a 304), and a precomputed gzip body for text
+// files when the client accepts it. Anything that is not a known file (a missing
+// name, a directory, a traversal) falls through to http.FileServer, which keeps
+// the answers it always gave.
 func staticHandler() http.Handler {
 	sub, err := fs.Sub(assets.StaticFS, "static")
 	if err != nil {
 		panic("shell: failed to sub static FS: " + err.Error())
 	}
 	fsHandler := http.FileServer(http.FS(sub))
+	gz := gzippedAssets() // built now, not on the first page load
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", cacheControlFor(r.URL.Path, r.URL.Query().Get("v")))
-		fsHandler.ServeHTTP(w, r)
+		// A trailing slash on a file is FileServer's redirect to the canonical URL.
+		if (r.Method != http.MethodGet && r.Method != http.MethodHead) || strings.HasSuffix(r.URL.Path, "/") {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		hash, known := assetHashes()[name]
+		if !known {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		ctype := mime.TypeByExtension(path.Ext(name))
+		if ctype != "" {
+			w.Header().Set("Content-Type", ctype)
+		}
+		if compressible(name) {
+			w.Header().Add("Vary", "Accept-Encoding")
+			if a, ok := gz[name]; ok && acceptsGzip(strings.Join(r.Header.Values("Accept-Encoding"), ",")) {
+				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("ETag", a.etag)
+				// A byte range of the encoded body is meaningless to a client that decodes it
+				// (a multipart/byteranges envelope would be labelled gzip): send the whole body.
+				whole := *r
+				whole.Header = r.Header.Clone()
+				whole.Header.Del("Range")
+				whole.Header.Del("If-Range")
+				http.ServeContent(noRanges{w}, &whole, name, time.Time{}, bytes.NewReader(a.body))
+				return
+			}
+		}
+		f, err := sub.Open(name)
+		if err != nil {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		defer f.Close()
+		rs, ok := f.(io.ReadSeeker)
+		if !ok {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("ETag", `"`+hash+`"`)
+		http.ServeContent(w, r, name, time.Time{}, rs)
 	})
 }

@@ -65,6 +65,10 @@ BASECOAT_VERSION := 1.4.5
 BASECOAT_CSS_SHA := 6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd
 BASECOAT_CORE_SHA := da5bf06b4db5404c735182453625b2b92c41cf2f2075e5de025d055598b44770
 BASECOAT_DROPDOWN_SHA := e3bd0868cce15a1c51f03a814288a586279ed8cb8f59708aef794ce2c7f986df
+# htmx comes from its npm tarball the same way; bump HTMX_VERSION and the hash together.
+HTMX_VERSION := 2.0.11
+HTMX_SHA := d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717
+HTMX_TARBALL := https://registry.npmjs.org/htmx.org/-/htmx.org-$(HTMX_VERSION).tgz
 ASSETS := shell/internal/assets
 VENDOR_TMP := /tmp/go-panel-vendor-ui-$(BASECOAT_VERSION)
 BASECOAT_TARBALL := https://registry.npmjs.org/basecoat-css/-/basecoat-css-$(BASECOAT_VERSION).tgz
@@ -76,4 +80,7 @@ vendor-ui:
 	run strip --class sidebar --drop-bare --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
 	run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
 	run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
-	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"
+	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"; \
+	hsrc="$(VENDOR_TMP)/htmx"; mkdir -p "$$hsrc"; \
+	(cd "$$hsrc" && npm pack --silent htmx.org@$(HTMX_VERSION) >/dev/null && tar xzf htmx.org-$(HTMX_VERSION).tgz); \
+	go run . copy --want-sha256 $(HTMX_SHA) --in "$$hsrc/package/dist/htmx.min.js" --out "$$root/$(ASSETS)/static/htmx.min.js" --name htmx.min.js --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(HTMX_VERSION) --source "$(HTMX_TARBALL) \`dist/htmx.min.js\`"
