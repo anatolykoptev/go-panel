@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/resource"
@@ -10,6 +11,9 @@ import (
 // The table demo: an API-keys list shaped like the one that exposed the column
 // width defect (a long primary label next to short prefix/count/date columns),
 // plus an empty list. Data is fictional.
+// keysName is the keys resource slug and its Settings page ID.
+const keysName = "keys"
+
 const (
 	keyColLabel   = "label"
 	keyColPrefix  = "prefix"
@@ -20,28 +24,36 @@ const (
 )
 
 func keyRows() []resource.Row {
+	d := func(stamp string) resource.Cell {
+		t, err := time.Parse("2006-01-02 15:04", stamp)
+		if err != nil {
+			panic(err)
+		}
+		return resource.TimeCell(t)
+	}
+	never := resource.Cell{Value: "Never"}
 	return []resource.Row{
 		{ID: "k1", Cells: []resource.Cell{
-			{Value: "Quarterly export recheck for the owner review probe"}, {Value: "demo_tPu"}, {Value: "1204"},
-			{Value: "Never used"}, {Value: "2026-12-13 02:24"}, {Value: "2026-12-10 02:24"},
+			{Value: "Quarterly export recheck for the owner review probe", Sub: "Ada Approver"}, {Value: "demo_tPu"}, {Value: "1204"},
+			{Value: "Never used"}, d("2026-12-13 02:24"), d("2026-12-10 02:24"),
 		}},
 		{ID: "k2", Cells: []resource.Cell{
-			{Value: "Laptop"}, {Value: "demo_e6s"}, {Value: "7"},
-			{Value: "2026-12-09 18:40"}, {Value: "Never"}, {Value: "2026-12-10 02:24"},
+			{Value: "Laptop", Sub: "Ada Approver"}, {Value: "demo_e6s"}, {Value: "7"},
+			d("2026-12-09 18:40"), never, d("2026-12-10 02:24"),
 		}},
 		{ID: "k3", Cells: []resource.Cell{
-			{Value: "Nightly-reconciliation-job-for-the-regional-warehouse-feed-staging-environment-v2"},
+			{Value: "Nightly-reconciliation-job-for-the-regional-warehouse-feed-staging-environment-v2", Sub: "Bo Builder"},
 			{Value: "demo_9xQ"}, {Value: "58213"},
-			{Value: "2026-12-09 23:59"}, {Value: "2027-03-01 00:00"}, {Value: "2026-11-02 11:05"},
+			d("2026-12-09 23:59"), d("2027-03-01 00:00"), d("2026-11-02 11:05"),
 		}},
 	}
 }
 
 func keysResource() resource.Resource {
 	return resource.Resource{
-		Name:         "keys",
+		Name:         keysName,
 		Title:        "API keys",
-		SettingsPage: "keys",
+		SettingsPage: keysName,
 		Sort: admintable.Spec{
 			Columns: []admintable.Column{
 				{Key: keyColLabel, Label: "Label", Sortable: true, SQLExpr: "k.label"},

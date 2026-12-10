@@ -43,7 +43,7 @@ func collectRows(token string, sources []collectSource) []components.SettingsRow
 // role gates the page and its switch (empty on the single-user variant, whose
 // authenticator has no roles).
 func mountSettingsDemo(p *resource.Panel, cfg resource.SettingsConfig, role string) {
-	cfg.Pages = append(cfg.Pages, resource.SettingsPage{ID: "keys", Title: "API keys", URL: "/admin/keys"}, resource.SettingsPage{
+	cfg.Pages = append(cfg.Pages, resource.SettingsPage{ID: keysName, Title: "API keys", URL: "/admin/" + keysName}, resource.SettingsPage{
 		ID: "collection", Title: "Collection", RequiredRole: role,
 		Subtitle: "What this panel collects.",
 		BodyFunc: func(r *http.Request) templ.Component {

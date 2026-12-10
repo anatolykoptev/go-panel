@@ -1,6 +1,6 @@
-# ADR-007 — List tables: column kinds, built here, model taken from Filament and TanStack
+# ADR-007 — List tables: our engine, Filament/TanStack column model, templUI visual details
 
-- Status: **Proposed** (2026-12-09), awaiting the operator's go
+- Status: **Accepted** (2026-12-09): engine stays go-panel's; operator chose to take templUI's table look where PM7 has none
 - Deciders: operator
 - Relates: ADR-003 (framework core), DESIGN.md § Tables
 
@@ -50,6 +50,21 @@ column primary, `Align:"right"` numeric, rest compact), `Resource.ColumnKinds`
 (`--col-primary-min`, `--col-compact-max`) on `.crm-table`. Backwards compatible:
 a consumer that sets nothing gets the defaults; `Column.Width` and `Column.Align`
 still win.
+
+## Visual layer
+
+Order of sources: (1) go-panel's PM7 tokens and conventions (card box, `--border`,
+`--border-subtle`, mono caps header, `--row-hover-bg`) so the table reads as part
+of the same family as cards, menus and inputs; (2) templUI's table
+(`components/table`, MIT, `cn-table-*` in its vega style) only for what PM7 lacks:
+the 2.5rem header height, the tighter cell padding, the hover/selected row pattern
+(`bg-muted/50`), caption, footer, the overflow wrapper and the `data-slot` /
+region markup. Tailwind utilities were compiled by hand into plain CSS over the
+existing tokens (muted -> `--bg-deep`, muted-foreground -> `--text-secondary`,
+foreground -> `--text-primary`); there is no second palette and no dependency.
+Attribution: `THIRD_PARTY.md` and a comment on the CSS block. Row dividers only
+and a borderless table were tried and dropped: beside PM7 cards they read as a
+shadcn island.
 
 ## Not ported
 

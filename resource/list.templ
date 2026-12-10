@@ -178,7 +178,7 @@ templ listPageContent(d listPageData) {
 // sort/filter/pagination click has no target and htmx silently does nothing.
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
-		<div class="crm-table-scroll">
+		<div class="crm-table-scroll" data-slot="table-container" role="region" tabindex="0" aria-label={ d.Resource.Title }>
 			@listTable(d)
 		</div>
 		@pagination(d)
@@ -249,11 +249,12 @@ templ filterBar(d listPageData) {
 // listTable renders the sortable table with headers and rows.
 templ listTable(d listPageData) {
 	{{ s := i18n.From(ctx) }}
-	<table class="crm-table" data-stack="cards" id={ d.Resource.Name + "-table" }>
-		<thead>
-			<tr>
+	<table class="crm-table" data-slot="table" data-stack="cards" id={ d.Resource.Name + "-table" }>
+		<caption class="sr-only" data-slot="table-caption">{ d.Resource.Title }</caption>
+		<thead data-slot="table-header">
+			<tr data-slot="table-row">
 				for i, col := range d.Resource.Sort.Columns {
-					<th class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colHeaderStyle(col) }>
+					<th data-slot="table-head" class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colHeaderStyle(col) }>
 						if col.Sortable {
 							<a
 								class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
@@ -272,14 +273,15 @@ templ listTable(d listPageData) {
 					</th>
 				}
 				if d.Resource.Writer != nil {
-					<th class="col-actions"></th>
+					<th data-slot="table-head" class="col-actions"></th>
 				}
 			</tr>
 		</thead>
-		<tbody>
+		<tbody data-slot="table-body">
 			if len(d.Rows) == 0 {
-				<tr>
+				<tr data-slot="table-row">
 					<td
+						data-slot="table-cell"
 						colspan={ listColspan(d) }
 						class="crm-table-empty"
 					>
@@ -309,10 +311,10 @@ templ listRows(d listPageData) {
 templ listRow(d listPageData, row Row) {
 	{{ s := i18n.From(ctx) }}
 	{{ detailHref := rowDetailHref(d, row) }}
-	<tr class={ templ.KV("row-emphasis", row.Emphasis) }>
+	<tr data-slot="table-row" class={ templ.KV("row-emphasis", row.Emphasis) }>
 		for i, cell := range row.Cells {
 			if i == 0 && detailHref != "" {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
+				<td data-slot="table-cell" class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
 					// Plain string, never templ.SafeURL: SafeURL is the opt-OUT
 					// of templ's URL sanitiser, so casting a consumer-supplied
 					// Row.Href to it renders javascript: verbatim in the href.
@@ -320,16 +322,16 @@ templ listRow(d listPageData, row Row) {
 					@cellSub(cell)
 				</td>
 			} else if cell.HTML {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>@templ.Raw(cell.Value)</td>
+				<td data-slot="table-cell" class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>@templ.Raw(cell.Value)</td>
 			} else {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
+				<td data-slot="table-cell" class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
 					<span class="cell-text" title={ cellTitle(cell) }>{ cell.Value }</span>
 					@cellSub(cell)
 				</td>
 			}
 		}
 		if d.Resource.Writer != nil {
-			<td class="col-actions">
+			<td data-slot="table-cell" class="col-actions">
 				<a class="row-edit" href={ rowPath(d, row.ID, "/edit") }>{ s.Edit }</a>
 				if d.Resource.Writer.Restore != nil && d.CSRFToken != "" {
 					<button

@@ -113,7 +113,7 @@ func TestRowEmphasis_OnlyEmphasisedRowsGetClass(t *testing.T) {
 		{ID: "2", Cells: []resource.Cell{{Value: "Read"}, {Value: "won"}}},
 	}
 	body := renderList(t, statusResource(rows, nil), "")
-	if n := strings.Count(body, `<tr class="row-emphasis">`); n != 1 {
+	if n := strings.Count(body, `<tr data-slot="table-row" class="row-emphasis">`); n != 1 {
 		t.Errorf("want exactly 1 emphasised row, got %d", n)
 	}
 }
@@ -124,7 +124,7 @@ func TestRowEmphasis_OnlyEmphasisedRowsGetClass(t *testing.T) {
 func TestListCells_CarryColumnLabelForStackedMode(t *testing.T) {
 	rows := []resource.Row{{ID: "1", Href: "/admin/leads/1", Cells: []resource.Cell{{Value: "Anna"}, {Value: "<b>x</b>", HTML: true}}}}
 	body := renderList(t, statusResource(rows, nil), "")
-	for _, want := range []string{`data-label="Name"`, `data-label="Status"`, `<table class="crm-table" data-stack="cards"`} {
+	for _, want := range []string{`data-label="Name"`, `data-label="Status"`, `<table class="crm-table" data-slot="table" data-stack="cards"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
