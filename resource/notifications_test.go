@@ -570,25 +570,6 @@ func elements(n *html.Node, match func(*html.Node) bool) []*html.Node {
 	return out
 }
 
-func childElements(n *html.Node) []*html.Node {
-	var out []*html.Node
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if c.Type == html.ElementNode {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
-func within(n, root *html.Node) bool {
-	for ; n != nil; n = n.Parent {
-		if n == root {
-			return true
-		}
-	}
-	return false
-}
-
 // The bell is an APG disclosure on a native popover: the button is the invoker
 // of #gp-notif-pop (popovertarget), the panel is popover="auto" (light dismiss,
 // Escape, focus return are the browser's), and nothing declares a menu: no
