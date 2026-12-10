@@ -1,13 +1,19 @@
 package shell
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/anatolykoptev/go-panel/shell/internal/assets"
 )
@@ -80,7 +86,78 @@ func cacheControlFor(urlPath, v string) string {
 	return shortCache
 }
 
-// staticHandler is the asset file server shared by StaticHandler.
+// compressible reports whether an embedded file is text worth gzipping. Fonts and
+// images are already compressed: gzip would spend CPU and could grow them.
+func compressible(name string) bool {
+	switch path.Ext(name) {
+	case ".css", ".js", ".mjs", ".svg", ".json", ".html", ".txt", ".md", ".map", ".xml":
+		return true
+	}
+	return false
+}
+
+// gzipped holds, per embedded name, the gzip bytes of a compressible file. It is
+// built once, at first use: the assets are immutable for the life of the binary.
+var (
+	gzipOnce sync.Once
+	gzipped  map[string][]byte
+)
+
+func gzippedAssets() map[string][]byte {
+	gzipOnce.Do(func() {
+		gzipped = map[string][]byte{}
+		sub, err := fs.Sub(assets.StaticFS, "static")
+		if err != nil {
+			panic("shell: failed to sub static FS: " + err.Error())
+		}
+		err = fs.WalkDir(sub, ".", func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !compressible(p) {
+				return err
+			}
+			raw, err := fs.ReadFile(sub, p)
+			if err != nil {
+				return err
+			}
+			var buf bytes.Buffer
+			zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+			if _, err := zw.Write(raw); err != nil {
+				return err
+			}
+			if err := zw.Close(); err != nil {
+				return err
+			}
+			gzipped[p] = buf.Bytes()
+			return nil
+		})
+		if err != nil {
+			panic("shell: failed to gzip static assets: " + err.Error())
+		}
+	})
+	return gzipped
+}
+
+// acceptsGzip reports whether the Accept-Encoding header allows gzip (q > 0).
+func acceptsGzip(h string) bool {
+	for _, part := range strings.Split(h, ",") {
+		coding, params, _ := strings.Cut(strings.TrimSpace(part), ";")
+		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+			continue
+		}
+		if _, q, ok := strings.Cut(strings.ReplaceAll(params, " ", ""), "q="); ok {
+			if f, err := strconv.ParseFloat(q, 64); err == nil && f <= 0 {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// staticHandler serves the embedded assets with Cache-Control, a strong ETag per
+// representation (If-None-Match gets a 304), and a precomputed gzip body for text
+// files when the client accepts it. Anything that is not a known file (a missing
+// name, a directory, a traversal) falls through to http.FileServer, which keeps
+// the answers it always gave.
 func staticHandler() http.Handler {
 	sub, err := fs.Sub(assets.StaticFS, "static")
 	if err != nil {
@@ -89,6 +166,41 @@ func staticHandler() http.Handler {
 	fsHandler := http.FileServer(http.FS(sub))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", cacheControlFor(r.URL.Path, r.URL.Query().Get("v")))
-		fsHandler.ServeHTTP(w, r)
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		hash, known := assetHashes()[name]
+		if !known {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		ctype := mime.TypeByExtension(path.Ext(name))
+		if ctype != "" {
+			w.Header().Set("Content-Type", ctype)
+		}
+		if compressible(name) {
+			w.Header().Add("Vary", "Accept-Encoding")
+			if gz, ok := gzippedAssets()[name]; ok && acceptsGzip(r.Header.Get("Accept-Encoding")) {
+				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("ETag", `"`+hash+`-gzip"`)
+				http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(gz))
+				return
+			}
+		}
+		f, err := sub.Open(name)
+		if err != nil {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		defer f.Close()
+		rs, ok := f.(io.ReadSeeker)
+		if !ok {
+			fsHandler.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("ETag", `"`+hash+`"`)
+		http.ServeContent(w, r, name, time.Time{}, rs)
 	})
 }

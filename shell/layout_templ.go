@@ -1706,9 +1706,9 @@ func LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []Lo
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var80 templ.SafeURL
-		templ_7745c5c3_Var80, templ_7745c5c3_Err = templ.JoinURLErrs(basePath + "/static/pm7.css")
+		templ_7745c5c3_Var80, templ_7745c5c3_Err = templ.JoinURLErrs(AssetURL(basePath+"/static", "pm7.css"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/layout.templ`, Line: 512, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/layout.templ`, Line: 512, Col: 72}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var80))
 		if templ_7745c5c3_Err != nil {
@@ -2012,15 +2012,28 @@ func LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []Lo
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var98 string
-		templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.ResolveAttributeValue(basePath + "/static/pm7.js")
+		templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.ResolveAttributeValue(AssetURL(basePath+"/static", "pm7.js"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/layout.templ`, Line: 601, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/layout.templ`, Line: 601, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var98)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\"></script><script>\n\t\t\t\t(function(){\n\t\t\t\t\tvar btn=document.getElementById('pw-toggle');\n\t\t\t\t\tif(!btn){return;}\n\t\t\t\t\tvar inp=document.getElementById('password');\n\t\t\t\t\tvar eye=btn.querySelector('.pw-eye');\n\t\t\t\t\tvar off=btn.querySelector('.pw-eye-off');\n\t\t\t\t\tbtn.addEventListener('click',function(){\n\t\t\t\t\t\tvar show=inp.type==='password';\n\t\t\t\t\t\tinp.type=show?'text':'password';\n\t\t\t\t\t\tbtn.setAttribute('aria-pressed',show?'true':'false');\n\t\t\t\t\t\tbtn.setAttribute('aria-label',btn.getAttribute(show?'data-label-hide':'data-label-show'));\n\t\t\t\t\t\tif(eye){eye.hidden=show;}\n\t\t\t\t\t\tif(off){off.hidden=!show;}\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script></body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 148, "\"></script><script src=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var99 string
+		templ_7745c5c3_Var99, templ_7745c5c3_Err = templ.ResolveAttributeValue(AssetURL(basePath+"/static", "login.js"))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `shell/layout.templ`, Line: 602, Col: 57}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var99)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 149, "\" defer></script></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

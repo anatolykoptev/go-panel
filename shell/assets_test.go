@@ -1,14 +1,22 @@
 package shell_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/anatolykoptev/go-panel/shell"
+	"github.com/anatolykoptev/go-panel/shell/internal/assets"
 )
 
 func staticGet(t *testing.T, target string) *httptest.ResponseRecorder {
@@ -123,5 +131,238 @@ func TestLayout_BasecoatScripts(t *testing.T) {
 		if !regexp.MustCompile(`<script src="[^"]*` + regexp.QuoteMeta(name) + `[^"]*" defer>`).MatchString(body) {
 			t.Errorf("%s is not deferred", name)
 		}
+	}
+}
+
+// etagOf returns the ETag of a static response, failing when it is absent or
+// not a quoted entity tag.
+func etagOf(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	et := rec.Header().Get("ETag")
+	if len(et) < 3 || et[0] != '"' || et[len(et)-1] != '"' {
+		t.Fatalf("ETag = %q, want a quoted entity tag", et)
+	}
+	return et
+}
+
+func staticGetWith(t *testing.T, target string, hdr map[string]string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/admin/static"+target, nil)
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	http.StripPrefix("/admin/static", shell.StaticHandler()).ServeHTTP(rec, req)
+	return rec
+}
+
+// Falsification: drop the ETag header, or ignore If-None-Match -> RED (no 304).
+func TestStaticHandler_ETag304(t *testing.T) {
+	target := strings.TrimPrefix(shell.AssetURL("/admin/static", "admin.js"), "/admin/static")
+	first := staticGet(t, target)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first GET = %d", first.Code)
+	}
+	et := etagOf(t, first)
+
+	re := staticGetWith(t, target, map[string]string{"If-None-Match": et})
+	if re.Code != http.StatusNotModified {
+		t.Fatalf("If-None-Match %s = %d, want 304", et, re.Code)
+	}
+	if re.Body.Len() != 0 {
+		t.Errorf("304 carries %d body bytes", re.Body.Len())
+	}
+	if cc := re.Header().Get("Cache-Control"); cc != "public, max-age=31536000, immutable" {
+		t.Errorf("304 Cache-Control = %q, want the same immutable value as the 200", cc)
+	}
+	if got := staticGetWith(t, target, map[string]string{"If-None-Match": `"other"`}); got.Code != http.StatusOK {
+		t.Errorf("a non-matching If-None-Match = %d, want 200", got.Code)
+	}
+
+	// The tag follows the bytes: another file has another tag.
+	if etagOf(t, staticGet(t, "/vendor/basecoat.css")) == et {
+		t.Error("two different files share an ETag")
+	}
+	// The bare path (consumer hard-codes) validates too.
+	if re := staticGetWith(t, "/admin.js", map[string]string{"If-None-Match": et}); re.Code != http.StatusNotModified {
+		t.Errorf("bare path with the same tag = %d, want 304", re.Code)
+	}
+}
+
+// Falsification: serve the identity bytes with Content-Encoding set, drop Vary,
+// or reuse the identity ETag for the gzip body -> RED.
+func TestStaticHandler_Gzip(t *testing.T) {
+	const target = "/vendor/basecoat.css"
+	plain := staticGet(t, target)
+	if plain.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("no Accept-Encoding but Content-Encoding = %q", plain.Header().Get("Content-Encoding"))
+	}
+	if !strings.Contains(plain.Header().Get("Vary"), "Accept-Encoding") {
+		t.Errorf("identity response Vary = %q, want Accept-Encoding (a cache must not hand gzip to a client that cannot read it)", plain.Header().Get("Vary"))
+	}
+
+	gz := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip, br"})
+	if gz.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("Content-Encoding = %q, want gzip", gz.Header().Get("Content-Encoding"))
+	}
+	if !strings.Contains(gz.Header().Get("Vary"), "Accept-Encoding") {
+		t.Errorf("gzip response Vary = %q", gz.Header().Get("Vary"))
+	}
+	zr, err := gzip.NewReader(gz.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(decoded, plain.Body.Bytes()) {
+		t.Errorf("decoded gzip body (%d B) differs from the identity body (%d B)", len(decoded), plain.Body.Len())
+	}
+	if gz.Body.Len() >= plain.Body.Len() {
+		t.Errorf("gzip body %d B is not smaller than identity %d B", gz.Body.Len(), plain.Body.Len())
+	}
+	if etagOf(t, gz) == etagOf(t, plain) {
+		t.Error("gzip and identity share one ETag: a strong validator names one representation")
+	}
+	if ct := gz.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/css") {
+		t.Errorf("gzip Content-Type = %q", ct)
+	}
+	if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": etagOf(t, gz)}); got.Code != http.StatusNotModified {
+		t.Errorf("gzip ETag revalidation = %d, want 304", got.Code)
+	}
+	if got := staticGetWith(t, target, map[string]string{"Accept-Encoding": "gzip;q=0"}); got.Header().Get("Content-Encoding") != "" {
+		t.Error("gzip;q=0 must not receive a gzip body")
+	}
+}
+
+// Fonts are already compressed: gzip would burn CPU and grow them.
+func TestStaticHandler_BinaryNotGzipped(t *testing.T) {
+	var font string
+	_ = fs.WalkDir(assets.StaticFS, "static", func(p string, d fs.DirEntry, _ error) error {
+		if font == "" && !d.IsDir() && strings.HasSuffix(p, ".woff2") {
+			font = strings.TrimPrefix(p, "static")
+		}
+		return nil
+	})
+	if font == "" {
+		t.Skip("no woff2 embedded")
+	}
+	rec := staticGetWith(t, font, map[string]string{"Accept-Encoding": "gzip"})
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Encoding") != "" {
+		t.Errorf("%s: code %d, Content-Encoding %q; a woff2 is served as is", font, rec.Code, rec.Header().Get("Content-Encoding"))
+	}
+}
+
+// The static handler still answers what http.FileServer answered: 404 for an
+// unknown file and for a traversal attempt.
+func TestStaticHandler_Unknown404(t *testing.T) {
+	for _, p := range []string{"/nope.js", "/../shell.go", "/vendor/nope.css"} {
+		if code := staticGet(t, p).Code; code == http.StatusOK {
+			t.Errorf("%s = 200", p)
+		}
+	}
+}
+
+var inlineScript = regexp.MustCompile(`(?i)<script(\s[^>]*)?>`)
+
+// assertNoInlineScript fails on any <script> without a src attribute.
+func assertNoInlineScript(t *testing.T, page, body string) {
+	t.Helper()
+	for _, m := range inlineScript.FindAllStringSubmatch(body, -1) {
+		if !strings.Contains(m[1], "src=") {
+			t.Errorf("%s has an inline <script%s>; the page must run no inline script (CSP script-src 'self')", page, m[1])
+		}
+	}
+	if !strings.Contains(strings.ToLower(body), "<script") {
+		t.Errorf("%s has no <script> at all: the match above proves nothing", page)
+	}
+}
+
+// Falsification: put the toggle back into an inline <script> -> RED.
+func TestLogin_NoInlineScript(t *testing.T) {
+	ctx := context.Background()
+	assertNoInlineScript(t, "login", renderLogin(t, ctx))
+	assertNoInlineScript(t, "mfa", renderMFA(t, ctx))
+}
+
+// Falsification: hard-code /admin/static again in login or MFA, or drop the ?v=
+// -> RED.
+func TestLoginMFA_AssetsFollowBasePath(t *testing.T) {
+	var login, mfa bytes.Buffer
+	ident := shell.LoginIdentifier{Label: "Username", Name: "username", Type: "text", Autocomplete: "username"}
+	if err := shell.LoginPage("/cabinet", ident, "", nil).Render(context.Background(), &login); err != nil {
+		t.Fatal(err)
+	}
+	if err := shell.MFAPage("/cabinet", "").Render(context.Background(), &mfa); err != nil {
+		t.Fatal(err)
+	}
+	asset := regexp.MustCompile(`(?:href|src)="([^"]*/static/[^"]+)"`)
+	for name, body := range map[string]string{"login": login.String(), "mfa": mfa.String()} {
+		urls := asset.FindAllStringSubmatch(body, -1)
+		if len(urls) < 2 {
+			t.Fatalf("%s: found only %d static URLs", name, len(urls))
+		}
+		for _, m := range urls {
+			u := m[1]
+			if !strings.HasPrefix(u, "/cabinet/static/") || strings.Contains(u, "/admin/static") {
+				t.Errorf("%s: asset %q must live under /cabinet/static", name, u)
+			}
+			if strings.HasSuffix(u, ".js") || strings.HasSuffix(u, ".css") {
+				t.Errorf("%s: asset %q is unversioned; use AssetURL", name, u)
+			}
+		}
+	}
+}
+
+// The login eye toggle moved to login.js: it must be served and carry the
+// behaviour, and admin.js must not keep the dead #toggle-pw branch.
+func TestLoginJS_ServedAndAdminJSClean(t *testing.T) {
+	login := staticGet(t, "/login.js")
+	if login.Code != http.StatusOK || !strings.Contains(login.Body.String(), "pw-toggle") {
+		t.Fatalf("/login.js: code %d, body lacks the pw-toggle behaviour", login.Code)
+	}
+	if !strings.Contains(renderLogin(t, context.Background()), "login.js") {
+		t.Error("the login page does not load login.js")
+	}
+	if strings.Contains(staticGet(t, "/admin.js").Body.String(), "toggle-pw") {
+		t.Error("admin.js still has the dead #toggle-pw branch (D3)")
+	}
+}
+
+// Every row of VENDOR.md names a file and the sha256 of its bytes. A hand-kept
+// hash is the drift this guards: derive the truth from the embedded files.
+// Falsification: bump htmx.min.js without the row -> RED.
+func TestVendorMD_OutputHashesMatchEmbeddedBytes(t *testing.T) {
+	raw, err := os.ReadFile("internal/assets/VENDOR.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := regexp.MustCompile("(?m)^\\| `([^`]+)` \\|[^|]*\\|[^|]*\\|[^|]*\\| `([0-9a-f]{64})` \\|")
+	rows := row.FindAllStringSubmatch(string(raw), -1)
+	if len(rows) < 6 {
+		t.Fatalf("parsed %d VENDOR.md rows, want at least 6", len(rows))
+	}
+	for _, m := range rows {
+		b, err := fs.ReadFile(assets.StaticFS, "static/"+m[1])
+		if err != nil {
+			t.Errorf("VENDOR.md names %s, which is not embedded: %v", m[1], err)
+			continue
+		}
+		sum := sha256.Sum256(b)
+		if got := hex.EncodeToString(sum[:]); got != m[2] {
+			t.Errorf("%s: VENDOR.md output sha256 %s, embedded bytes %s", m[1], m[2], got)
+		}
+	}
+}
+
+func TestHtmx_Version(t *testing.T) {
+	body := staticGet(t, "/htmx.min.js").Body.String()
+	if !strings.Contains(body, `version:"2.0.11"`) {
+		t.Error("htmx.min.js is not 2.0.11")
+	}
+	raw, _ := os.ReadFile("internal/assets/VENDOR.md")
+	if !strings.Contains(string(raw), "| `htmx.min.js` | 2.0.11 |") {
+		t.Error("VENDOR.md has no htmx 2.0.11 row")
 	}
 }

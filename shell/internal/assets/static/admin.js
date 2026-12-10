@@ -1,11 +1,4 @@
 (function(){
-  // Password toggle on login page
-  var btn=document.getElementById('toggle-pw');
-  if(btn) btn.addEventListener('click',function(){
-    var p=document.getElementById('password');
-    p.type=p.type==='password'?'text':'password';
-  });
-
   // Sidebar toggle — persists to a server-readable cookie (sb-c) so the
   // server can SSR the collapsed class directly, killing the FOUC.
   // The server already applies the collapsed class; JS only handles toggling.
