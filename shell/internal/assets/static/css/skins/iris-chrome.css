@@ -1,4 +1,5 @@
-:root[data-skin=iris] ::selection{background:var(--accent-soft);color:var(--accent-text)}
+@layer gp-components{
+:root[data-skin=iris] ::selection{background:var(--brand-soft);color:var(--brand-text)}
 :root[data-skin=iris] body{-webkit-font-smoothing:antialiased}
 :root[data-skin=iris] #content{padding:2rem 2.5rem 3rem}
 :root[data-skin=iris] .sidebar{background:transparent;border-right:0;padding:0 .75rem}
@@ -12,7 +13,7 @@
 :root[data-skin=iris] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 :root[data-skin=iris] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
 :root[data-skin=iris] .sidebar-item.active{background:var(--bg-raised);color:var(--text-primary);font-weight:600;box-shadow:var(--shadow-pop)}
-:root[data-skin=iris] .sidebar-item.active .sidebar-icon{color:var(--accent)}
+:root[data-skin=iris] .sidebar-item.active .sidebar-icon{color:var(--brand)}
 :root[data-skin=iris] .sidebar a.pm7-sidebar-item--active{background-color:var(--bg-raised)!important;color:var(--text-primary)!important;font-weight:600}
 :root[data-skin=iris] .sidebar-count{padding:0;border:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:500;color:var(--text-muted)}
 :root[data-skin=iris] .sidebar-bottom{border-top:1px solid var(--border)}
@@ -23,8 +24,8 @@
 :root[data-skin=iris] .sidebar-tooltip{box-shadow:var(--shadow-pop)}
 :root[data-skin=iris] .pm7-card,:root[data-skin=iris] .stat-card,:root[data-skin=iris] .kpi-strip,:root[data-skin=iris] .crm-table,:root[data-skin=iris] .occ-board,:root[data-skin=iris] .occ-pos ul,:root[data-skin=iris] .fit-card,:root[data-skin=iris] .market-card,:root[data-skin=iris] .undo-toast{background:var(--bg-raised);border:0;border-radius:var(--radius-lg);box-shadow:var(--shadow-tile)}
 :root[data-skin=iris] .stat-card{padding:1.25rem 1.5rem}
-:root[data-skin=iris] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--accent),var(--shadow-tile)}
-:root[data-skin=iris] a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-skin=iris] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--brand),var(--shadow-tile)}
+:root[data-skin=iris] a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 :root[data-skin=iris] .detail-section .crm-table,:root[data-skin=iris] .pm7-card .crm-table{background:transparent;border-radius:0;box-shadow:none}
 :root[data-skin=iris] .crm-table thead th{padding:.75rem 1rem;background:transparent;border-bottom:1px solid var(--border);font-family:var(--font-sans);font-size:.75rem;font-weight:600;letter-spacing:.04em;color:var(--text-muted)}
 :root[data-skin=iris] .crm-table thead th:first-child{padding-left:1.5rem}
@@ -53,19 +54,17 @@
 :root[data-skin=iris] .filter-bar{padding:0;background:transparent;border:0}
 :root[data-skin=iris] .filter-chip{padding:.3125rem .875rem;border-color:var(--border);background:var(--bg-raised);font-size:.8125rem;color:var(--text-secondary)}
 :root[data-skin=iris] .filter-chip:hover{color:var(--text-primary);border-color:var(--border-control)}
-:root[data-skin=iris] .filter-chip.active{color:var(--accent-text);background:var(--accent-soft);border-color:var(--accent-soft);font-weight:600}
+:root[data-skin=iris] .filter-chip.active{color:var(--brand-text);background:var(--brand-soft);border-color:var(--brand-soft);font-weight:600}
 :root[data-skin=iris] .btn{min-height:2.5rem;padding:.4375rem 1rem;border-radius:var(--radius);font-weight:600}
 :root[data-skin=iris] .btn-sm{min-height:2rem;padding:.25rem .75rem}
 :root[data-skin=iris] .btn-lg{min-height:3rem}
-:root[data-skin=iris] .btn-primary{background:var(--btn-primary-bg);color:var(--on-btn-primary)}
-:root[data-skin=iris] .btn-primary:hover{background:var(--btn-primary-hover)}
-:root[data-skin=iris] .queue-actions .btn-primary,:root[data-skin=iris] .crm-table .btn-primary{background:var(--accent-soft);color:var(--accent-text)}
-:root[data-skin=iris] .queue-actions .btn-primary:hover,:root[data-skin=iris] .crm-table .btn-primary:hover{background:var(--accent-soft);filter:brightness(.96)}
+:root[data-skin=iris] .queue-actions .btn-primary,:root[data-skin=iris] .crm-table .btn-primary{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=iris] .queue-actions .btn-primary:hover,:root[data-skin=iris] .crm-table .btn-primary:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=iris] .btn-secondary{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
 :root[data-skin=iris] .btn-secondary:hover{background:var(--bg-elevated);border-color:var(--border-control)}
-:root[data-skin=iris] .btn.btn-soft{background:var(--accent-soft);color:var(--accent-text)}
-:root[data-skin=iris] .btn.btn-soft:hover{background:var(--accent-soft);filter:brightness(.96)}
-:root[data-skin=iris] .btn-ghost{color:var(--accent-text)}
+:root[data-skin=iris] .btn.btn-soft{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=iris] .btn.btn-soft:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=iris] .btn-ghost{color:var(--brand-text)}
 :root[data-skin=iris] .btn:disabled,:root[data-skin=iris] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=iris] input.pm7-input,:root[data-skin=iris] select.pm7-input,:root[data-skin=iris] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
 :root[data-skin=iris] .badge:not(:where([data-variant])){gap:.4375rem;padding:0;border:0;border-radius:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:600;letter-spacing:0;color:var(--neutral)}
@@ -96,4 +95,5 @@
 	:root[data-skin=iris] .btn{min-height:2.75rem}
 	:root[data-skin=iris] .btn-sm{min-height:2.25rem}
 	:root[data-skin=iris] .queue-row{padding:1rem 1.25rem}
+}
 }

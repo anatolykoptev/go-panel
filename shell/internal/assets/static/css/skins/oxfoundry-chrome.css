@@ -1,4 +1,5 @@
-:root[data-skin=oxfoundry] ::selection{background:var(--accent-soft);color:var(--accent-text)}
+@layer gp-components{
+:root[data-skin=oxfoundry] ::selection{background:var(--brand-soft);color:var(--brand-text)}
 :root[data-skin=oxfoundry] body{-webkit-font-smoothing:antialiased}
 :root[data-skin=oxfoundry] #content{padding:2rem 2.5rem 3rem}
 :root[data-skin=oxfoundry] .sidebar{background:transparent;border-right:1px solid var(--border);padding:0 .75rem}
@@ -10,9 +11,9 @@
 :root[data-skin=oxfoundry] .sidebar-item{padding:.5rem .75rem;margin-bottom:.125rem;border-left:0;border-radius:8px;font-size:.875rem;font-weight:500;color:var(--text-secondary)}
 :root[data-skin=oxfoundry] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 :root[data-skin=oxfoundry] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
-:root[data-skin=oxfoundry] .sidebar-item.active{background:var(--accent-soft);color:var(--accent-text);border-radius:8px;font-weight:500;box-shadow:none}
-:root[data-skin=oxfoundry] .sidebar-item.active .sidebar-icon{color:var(--accent)}
-:root[data-skin=oxfoundry] .sidebar a.pm7-sidebar-item--active{background-color:var(--accent-soft)!important;color:var(--accent-text)!important;border-radius:8px;font-weight:500}
+:root[data-skin=oxfoundry] .sidebar-item.active{background:var(--brand-soft);color:var(--brand-text);border-radius:8px;font-weight:500;box-shadow:none}
+:root[data-skin=oxfoundry] .sidebar-item.active .sidebar-icon{color:var(--brand)}
+:root[data-skin=oxfoundry] .sidebar a.pm7-sidebar-item--active{background-color:var(--brand-soft)!important;color:var(--brand-text)!important;border-radius:8px;font-weight:500}
 :root[data-skin=oxfoundry] .sidebar-count{padding:0;border:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:500;color:var(--text-muted)}
 :root[data-skin=oxfoundry] .sidebar-bottom{border-top:1px solid var(--border)}
 :root[data-skin=oxfoundry] .sidebar-profile{padding:.5rem .75rem .25rem}
@@ -20,8 +21,8 @@
 :root[data-skin=oxfoundry] .sidebar-tooltip{box-shadow:var(--shadow-pop)}
 :root[data-skin=oxfoundry] .pm7-card,:root[data-skin=oxfoundry] .stat-card,:root[data-skin=oxfoundry] .kpi-strip,:root[data-skin=oxfoundry] .crm-table,:root[data-skin=oxfoundry] .occ-board,:root[data-skin=oxfoundry] .occ-pos ul,:root[data-skin=oxfoundry] .fit-card,:root[data-skin=oxfoundry] .market-card,:root[data-skin=oxfoundry] .undo-toast{background:var(--bg-raised);border:0;border-radius:var(--radius-lg);box-shadow:none}
 :root[data-skin=oxfoundry] .stat-card{padding:1.5rem}
-:root[data-skin=oxfoundry] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--accent)}
-:root[data-skin=oxfoundry] a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-skin=oxfoundry] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--brand)}
+:root[data-skin=oxfoundry] a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 :root[data-skin=oxfoundry] .detail-section .crm-table,:root[data-skin=oxfoundry] .pm7-card .crm-table{background:transparent;border-radius:0;box-shadow:none}
 :root[data-skin=oxfoundry] .crm-table thead th{padding:.75rem 1rem;background:transparent;border-bottom:1px solid var(--border)}
 :root[data-skin=oxfoundry] .crm-table thead th:first-child{padding-left:1.5rem}
@@ -52,19 +53,17 @@
 :root[data-skin=oxfoundry] .filter-bar{padding:0;background:transparent;border:0}
 :root[data-skin=oxfoundry] .filter-chip{padding:.3125rem .875rem;border:0;background:var(--bg-raised);font-size:.8125rem;color:var(--text-secondary)}
 :root[data-skin=oxfoundry] .filter-chip:hover{color:var(--text-primary);background:var(--bg-elevated)}
-:root[data-skin=oxfoundry] .filter-chip.active{color:var(--accent-text);background:var(--accent-soft);font-weight:500}
+:root[data-skin=oxfoundry] .filter-chip.active{color:var(--brand-text);background:var(--brand-soft);font-weight:500}
 :root[data-skin=oxfoundry] .btn{min-height:2.5rem;padding:.4375rem 1rem;border-radius:var(--radius);font-weight:500}
 :root[data-skin=oxfoundry] .btn-sm{min-height:2rem;padding:.25rem .75rem}
 :root[data-skin=oxfoundry] .btn-lg{min-height:3rem}
-:root[data-skin=oxfoundry] .btn-primary{background:var(--btn-primary-bg);color:var(--on-btn-primary)}
-:root[data-skin=oxfoundry] .btn-primary:hover{background:var(--btn-primary-hover)}
-:root[data-skin=oxfoundry] .queue-actions .btn-primary,:root[data-skin=oxfoundry] .crm-table .btn-primary{background:var(--accent-soft);color:var(--accent-text)}
-:root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover{background:var(--accent-soft);filter:brightness(.96)}
+:root[data-skin=oxfoundry] .queue-actions .btn-primary,:root[data-skin=oxfoundry] .crm-table .btn-primary{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=oxfoundry] .btn-secondary{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
 :root[data-skin=oxfoundry] .btn-secondary:hover{background:var(--bg-elevated);border-color:var(--border-control)}
-:root[data-skin=oxfoundry] .btn.btn-soft{background:var(--accent-soft);color:var(--accent-text)}
-:root[data-skin=oxfoundry] .btn.btn-soft:hover{background:var(--accent-soft);filter:brightness(.96)}
-:root[data-skin=oxfoundry] .btn-ghost{color:var(--accent-text)}
+:root[data-skin=oxfoundry] .btn.btn-soft{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=oxfoundry] .btn.btn-soft:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=oxfoundry] .btn-ghost{color:var(--brand-text)}
 :root[data-skin=oxfoundry] .btn:disabled,:root[data-skin=oxfoundry] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=oxfoundry] input.pm7-input,:root[data-skin=oxfoundry] select.pm7-input,:root[data-skin=oxfoundry] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
 :root[data-skin=oxfoundry] .badge:not(:where([data-variant])){font-family:var(--font-sans);font-size:.8125rem;font-weight:500;letter-spacing:0}
@@ -85,4 +84,5 @@
 	:root[data-skin=oxfoundry] .btn{min-height:2.75rem}
 	:root[data-skin=oxfoundry] .btn-sm{min-height:2.25rem}
 	:root[data-skin=oxfoundry] .queue-row{padding:1rem 1.25rem}
+}
 }

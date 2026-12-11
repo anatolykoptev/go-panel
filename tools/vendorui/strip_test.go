@@ -44,3 +44,27 @@ func TestStrip_BadClass(t *testing.T) {
 		}
 	}
 }
+
+func TestLayerVars(t *testing.T) {
+	tests := []struct{ name, in, want string }{
+		{"var-only root and dark wrapped", `:root{--a:1}.dark{--a:2}`, `@layer theme{:root{--a:1}}@layer theme{.dark{--a:2}}`},
+		{"color-scheme belongs to the theme", `.dark{--a:2;color-scheme:dark}`, `@layer theme{.dark{--a:2;color-scheme:dark}}`},
+		{"a ruleset with a real declaration stays", `:root{--a:1;color:red}`, `:root{--a:1;color:red}`},
+		{"rulesets inside at-rules stay", `@layer x{:root{--a:1}}@media (min-width:1px){:root{--a:1}}`, `@layer x{:root{--a:1}}@media (min-width:1px){:root{--a:1}}`},
+		{"class rules stay", `.btn{color:red}`, `.btn{color:red}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := LayerVars([]byte(tc.in), "theme")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Errorf("got  %s\nwant %s", got, tc.want)
+			}
+		})
+	}
+	if _, err := LayerVars([]byte(`:root{--a:1}`), "a b"); err == nil {
+		t.Error("bad layer name accepted")
+	}
+}

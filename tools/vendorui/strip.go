@@ -355,3 +355,54 @@ func splitTop(s string) []string {
 	}
 	return append(out, s[start:])
 }
+
+// LayerVars wraps every top-level ruleset that declares custom properties only
+// (Basecoat's `:root{--background:..}` and `.dark{..}` theme defaults, which
+// Tailwind emits outside any layer) in `@layer <layer>{...}`. Unlayered, those
+// defaults beat every layered rule of the same specificity, the panel's token
+// contract included; in the layer they are what they are meant to be: defaults.
+// A `color-scheme` declaration counts as part of the theme. Rulesets inside
+// at-rules and rulesets with any other real declaration are untouched.
+func LayerVars(in []byte, layer string) ([]byte, error) {
+	if layer == "" || strings.ContainsAny(layer, " {};,") {
+		return nil, fmt.Errorf("layer-vars: bad layer name %q", layer)
+	}
+	var (
+		edits       []editRange
+		last, start int
+		atDepth     int
+		rsDepth     int
+		real        bool
+	)
+	p := css.NewParser(parse.NewInputBytes(in), false)
+	for {
+		gt, _, data := p.Next()
+		off := p.Offset()
+		switch gt {
+		case css.ErrorGrammar:
+			if err := p.Err(); !errors.Is(err, io.EOF) {
+				return nil, fmt.Errorf("layer-vars: css parse error at %d: %w", off, err)
+			}
+			return apply(in, edits), nil
+		case css.BeginAtRuleGrammar:
+			atDepth++
+		case css.EndAtRuleGrammar:
+			atDepth--
+		case css.BeginRulesetGrammar:
+			if atDepth == 0 && rsDepth == 0 {
+				start, real = last, false
+			}
+			rsDepth++
+		case css.DeclarationGrammar:
+			if string(data) != "color-scheme" { // Basecoat's .dark block pairs its tokens with it
+				real = true
+			}
+		case css.EndRulesetGrammar:
+			rsDepth--
+			if atDepth == 0 && rsDepth == 0 && !real {
+				edits = append(edits, editRange{start, start, "@layer " + layer + "{"}, editRange{off, off, "}"})
+			}
+		}
+		last = off
+	}
+}

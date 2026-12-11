@@ -91,7 +91,7 @@ func TestVendoredBasecoat_HasNoBareElementRules(t *testing.T) {
 func TestStripCSS(t *testing.T) {
 	const src = `.sidebar{a:1}h1{font-size:1px}.card{b:2}`
 	t.Run("drop-bare removes bare rules, keeps components, labels the transform", func(t *testing.T) {
-		got, tr, err := stripCSS([]byte(src), "sidebar", true, "")
+		got, tr, err := stripCSS([]byte(src), "sidebar", true, "", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ func TestStripCSS(t *testing.T) {
 		}
 	})
 	t.Run("without drop-bare the bare rule stays", func(t *testing.T) {
-		got, tr, err := stripCSS([]byte(src), "sidebar", false, "")
+		got, tr, err := stripCSS([]byte(src), "sidebar", false, "", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -112,7 +112,7 @@ func TestStripCSS(t *testing.T) {
 		}
 	})
 	t.Run("class is required", func(t *testing.T) {
-		if _, _, err := stripCSS([]byte(src), "", true, ""); err == nil {
+		if _, _, err := stripCSS([]byte(src), "", true, "", ""); err == nil {
 			t.Error("want an error")
 		}
 	})
