@@ -626,10 +626,11 @@ unknown value is graphite. Theme resolution: a recognised `sb-t` cookie, else
 `DefaultTheme`, else the skin default (graphite dark, iris **light**). The theme
 toggle keeps working in both skins.
 
-**Backward compatibility is byte-for-byte.** A panel that never sets `Skin`
-renders identical HTML (layout, login, MFA: goldens in `shell/testdata/`, captured
-before the skin existed), identical inline CSS, and requests no fonts. Iris CSS,
-tokens and `@font-face` are emitted only for a skinned page, every rule under
+**Backward compatibility is pixel-for-pixel.** A panel that never sets `Skin`
+renders the same pixels as before skins existed (layout, login, MFA; the goldens in
+`shell/testdata/` pin the HTML and the stylesheet links), links no skin stylesheet
+and requests no fonts. Iris CSS, tokens and `@font-face` are linked only for a
+skinned page, every rule under
 `:root[data-skin=iris]` / `:root.dark[data-skin=iris]`. `.btn-soft` is the one
 shared addition and lives in `css/gp.css` (a static asset), so the HTML stays identical.
 A consumer's own `LoginTempl` is its own page and is not skinned.
