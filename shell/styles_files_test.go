@@ -66,8 +66,33 @@ func TestChrome_LinkedStylesheetsAreServed(t *testing.T) {
 		ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: skin, Brand: shell.Brand{Mark: testMark(), Name: "Acme"}, Notifications: bell})
 		for page, html := range map[string]string{"layout": renderLayout(t, ctx, nil), "login": renderLogin(t, ctx), "mfa": renderMFA(t, ctx)} {
 			links := stylesheetLink.FindAllStringSubmatch(html, -1)
-			if len(links) < 3 {
-				t.Errorf("skin %q %s: only %d stylesheet links", skin, page, len(links))
+			var got []string
+			for _, m := range links {
+				if i := strings.LastIndex(m[1], "/css/"); i >= 0 {
+					got = append(got, m[1][i+1:])
+				}
+			}
+			// go-panel's own files, in cascade order: tokens, the page's rules, the
+			// skin (base then chrome or auth), then brand (only for a branded panel).
+			want := []string{"css/tokens.css", "css/gp.css"}
+			if page != "layout" {
+				want = []string{"css/tokens.css", "css/login.css"}
+			}
+			if skin != "" {
+				kind := "-chrome"
+				if page != "layout" {
+					kind = "-auth"
+				}
+				want = append(want, "css/skins/"+skin+".css", "css/skins/"+skin+kind+".css")
+			}
+			if page != "mfa" {
+				want = append(want, "css/brand.css")
+			}
+			if page == "layout" {
+				want = append([]string{"css/bridge.css"}, want...)
+			}
+			if strings.Join(got, ",") != strings.Join(want, ",") {
+				t.Errorf("skin %q %s links %v, want %v", skin, page, got, want)
 			}
 			for _, m := range links {
 				u := strings.TrimPrefix(m[1], "/admin/static")

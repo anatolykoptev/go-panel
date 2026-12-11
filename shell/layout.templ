@@ -182,7 +182,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/tokens.css") }/>
 			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/gp.css") }/>
 			@ChromeFromContext(ctx).skinHead(ChromeFromContext(ctx).StaticBase)
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/brand.css") }/>
+			if ChromeFromContext(ctx).Brand.Mark != nil {
+				<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/brand.css") }/>
+			}
 		</head>
 		<body>
 			<div class="app">
@@ -486,7 +488,9 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/tokens.css") }/>
 			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/login.css") }/>
 			@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/brand.css") }/>
+			if ChromeFromContext(ctx).Brand.Mark != nil {
+				<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/brand.css") }/>
+			}
 		</head>
 		<body>
 			<main class="login-shell">

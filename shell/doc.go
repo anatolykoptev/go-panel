@@ -4,9 +4,10 @@
 // for this package for NavItem (Panel.AddNav), CachedBadge, ProfileConfig
 // (Panel.SetProfile), the skin names (SkinGraphite, SkinIris) and ThemeRows.
 //
-// Layout (templ component) renders the full HTML document: head, inlined CSS
-// (css/gp.css), the collapsible sidebar (icon rail, foldable groups, live
-// badges, profile block, theme toggle, settings link) and a content slot.
+// Layout (templ component) renders the full HTML document: head, linked CSS
+// (the embedded css/ files under the static mount: tokens.css, gp.css, the
+// skin's), the collapsible sidebar (icon rail, foldable groups, live badges,
+// profile block, theme toggle, settings link) and a content slot.
 // Per-request chrome state (collapsed, theme, skin, profile, static base) travels
 // in the context as ChromeState (ContextWithChrome). The content of an htmx
 // fragment swap is rendered directly, without Layout.

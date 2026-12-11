@@ -631,7 +631,7 @@ renders identical HTML (layout, login, MFA: goldens in `shell/testdata/`, captur
 before the skin existed), identical inline CSS, and requests no fonts. Iris CSS,
 tokens and `@font-face` are emitted only for a skinned page, every rule under
 `:root[data-skin=iris]` / `:root.dark[data-skin=iris]`. `.btn-soft` is the one
-shared addition and lives in `pm7.css` (a static asset), so the HTML stays identical.
+shared addition and lives in `css/gp.css` (a static asset), so the HTML stays identical.
 A consumer's own `LoginTempl` is its own page and is not skinned.
 
 ### Settings area and the theme choice
@@ -683,7 +683,7 @@ action naming a different role panics), plus the guard and CSRF, so a page's wri
 than its reads. Role gating happens twice for reads: the route is `guard`ed (403 for a wrong role)
 and the nav only lists pages the role may open.
 
-**Primitives** (package `components`, styled in `pm7.css` for both skins, replacing
+**Primitives** (package `components`, styled in `css/gp.css` for both skins, replacing
 hand-rolled `set-section` / `set-row` / `sw` (go-nerv's own `nerv.css` defines those names, so go-panel's classes are namespaced `gp-set-*`, `gp-sw*`, `gp-seg-*`; a consumer migrates by swapping its markup for the components, not by overriding CSS)): `SettingsSection{Title, Subtitle, Rows, Body}`
 with `SettingsSectionView`, `SettingsRow{Label, Hint, Control}` (a zero row is skipped, a
 section with nothing to show renders nothing), `Switch{Action, Token, Fields, On, Label, ...}`
@@ -926,7 +926,7 @@ phone layout the strip simply wraps within the card.
 
 The three data-viz primitives. Pure SVG/CSS, no JS, no chart library
 (CSP/ТСПУ-safe). Their classes (`gp-ring*`, `gp-barlist*`, `gp-columns`,
-`gp-col-*`) live in `pm7.css`, not in the inlined stylesheet, so the chrome
+`gp-col-*`) live in `css/gp.css`, linked rather than inlined, so the chrome
 golden files do not move when a chart does. Colours are canon tokens only:
 `--track` for the track, `--text-faint` for other people's or past data (the
 exact number is always printed or in the aria-label, so the grey is never the

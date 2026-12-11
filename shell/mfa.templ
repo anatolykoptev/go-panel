@@ -20,7 +20,6 @@ templ MFAPage(basePath string, errMsg string) {
     <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/tokens.css") }/>
     <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/login.css") }/>
 	@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
-    <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/brand.css") }/>
 </head>
 <body>
     <main class="login-shell">
