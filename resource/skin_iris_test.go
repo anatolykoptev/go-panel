@@ -551,7 +551,7 @@ func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 		if decl(m[2], "font-family") != "var(--font-code)!important" {
 			continue
 		}
-		if strings.Contains(m[1], "textarea.gp-form-json") {
+		if selListHas(m[1], ":root[data-skin=iris] textarea.gp-form-json") {
 			classRule = true
 		}
 		if strings.Contains(m[1], `[style*="--font-mono"]`) && strings.Contains(m[1], "textarea") {
