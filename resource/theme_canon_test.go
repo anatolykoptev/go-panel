@@ -153,6 +153,21 @@ func styleRules(t *testing.T) []cssRule {
 	return out
 }
 
+// selListHas reports whether a rule's selector list contains one whole
+// comma-separated part equal to want. want may carry the trailing "{" the
+// guards use to anchor on the full selector; it is trimmed before comparing.
+// A grouped rule such as `.btn-secondary,.btn[data-variant=secondary]` therefore
+// matches `.btn-secondary`, while `.btn-secondary:hover` does not.
+func selListHas(sel, want string) bool {
+	want = strings.TrimSuffix(strings.TrimSpace(want), "{")
+	for _, part := range strings.Split(sel, ",") {
+		if strings.TrimSpace(part) == want {
+			return true
+		}
+	}
+	return false
+}
+
 func decl(body, prop string) string {
 	re := regexp.MustCompile(`(?:^|;)\s*` + regexp.QuoteMeta(prop) + `\s*:\s*([^;]+)`)
 	if m := re.FindStringSubmatch(body); m != nil {
@@ -471,7 +486,7 @@ func TestCanon_ControlBordersAndTrackVisible(t *testing.T) {
 	want := map[string]bool{"input.pm7-input": false, ".filter-chip{": false, ".btn-secondary{": false, ".funnel-track": false}
 	for _, r := range styleRules(t) {
 		for k := range want {
-			if strings.HasPrefix(r.sel+"{", k) || strings.Contains(r.sel, k) {
+			if selListHas(r.sel, k) {
 				prop, tok := "border-color", "--border-control"
 				if k == ".filter-chip{" {
 					prop = "border"

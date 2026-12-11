@@ -24,12 +24,6 @@ const (
 	VariantPrimary
 	VariantGhost
 	VariantDanger
-
-	// VariantOutline and VariantLink are Basecoat-only looks: gp.css has no
-	// legacy .btn-outline / .btn-link rule to extend, so the note above
-	// .btn-primary leaves them to Basecoat.
-	VariantOutline
-	VariantLink
 )
 
 // VariantDestructive is the Basecoat name for VariantDanger: the same value,
@@ -44,7 +38,6 @@ const (
 	SizeDefault Size = ""
 	SizeSm      Size = "sm"
 	SizeLg      Size = "lg"
-	SizeIcon    Size = "icon"
 )
 
 // ButtonOpts declares one Button. Its children are the label.
@@ -61,8 +54,9 @@ type ButtonOpts struct {
 	Disabled bool
 	// Attrs are extra attributes (hx-*, aria-*). Button owns class, type, href,
 	// disabled, aria-disabled, data-variant and data-size; those keys are
-	// dropped from Attrs, so a caller can never re-add an href to a disabled
-	// link or a second type. Everything else is applied last.
+	// dropped from Attrs (case-insensitively), so a caller can never re-add an
+	// href to a disabled link or a second type. Everything else is applied
+	// last, so the caller's value wins.
 	Attrs templ.Attributes
 }
 
@@ -87,8 +81,10 @@ type InputOpts struct {
 	Required     bool
 	Autofocus    bool
 	// Attrs are extra attributes (aria-*, hx-*). Input owns class, id, name,
-	// type and value; those keys are dropped from Attrs, so the escaped values
-	// from InputOpts always win and a caller cannot smuggle a second type in.
+	// type and value; those keys are dropped from Attrs (case-insensitively),
+	// so the escaped values from InputOpts always win and a caller cannot
+	// smuggle a second type in. Every other key is applied last, so a caller's
+	// placeholder / autocomplete / required / autofocus wins.
 	Attrs templ.Attributes
 }
 
@@ -149,7 +145,7 @@ func Button(o ButtonOpts) templ.Component {
 				var templ_7745c5c3_Var2 templ.SafeURL
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinURLErrs(o.Href)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 98, Col: 31}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 94, Col: 31}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
@@ -184,7 +180,7 @@ func Button(o ButtonOpts) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(buttonType(o.Type))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 101, Col: 47}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 97, Col: 47}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {
@@ -225,27 +221,26 @@ func Button(o ButtonOpts) templ.Component {
 // absent from the table (any value this component does not know) emits no
 // attribute, so it degrades to the plain .btn look instead of a stray value.
 // VariantDestructive is the same value as VariantDanger; one key covers both.
+// Every value here has a selector in gp.css; TestButton_VariantCSSHasALook
+// iterates this map, never a hand-written list.
 var variantAttr = map[Variant]string{
 	VariantSecondary:   "secondary",
 	VariantPrimary:     "primary",
-	VariantOutline:     "outline",
 	VariantGhost:       "ghost",
 	VariantDestructive: "destructive",
-	VariantLink:        "link",
 }
 
-// sizeAttr is the ONE Size -> data-size mapping. SizeDefault is absent, so it
-// and any unknown Size emit no attribute and keep Basecoat's normal height.
-var sizeAttr = map[Size]string{
-	SizeSm:   "sm",
-	SizeLg:   "lg",
-	SizeIcon: "icon",
+// knownSizes is the validity set for Size: only these emit data-size, and the
+// attribute value is string(o.Size) itself, so "sm" / "lg" are spelled once.
+// SizeDefault and any unknown Size emit no attribute and keep the normal height.
+var knownSizes = map[Size]bool{
+	SizeSm: true,
+	SizeLg: true,
 }
 
-// buttonOwned is what Button writes itself. These keys are removed from the
-// caller's Attrs before spreading: the component's value always wins, so a
-// disabled link cannot get an href back and the element never carries two
-// types or two classes.
+// buttonOwned is what Button writes itself. These keys are dropped from the
+// caller's Attrs: the component's value always wins, so a disabled link cannot
+// get an href back and the element never carries two types or two classes.
 var buttonOwned = map[string]bool{
 	"class":         true,
 	"type":          true,
@@ -256,31 +251,49 @@ var buttonOwned = map[string]bool{
 	"data-size":     true,
 }
 
-// buttonAttrs is the Basecoat data-* pair plus the caller's attributes. The
-// caller's map is merged last but with Button's own keys dropped (see
-// buttonOwned), so it can add hx-* / aria-* without overriding the component.
+// buttonAttrs is the Basecoat data-* pair from the options, then the caller's
+// attributes with Button's own keys dropped (see mergeAttrs).
 func buttonAttrs(o ButtonOpts) templ.Attributes {
-	attrs := withoutKeys(o.Attrs, buttonOwned)
+	own := make(templ.Attributes, 2)
 	if v, ok := variantAttr[o.Variant]; ok {
-		attrs["data-variant"] = v
+		own["data-variant"] = v
 	}
-	if s, ok := sizeAttr[o.Size]; ok {
-		attrs["data-size"] = s
+	if knownSizes[o.Size] {
+		own["data-size"] = string(o.Size)
 	}
-	return attrs
+	return mergeAttrs(own, o.Attrs, buttonOwned)
 }
 
-// withoutKeys copies attrs without the keys in owned. The caller's map is left
-// untouched and the result is always non-nil, so callers can add to it.
-func withoutKeys(attrs templ.Attributes, owned map[string]bool) templ.Attributes {
-	out := make(templ.Attributes, len(attrs))
-	for k, v := range attrs {
-		if owned[k] {
+// mergeAttrs builds an element's attributes from the component's own values
+// FIRST, then the caller's: a caller key that matches an owned key
+// case-insensitively is skipped (the component's value stands), every other
+// key is set, so a caller's placeholder / autocomplete / required / autofocus
+// wins over an option of the same name. Neither input map is modified and the
+// result is always non-nil, so callers can add to it.
+func mergeAttrs(own, extra templ.Attributes, owned map[string]bool) templ.Attributes {
+	out := make(templ.Attributes, len(own)+len(extra))
+	for k, v := range own {
+		out[k] = v
+	}
+	for k, v := range extra {
+		if ownsKey(owned, k) {
 			continue
 		}
 		out[k] = v
 	}
 	return out
+}
+
+// ownsKey reports whether key names one of the component's own attributes,
+// ignoring case: a caller's "HREF" or "TYPE" cannot slip past a component that
+// writes href / type.
+func ownsKey(owned map[string]bool, key string) bool {
+	for k := range owned {
+		if strings.EqualFold(k, key) {
+			return true
+		}
+	}
+	return false
 }
 
 // buttonType narrows the button's type to the two values the component
@@ -335,7 +348,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(o.ID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 189, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 202, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
@@ -348,7 +361,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(o.Label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 190, Col: 13}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 203, Col: 13}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -381,7 +394,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(fieldHelpID(o.ID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 198, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 211, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
@@ -394,7 +407,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(o.Help)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 198, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 211, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -413,7 +426,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(fieldErrorID(o.ID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 201, Col: 29}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 214, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
@@ -426,7 +439,7 @@ func Field(o FieldOpts) templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(o.Error)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 201, Col: 74}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 214, Col: 74}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
@@ -508,7 +521,7 @@ func Input(o InputOpts) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(inputType(o.Type))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 242, Col: 46}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/ui.templ`, Line: 255, Col: 46}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -540,32 +553,34 @@ var inputOwned = map[string]bool{
 	"value": true,
 }
 
-// inputAttrs is the non-empty optional attributes, then the caller's map without
-// the keys Input owns.
+// inputAttrs is the option values from InputOpts first, then the caller's map
+// minus the keys Input owns (see mergeAttrs), so an Attrs entry for a key Input
+// does not own - required, autofocus, placeholder, autocomplete - overrides the
+// option.
 func inputAttrs(o InputOpts) templ.Attributes {
-	attrs := withoutKeys(o.Attrs, inputOwned)
+	own := make(templ.Attributes, 7)
 	if o.ID != "" {
-		attrs["id"] = o.ID
+		own["id"] = o.ID
 	}
 	if o.Name != "" {
-		attrs["name"] = o.Name
+		own["name"] = o.Name
 	}
 	if o.Value != "" {
-		attrs["value"] = o.Value
+		own["value"] = o.Value
 	}
 	if o.Placeholder != "" {
-		attrs["placeholder"] = o.Placeholder
+		own["placeholder"] = o.Placeholder
 	}
 	if o.Autocomplete != "" {
-		attrs["autocomplete"] = o.Autocomplete
+		own["autocomplete"] = o.Autocomplete
 	}
 	if o.Required {
-		attrs["required"] = true
+		own["required"] = true
 	}
 	if o.Autofocus {
-		attrs["autofocus"] = true
+		own["autofocus"] = true
 	}
-	return attrs
+	return mergeAttrs(own, o.Attrs, inputOwned)
 }
 
 // inputType defaults an unset field to a text input.

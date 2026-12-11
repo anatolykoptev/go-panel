@@ -2,7 +2,6 @@ package components_test
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -25,7 +24,8 @@ func TestButton_ClosedVariantOnly(t *testing.T) {
 	}
 }
 
-// TestButton_SizeClosedSet: data-size appears only for sm, lg and icon.
+// TestButton_SizeClosedSet: data-size appears only for sm and lg; the emitted
+// value is the Size constant itself, not a second copy of the string.
 func TestButton_SizeClosedSet(t *testing.T) {
 	for _, tc := range []struct {
 		size components.Size
@@ -34,7 +34,6 @@ func TestButton_SizeClosedSet(t *testing.T) {
 		{components.SizeDefault, ""},
 		{components.SizeSm, `data-size="sm"`},
 		{components.SizeLg, `data-size="lg"`},
-		{components.SizeIcon, `data-size="icon"`},
 		{components.Size("huge"), ""},
 	} {
 		html := render(t, components.Button(components.ButtonOpts{Size: tc.size}))
@@ -171,22 +170,29 @@ func TestInput_DefaultsToText(t *testing.T) {
 }
 
 // TestButton_AttrsCannotOverrideOwned: Button owns class, type, href, disabled,
-// aria-disabled, data-variant and data-size. A caller's Attrs entry for any of
-// them is dropped before spreading, so a disabled link can never get its href
-// back and the element never carries a second type or a second class.
-// Falsification: merge o.Attrs last and unconditionally -> the disabled link
-// renders href="/x" and type="submit" -> RED.
+// aria-disabled, data-variant and data-size. The component's attributes are
+// built from the options first, and a caller's Attrs entry for an owned key is
+// dropped case-insensitively, so a disabled link can never get its href back
+// and the element never carries a second type or a second class.
+// Falsification: merge o.Attrs last and unconditionally, or match keys
+// case-sensitively -> the disabled link renders href="/x" and type="submit" -> RED.
 func TestButton_AttrsCannotOverrideOwned(t *testing.T) {
 	off := render(t, components.Button(components.ButtonOpts{
 		Href:     "/admin/leads/1",
 		Disabled: true,
-		Attrs:    templ.Attributes{"type": "submit", "href": "/x"},
+		Attrs:    templ.Attributes{"HREF": "/x", "TYPE": "submit"},
 	}))
-	if strings.Contains(off, `href=`) {
+	// Lowercased: a leaked attribute keeps its caller spelling ("HREF"), and
+	// HTML attribute names are case-insensitive anyway.
+	lowOff := strings.ToLower(off)
+	if strings.Contains(lowOff, `href=`) {
 		t.Errorf("disabled link got an href back from Attrs:\n%s", off)
 	}
-	if strings.Contains(off, "type=") {
+	if strings.Contains(lowOff, "type=") {
 		t.Errorf("link got a type from Attrs:\n%s", off)
+	}
+	if n := strings.Count(off, "<a"); n != 1 {
+		t.Errorf("disabled link rendered %d anchors, want exactly 1:\n%s", n, off)
 	}
 	if n := strings.Count(off, `aria-disabled="true"`); n != 1 {
 		t.Errorf("disabled link has %d aria-disabled attributes, want 1:\n%s", n, off)
@@ -216,8 +222,8 @@ func TestButton_AttrsCannotOverrideOwned(t *testing.T) {
 }
 
 // TestInput_AttrsCannotOverrideOwned: Input owns class, id, name, type and
-// value; an Attrs entry for them is dropped, so the escaped InputOpts values
-// always win.
+// value; an Attrs entry for them is dropped case-insensitively, so the escaped
+// InputOpts values always win. Keys Input does not own belong to the caller.
 func TestInput_AttrsCannotOverrideOwned(t *testing.T) {
 	html := render(t, components.Input(components.InputOpts{
 		ID:    "q",
@@ -226,64 +232,71 @@ func TestInput_AttrsCannotOverrideOwned(t *testing.T) {
 		Value: "a@b.example",
 		Attrs: templ.Attributes{
 			"class":        "other",
-			"id":           "x",
-			"name":         "y",
-			"type":         "hidden",
-			"value":        "z",
+			"ID":           "x",
+			"NAME":         "y",
+			"TYPE":         "hidden",
+			"VALUE":        "z",
 			"aria-invalid": "true",
 		},
 	}))
+	low := strings.ToLower(html)
 	for _, want := range []string{`<input class="input" type="email"`, `id="q"`, `name="q"`, `value="a@b.example"`, `aria-invalid="true"`} {
-		if !strings.Contains(html, want) {
+		if !strings.Contains(low, want) {
 			t.Errorf("input lost its own %q:\n%s", want, html)
 		}
 	}
 	for _, absent := range []string{"other", `id="x"`, `name="y"`, "hidden", `value="z"`} {
-		if strings.Contains(html, absent) {
+		if strings.Contains(low, absent) {
 			t.Errorf("Attrs overrode %q:\n%s", absent, html)
 		}
+	}
+
+	// A key Input does NOT own belongs to the caller: the option says required,
+	// the caller's Attrs says false, and templ omits a false boolean attribute.
+	optOut := render(t, components.Input(components.InputOpts{
+		Name:     "q",
+		Required: true,
+		Attrs:    templ.Attributes{"required": false},
+	}))
+	if strings.Contains(strings.ToLower(optOut), "required") {
+		t.Errorf("Required:true beat the caller's Attrs required=false:\n%s", optOut)
+	}
+
+	own := render(t, components.Input(components.InputOpts{
+		Name:        "q",
+		Placeholder: "search",
+		Attrs:       templ.Attributes{"placeholder": "type here"},
+	}))
+	if !strings.Contains(own, `placeholder="type here"`) || strings.Contains(own, `placeholder="search"`) {
+		t.Errorf("caller's placeholder did not win over the option:\n%s", own)
 	}
 }
 
 // TestButton_VariantCSSHasALook pins every Variant Button can emit to a look in
-// gp.css. gp.css draws each look once, under the legacy class and the
-// data-variant attribute in the same selector list; a value missing from there
-// leaves the unlayered .btn rule in charge and the button renders transparent.
-// outline and link are the two gp.css has no legacy look for (see the note above
-// .btn-primary), so they are the only ones allowed to be absent.
-// Falsification: drop ", .btn[data-variant=primary]" from .btn-primary -> RED.
+// gp.css. The variant list is the production map (components/export_test.go),
+// never a copy written here: gp.css draws each look once, under the legacy class
+// and the data-variant attribute in the same selector list, and a value missing
+// from there leaves the unlayered .btn rule in charge and the button renders
+// transparent.
+// Falsification: drop ", .btn[data-variant=primary]" from .btn-primary, or
+// add a variantAttr entry with no selector -> RED.
 func TestButton_VariantCSSHasALook(t *testing.T) {
 	raw, err := os.ReadFile("../shell/internal/assets/static/css/gp.css")
 	if err != nil {
 		t.Fatal(err)
 	}
 	css := string(raw)
-	attr := regexp.MustCompile(`data-variant="([^"]*)"`)
 
-	basecoatOnly := map[components.Variant]bool{
-		components.VariantOutline: true,
-		components.VariantLink:    true,
+	if len(components.VariantAttrForTest) == 0 {
+		t.Fatal("VariantAttrForTest is empty; the CSS contract cannot be checked")
 	}
-	// Every constant Button emits for; VariantDanger is the same value as
-	// VariantDestructive, so one entry covers both names.
-	for _, v := range []components.Variant{
-		components.VariantSecondary,
-		components.VariantPrimary,
-		components.VariantGhost,
-		components.VariantDestructive,
-		components.VariantOutline,
-		components.VariantLink,
-	} {
+	for v, value := range components.VariantAttrForTest {
 		html := render(t, components.Button(components.ButtonOpts{Variant: v}))
-		m := attr.FindStringSubmatch(html)
-		if m == nil {
-			t.Fatalf("Variant(%d) rendered no data-variant:\n%s", int(v), html)
+		if want := `data-variant="` + value + `"`; !strings.Contains(html, want) {
+			t.Errorf("Variant(%d) rendered no %s:\n%s", int(v), want, html)
 		}
-		if basecoatOnly[v] {
-			continue
-		}
-		if want := ".btn[data-variant=" + m[1] + "]"; !strings.Contains(css, want) {
-			t.Errorf("Variant(%d) emits data-variant=%q, but gp.css has no %s selector", int(v), m[1], want)
+		if want := ".btn[data-variant=" + value + "]"; !strings.Contains(css, want) {
+			t.Errorf("Variant(%d) emits data-variant=%q, but gp.css has no %s selector", int(v), value, want)
 		}
 	}
 }
