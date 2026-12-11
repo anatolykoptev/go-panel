@@ -183,7 +183,13 @@ func TestCompat_SparkleSurvives(t *testing.T) {
 			t.Errorf("pm7.css lost %q", want)
 		}
 	}
-	for _, want := range []string{`".pm7-button--primary"`, `"pm7-button__6stars"`, `"star"`, "i < 6", "DOMContentLoaded"} {
+	// Every step of the sparkle, as source: the live probe in the PR (six stars in
+	// every primary button, in Chrome) is the behavioural evidence; a JS runtime is
+	// not worth a dependency here.
+	for _, want := range []string{
+		`querySelectorAll(".pm7-button--primary")`, `document.createElement("div")`, `box.className = "pm7-button__6stars"`,
+		"i < 6", `document.createElement("span")`, `star.className = "star"`, "box.appendChild(star)", "button.appendChild(box)", "DOMContentLoaded",
+	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("pm7.js lost %q", want)
 		}

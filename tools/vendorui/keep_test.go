@@ -150,24 +150,18 @@ func TestKeepCLI(t *testing.T) {
 	}
 }
 
-// The committed pm7.css is exactly what the tool makes of the upstream copy,
-// so the generated file cannot drift from its input or from the keep list.
+// The committed pm7.css is exactly what `make vendor-ui` makes of the upstream
+// copy: this runs the Makefile's own invocation (`keep --preset pm7`) into a
+// temporary file, so neither a change of recipe nor a hand edit can slip by.
 func TestKeep_CommittedOutputIsGenerated(t *testing.T) {
 	const assets = "../../shell/internal/assets/"
-	in, err := os.ReadFile(assets + "pm7-upstream/pm7.css")
-	if err != nil {
-		t.Fatal(err)
+	out := t.TempDir() + "/pm7.css"
+	if msg, err := exec.Command("go", "run", ".", "keep", "--preset", "pm7",
+		"--fallbacks-from", assets+"static/css/tokens.css",
+		"--in", assets+"pm7-upstream/pm7.css", "--out", out).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, msg)
 	}
-	tok, err := os.ReadFile(assets + "static/css/tokens.css")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fb, err := VarBlock(tok, ":root", ":root.dark")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fb["--pm7-card"] = "transparent" // the Makefile's --fallback: undefined upstream, only a dead selector reads it
-	got, err := Keep(in, KeepOptions{Classes: presetClasses("pm7keep"), Fallbacks: fb})
+	got, err := os.ReadFile(out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,6 +170,15 @@ func TestKeep_CommittedOutputIsGenerated(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("static/pm7.css is not the output of `vendorui keep` on pm7-upstream/pm7.css; run make vendor-ui")
+		t.Errorf("static/pm7.css is not the output of `vendorui keep --preset pm7` on pm7-upstream/pm7.css; run make vendor-ui")
+	}
+}
+
+func TestKeepCLI_PresetRejectsOverrides(t *testing.T) {
+	for _, extra := range [][]string{{"--classes", "pm7-card"}, {"--layer", "x"}, {"--fallback", "--a=b"}} {
+		args := append([]string{"run", ".", "keep", "--preset", "pm7", "--fallbacks-from", "testdata/sample.css", "--in", "testdata/sample.css", "--out", t.TempDir() + "/o.css"}, extra...)
+		if msg, err := exec.Command("go", args...).CombinedOutput(); err == nil {
+			t.Errorf("--preset pm7 accepted %v: %s", extra, msg)
+		}
 	}
 }

@@ -37,6 +37,7 @@ func main() {
 		name      = fs.String("name", "", "row: asset path")
 		version   = fs.String("version", "", "row: upstream version")
 		source    = fs.String("source", "", "row: source URL")
+		preset    = fs.String("preset", "", "keep: `pm7`, the recipe of static/pm7.css (needs --fallbacks-from; replaces --classes/--layer/--fallback)")
 		classes   = fs.String("classes", "", "keep: `pm7keep` or a comma-separated class list (no dots)")
 		layer     = fs.String("layer", "", "keep: wrap the output in @layer NAME")
 		fbFrom    = fs.String("fallbacks-from", "", "keep: CSS file whose --fallbacks-block ruleset supplies var() fallback literals")
@@ -69,24 +70,8 @@ func main() {
 		dst, tr, err = stripCSS(src, *class, *dropBare, tr)
 		check(err)
 	case "keep":
-		var fb map[string]string
-		if *fbFrom != "" {
-			b, rerr := os.ReadFile(*fbFrom)
-			check(rerr)
-			fb, err = VarBlock(b, ":root", *fbBlock)
-			check(err)
-		}
-		if fb == nil {
-			fb = map[string]string{}
-		}
-		for k, v := range extraFB {
-			fb[k] = v
-		}
-		dst, err = Keep(src, KeepOptions{Classes: presetClasses(*classes), Layer: *layer, Fallbacks: fb})
+		dst, tr, err = keepCSS(src, *preset, *classes, *layer, *fbFrom, *fbBlock, extraFB, tr)
 		check(err)
-		if tr == "" {
-			tr = "keep --classes " + *classes + " --layer " + *layer
-		}
 	case "copy":
 		dst = src
 		if tr == "" {
@@ -102,6 +87,50 @@ func main() {
 		check(upsertRow(*vendorMD, *name, row))
 	}
 	fmt.Printf("%s: %d -> %d bytes, sha256 %s\n", *out, len(src), len(dst), sum(dst))
+}
+
+// keepCSS is the keep subcommand: either the named preset (the recipe of
+// static/pm7.css) or explicit classes, layer and fallbacks.
+func keepCSS(src []byte, preset, classes, layer, fbFrom, fbBlock string, extra map[string]string, tr string) ([]byte, string, error) {
+	var opts KeepOptions
+	switch {
+	case preset != "":
+		if preset != "pm7" {
+			return nil, "", fmt.Errorf("unknown --preset %q", preset)
+		}
+		if classes != "" || layer != "" || len(extra) > 0 || fbFrom == "" {
+			return nil, "", errors.New("--preset pm7 takes --fallbacks-from and nothing else of --classes/--layer/--fallback")
+		}
+		tok, err := os.ReadFile(fbFrom)
+		if err != nil {
+			return nil, "", err
+		}
+		if opts, err = pm7Options(tok); err != nil {
+			return nil, "", err
+		}
+		if tr == "" {
+			tr = "keep --preset pm7"
+		}
+	default:
+		opts = KeepOptions{Classes: presetClasses(classes), Layer: layer, Fallbacks: map[string]string{}}
+		if fbFrom != "" {
+			b, err := os.ReadFile(fbFrom)
+			if err != nil {
+				return nil, "", err
+			}
+			if opts.Fallbacks, err = VarBlock(b, ":root", fbBlock); err != nil {
+				return nil, "", err
+			}
+		}
+		for k, v := range extra {
+			opts.Fallbacks[k] = v
+		}
+		if tr == "" {
+			tr = "keep --classes " + classes + " --layer " + layer
+		}
+	}
+	dst, err := Keep(src, opts)
+	return dst, tr, err
 }
 
 // stripCSS is the strip subcommand: remove the selectors that name class, and

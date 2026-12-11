@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // pm7Keep is the set of pm7 classes go-panel and its consumers still use: the
 // markup of shell/, resource/ and components/ (a test derives that list and
@@ -21,4 +24,19 @@ func presetClasses(v string) []string {
 		v = pm7Keep
 	}
 	return strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' || r == '\t' })
+}
+
+// pm7Options is the one definition of how static/pm7.css is made: the keep
+// list, no layer (see the Makefile for why), and the var() fallbacks, which are
+// the graphite-dark values of tokens.css plus --pm7-card, undefined upstream and
+// read only by a selector go-panel's markup never matches. The Makefile reaches
+// it as `keep --preset pm7`; the test that compares the committed file reaches
+// it the same way.
+func pm7Options(tokensCSS []byte) (KeepOptions, error) {
+	fb, err := VarBlock(tokensCSS, ":root", ":root.dark")
+	if err != nil {
+		return KeepOptions{}, fmt.Errorf("pm7 preset: %w", err)
+	}
+	fb["--pm7-card"] = "transparent"
+	return KeepOptions{Classes: presetClasses("pm7keep"), Fallbacks: fb}, nil
 }
