@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.2](https://github.com/anatolykoptev/go-panel/compare/v0.25.1...v0.25.2) (2026-12-11)
+
+
+### Added
+
+* **shell:** active sidebar item takes the skin colour in iris and oxfoundry ([#290](https://github.com/anatolykoptev/go-panel/issues/290)) ([565ed69](https://github.com/anatolykoptev/go-panel/commit/565ed69a83efed66ce91fe0d6cc79bd9aa4a5095))
+
 ## [0.25.1](https://github.com/anatolykoptev/go-panel/compare/v0.25.0...v0.25.1) (2026-12-11)
 
 
