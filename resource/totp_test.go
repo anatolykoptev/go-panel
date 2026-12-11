@@ -380,7 +380,7 @@ func TestTOTPConfirm_CorrectCode_EnablesAndShowsRecoveryCodesOnce(t *testing.T) 
 	// The plaintext codes must appear in THIS response -- the one and only
 	// place they are ever shown.
 	body := w.Body.String()
-	codeCount := strings.Count(body, `<li style="user-select:all">`)
+	codeCount := strings.Count(body, `<li class="gp-totp-code">`)
 	if codeCount != auth.RecoveryCodeCount {
 		t.Errorf("expected %d recovery codes rendered in the response, found %d <li> entries", auth.RecoveryCodeCount, codeCount)
 	}
@@ -608,7 +608,7 @@ func TestTOTPRegenerate_WithCorrectReauth_ReplacesCodesAndShowsThemOnce(t *testi
 	if got := len(store.recovery["u1"]); got != auth.RecoveryCodeCount {
 		t.Fatalf("expected %d new codes stored, got %d", auth.RecoveryCodeCount, got)
 	}
-	if codeCount := strings.Count(w.Body.String(), `<li style="user-select:all">`); codeCount != auth.RecoveryCodeCount {
+	if codeCount := strings.Count(w.Body.String(), `<li class="gp-totp-code">`); codeCount != auth.RecoveryCodeCount {
 		t.Errorf("expected %d new codes rendered in the response, found %d", auth.RecoveryCodeCount, codeCount)
 	}
 }

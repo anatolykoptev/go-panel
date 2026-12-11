@@ -451,7 +451,7 @@ func i18nLoginPages(t *testing.T, rec *i18nRecorder, o i18nOpts) {
 var (
 	csrfTokenRE     = regexp.MustCompile(`\d{10}\|[A-Za-z0-9_=+/-]+`)
 	codeElementRE   = regexp.MustCompile(`(?s)<code[^>]*>.*?</code>`)
-	recoveryItemRE  = regexp.MustCompile(`<li style="user-select:all">[^<]*</li>`)
+	recoveryItemRE  = regexp.MustCompile(`<li class="gp-totp-code">[^<]*</li>`)
 	totpDigitsEnrol = regexp.MustCompile(`otpauth://[^"'<\s]+`)
 	// The theme toggle and the password reveal button gained attributes that
 	// carry their translated labels to the (string-free) scripts. They are the
@@ -479,7 +479,7 @@ func i18nNormalize(s string) string {
 	s = strings.ReplaceAll(s, "btn.getAttribute(show?'data-label-hide':'data-label-show')", "show?'Hide password':'Show password'")
 	s = csrfTokenRE.ReplaceAllString(s, "CSRF")
 	s = codeElementRE.ReplaceAllString(s, "<code>SECRET</code>")
-	s = recoveryItemRE.ReplaceAllString(s, `<li style="user-select:all">CODE</li>`)
+	s = recoveryItemRE.ReplaceAllString(s, `<li class="gp-totp-code">CODE</li>`)
 	s = totpDigitsEnrol.ReplaceAllString(s, "otpauth://X")
 	return s
 }
