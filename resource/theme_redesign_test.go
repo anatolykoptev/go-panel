@@ -19,7 +19,7 @@ func blockTokens(t *testing.T, body, selector string) map[string]string {
 		t.Fatalf("no %q block in rendered page", selector)
 	}
 	rest := body[i+len(selector):]
-	end := strings.Index(rest, "\n\t\t}")
+	end := strings.Index(rest, "\n}")
 	if end < 0 {
 		t.Fatalf("unterminated %q block", selector)
 	}
@@ -31,6 +31,7 @@ func blockTokens(t *testing.T, body, selector string) map[string]string {
 	return out
 }
 
+// renderedStyles is the go-panel CSS a rendered page links (tokens + rules).
 func renderedStyles(t *testing.T) string {
 	t.Helper()
 	p := newTestPanel()
@@ -39,7 +40,7 @@ func renderedStyles(t *testing.T) string {
 	if err := p.RenderPage(rec, req, "T", "", templ.Raw("")); err != nil {
 		t.Fatal(err)
 	}
-	return rec.Body.String()
+	return pageCSS(t, rec.Body.String())
 }
 
 // TestTheme_RedesignPairsAA: every new text/fill pair the redesign components

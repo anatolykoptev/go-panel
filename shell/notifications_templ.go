@@ -600,35 +600,4 @@ func bellRailItem(n NotificationsChrome, s i18n.Strings, railOnly bool) templ.Co
 	})
 }
 
-// notifStyles is emitted only when the bell is on, so a panel without a
-// NotificationSource keeps byte-identical output (the golden files lock this).
-func notifStyles() templ.Component {
-	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
-			return templ_7745c5c3_CtxErr
-		}
-		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-		if !templ_7745c5c3_IsBuffer {
-			defer func() {
-				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err == nil {
-					templ_7745c5c3_Err = templ_7745c5c3_BufErr
-				}
-			}()
-		}
-		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var27 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var27 == nil {
-			templ_7745c5c3_Var27 = templ.NopComponent
-		}
-		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<style>\n\t\t.gp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}\n\t\t.gp-bell-rail{display:contents}\n\t\t.sidebar.collapsed .gp-bell{display:none}\n\t\t.gp-bell{border:none;background:transparent;cursor:pointer;padding:0;font:inherit}\n\t\t/* count = Basecoat's badge element (shape, type, data-variant=destructive). In 1.4.5 that variant is text plus a 10%/20% tint of --color-destructive, which the bridge maps to the solid button fill: unreadable on its own tint in dark. So the colours are the status pair --negative on --negative-bg (AA per skin and theme: TestCanon_BellBadgeAA); the pin and size are local too */\n\t\t.gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);position:absolute;top:-.25rem;right:-.375rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;font-size:.6875rem;line-height:.75rem;font-weight:600;justify-content:center;font-variant-numeric:tabular-nums}\n\t\t/* surface = Basecoat's popover tokens. Native popover=auto (top layer), fixed at the sidebar's edge; a phone gets a bottom sheet. inset is spelled out because the UA [popover] rule says inset:0; overflow:clip rounds the corners without making a scroll container (.gp-np-list is the only scroller) */\n\t\t.gp-notif-pop{position:fixed;inset:auto auto .75rem 228px;width:24rem;max-width:calc(100vw - 1rem);max-height:min(32rem,calc(100vh - 1.5rem));margin:0;padding:0;gap:0;display:flex;flex-direction:column;background-color:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-popover);overflow:clip;z-index:1100}\n\t\t.gp-notif-pop:not(:popover-open){display:none}\n\t\t.gp-notif-pop:focus{outline:none}\n\t\t#gp-notif-body{display:flex;flex-direction:column;min-height:0;flex:1}\n\t\t.gp-np-head{display:flex;align-items:center;min-height:2.25rem;box-sizing:border-box;justify-content:space-between;gap:.5rem;padding:.25rem .5rem .25rem .875rem;border-bottom:1px solid var(--border)}\n\t\t.gp-np-title{margin:0;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}\n\t\t.gp-np-list{list-style:none;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}\n\t\t.gp-np-foot{padding:.5rem .875rem;border-top:1px solid var(--border);font-size:.75rem}\n\t\t.gp-np-foot a{display:inline-block;padding:.125rem .375rem;margin:-.125rem -.375rem;border-radius:var(--radius);color:var(--accent-link);text-decoration:none}\n\t\t.gp-np-foot a:hover{background-color:var(--color-accent)}\n\t\t.gp-np-foot a:focus-visible,.gp-np-link:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}\n\t\t.gp-np-empty{padding:1.25rem .875rem;color:var(--muted-foreground);font-size:.8125rem;text-align:center}\n\t\t/* a row shows its level by the icon and a thin left stripe, never a tinted row; unread = title weight + the Mark read button */\n\t\t.gp-np-item{display:flex;align-items:stretch;border-bottom:1px solid var(--border);border-left:2px solid var(--tone,var(--border))}\n\t\t.gp-np-item:last-child{border-bottom:none}\n\t\t.gp-np-item[data-level=info]{--tone:var(--info)}\n\t\t.gp-np-item[data-level=warning]{--tone:var(--warning)}\n\t\t.gp-np-item[data-level=success]{--tone:var(--positive)}\n\t\t.gp-np-item[data-level=danger]{--tone:var(--negative)}\n\t\t.gp-np-item form{display:flex;flex:1;min-width:0;margin:0}\n\t\t.gp-np-item form.gp-np-markform{flex:none}\n\t\t.gp-np-link{flex:1;min-width:0;display:flex;align-items:flex-start;gap:.625rem;text-align:left;padding:.625rem .875rem;border:none;border-radius:0;background:transparent;font:inherit;color:inherit;text-decoration:none;cursor:pointer}\n\t\t.gp-np-link:hover{background-color:var(--color-accent);color:var(--color-accent-foreground)}\n\t\tspan.gp-np-link{cursor:default}\n\t\t.gp-np-icon{flex:none;width:1rem;height:1rem;margin-top:.125rem;color:var(--tone)}\n\t\t.gp-np-txt{flex:1;min-width:0}\n\t\t.gp-np-t{display:block;font-size:.8125rem;font-weight:500;color:var(--muted-foreground)}\n\t\t.gp-np-item.unread .gp-np-t{font-weight:600;color:var(--popover-foreground)}\n\t\t.gp-np-b{display:block;margin-top:.125rem;font-size:.75rem;color:var(--muted-foreground);overflow-wrap:anywhere}\n\t\t.gp-np-time{display:block;margin-top:.25rem;font-size:.6875rem;font-family:var(--font-mono);color:var(--text-faint)}\n\t\t.gp-np-mark{align-self:center;flex-shrink:0;margin:0 .5rem;padding:.25rem .5rem;font:inherit;font-size:.6875rem;color:var(--muted-foreground);background:transparent;border:1px solid var(--input);border-radius:var(--radius);cursor:pointer}\n\t\t.gp-np-mark:hover{color:var(--popover-foreground);background:var(--color-accent)}\n\t\t.gp-np-mark:focus-visible{outline:2px solid var(--ring);outline-offset:2px}\n\t\t.gp-np-all{padding:.25rem .5rem;font:inherit;font-size:.75rem;color:var(--accent-link);background:transparent;border:none;cursor:pointer;border-radius:var(--radius)}\n\t\t.gp-np-all:hover{background-color:var(--color-accent)}\n\t\t.gp-np-all:focus-visible{outline:2px solid var(--ring);outline-offset:2px}\n\t\t.gp-np-pager{display:flex;justify-content:space-between;padding:.75rem 0;font-size:.8125rem}\n\t\t.gp-np-page .gp-np-list{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-elevated)}\n\t\t@media(max-width:767px){\n\t\t\t.gp-notif-pop{inset:auto .5rem .5rem .5rem;width:auto;max-width:none;max-height:75vh}\n\t\t\t.gp-np-mark{padding:.5rem .75rem}\n\t\t}\n\t</style>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		return nil
-	})
-}
-
 var _ = templruntime.GeneratedTemplate

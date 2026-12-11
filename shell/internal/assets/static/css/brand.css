@@ -1,0 +1,9 @@
+.brand{display:flex;align-items:center;gap:.625rem;min-width:0}
+.brand-mark{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;color:var(--text-primary)}
+.brand-mark svg{width:26px;height:26px;display:block}
+.brand-name{margin:0;font-family:var(--font-display,var(--font-sans));font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar.collapsed .brand-name{display:none}
+.sidebar.collapsed .sidebar-header{flex-wrap:wrap}
+.sidebar.collapsed .brand{width:100%;justify-content:center}
+.login-brand{display:flex;align-items:center;justify-content:center;gap:.625rem;margin-bottom:1.25rem}
+.login-brand .brand-name{display:flex;align-items:center}

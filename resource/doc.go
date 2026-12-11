@@ -63,7 +63,7 @@
 //
 // # Status chips (CSS)
 //
-// The theme in shell/styles.templ ships two reusable chip families for consumers
+// The theme in shell/internal/assets/static/css/gp.css ships two reusable chip families for consumers
 // that render scored/classified data:
 //
 //   - Fit axis:    .fit-chip + .fit-strong / .fit-moderate / .fit-weak / .fit-low /

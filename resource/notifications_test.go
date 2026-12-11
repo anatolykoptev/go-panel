@@ -726,19 +726,16 @@ func TestNotif_NoMenuRolesAnywhere(t *testing.T) {
 // on Basecoat's tokens, not PM7's.
 //
 // Falsification: add `.gp-np-item.unread{background:var(--tone-bg)}` or a
-// `var(--pm7-menu-bg)` to notifStyles -> RED.
+// `var(--pm7-menu-bg)` to css/gp.css (the notifications block) -> RED.
 func TestNotifStyles_NoFullRowTint(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	body := g.get("u1", "/admin/things").Body.String()
-	var css string
-	for _, m := range regexp.MustCompile(`(?s)<style>(.*?)</style>`).FindAllStringSubmatch(body, -1) {
-		if strings.Contains(m[1], ".gp-np-item") {
-			css = m[1]
-		}
-	}
-	if css == "" {
+	css := pageCSS(t, body)
+	i := strings.Index(css, ".gp-sr{") // the notifications block opens here and closes gp.css
+	if i < 0 || !strings.Contains(css[i:], ".gp-np-item") {
 		t.Fatal("no notification styles in the page")
 	}
+	css = css[i:]
 	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
 	for _, r := range regexp.MustCompile(`([^{}@]+)\{([^{}]*)\}`).FindAllStringSubmatch(css, -1) {
 		if strings.Contains(r[1], ".unread") && regexp.MustCompile(`background`).MatchString(r[2]) {

@@ -76,7 +76,7 @@ func tokenBlock(t *testing.T, html, sel string) map[string]string {
 // #5046e5) -> RED naming the skin, theme and role.
 func TestSkinRegistry_SwatchesMatchTheRealTokens(t *testing.T) {
 	for _, s := range shell.Skins() {
-		page := renderLayout(t, shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: s.Name}), nil)
+		page := pageCSS(t, renderLayout(t, shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: s.Name}), nil))
 		lightSel, darkSel := ":root", ":root.dark"
 		if s.Name != shell.SkinGraphite {
 			lightSel, darkSel = ":root[data-skin="+s.Name+"]", ":root.dark[data-skin="+s.Name+"]"

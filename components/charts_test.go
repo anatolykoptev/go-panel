@@ -282,7 +282,7 @@ func TestRing_TinySizeKeepsPositiveRadius(t *testing.T) {
 //
 // Mutation: restore `align-items: flex-end` on .gp-columns → RED.
 func TestColumnsCSS_TopAlignedSoWrappedLabelsKeepOneBaseline(t *testing.T) {
-	css, err := os.ReadFile("../shell/internal/assets/static/pm7.css")
+	css, err := os.ReadFile("../shell/internal/assets/static/css/gp.css")
 	if err != nil {
 		t.Fatal(err)
 	}

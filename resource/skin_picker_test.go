@@ -107,7 +107,7 @@ func TestPicker_ChoicePersistsAcrossReloadsAndPages(t *testing.T) {
 			if got := skinAttr(login); got != tc.wantAttr {
 				t.Errorf("%s (request %d): login data-skin=%q, want %q", tc.name, reload, got, tc.wantAttr)
 			}
-			if tc.wantAttr == "iris" && !strings.Contains(login, "/admin/static/fonts/inter-latin-wght-normal.woff2") {
+			if tc.wantAttr == "iris" && !strings.Contains(pageCSS(t, login), "url(../../fonts/inter-latin-wght-normal.woff2)") {
 				t.Errorf("%s: login carries the data-skin but not the iris CSS", tc.name)
 			}
 		}

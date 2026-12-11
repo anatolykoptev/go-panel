@@ -92,7 +92,7 @@ type StatCard struct {
 //	</div>
 //
 // CSS classes .stat-card / .stat-label / .stat-value / .delta / .delta-* /
-// .sparkline / .sparkline-line / .sparkline-zero are defined in shell/styles.templ.
+// .sparkline / .sparkline-line / .sparkline-zero are defined in shell/internal/assets/static/css/gp.css.
 func StatCardView(c StatCard) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

@@ -2,7 +2,7 @@
 
 The design system every admin built on go-panel inherits. Written from the code,
 not from intent: every token, class and component named here was read out of
-`shell/styles.templ`, `resource/list.templ` and `components/`.
+`shell/internal/assets/static/css/` (tokens.css, gp.css), `resource/list.templ` and `components/`.
 
 Consumers (go-grad, go-job, go-nerv; oxpulse-admin and new admins to come) do not get to invent a second system.
 If a page needs something this document does not name, the change belongs
@@ -35,8 +35,9 @@ visible pixel change needs a reason (a defect fixed or an owner request).
 
 ## Tokens
 
-All CSS is inlined by `shell/styles.templ` and served with the page; `pm7.css` is
-linked separately at `{basePath}/static/pm7.css` for the `pm7-*` component
+All go-panel CSS is embedded and linked from `{basePath}/static/css/` (`tokens.css`,
+`gp.css`, then the skin's files; content-hashed, immutable URLs), never inlined;
+`pm7.css` is linked at `{basePath}/static/pm7.css` for the `pm7-*` component
 classes. No CDN, no external font host — deployments behind ТСПУ must work.
 Bare `:root` is the light palette, `:root.dark` the dark one; a token declared
 once as an alias (`--text-muted:var(--text-secondary)`) resolves per theme.
@@ -144,7 +145,7 @@ error either if the fallback happens to look plausible. **Measured 2026-08-21:**
 a period selector written with `background:var(--text);color:var(--bg)` rendered
 its selected chip identical to the unselected ones.
 
-Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/styles.templ | sort -u`.
+Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/internal/assets/static/css/tokens.css | sort -u`.
 
 ## Components
 
@@ -312,7 +313,7 @@ matrix data); an interactive queue with badges and several actions is still
 
 ### Cards — `.pm7-card` / `.pm7-card-content`
 
-From `pm7.css`, not from `styles.templ`. Use for a bounded block on a
+From `pm7.css`, not from `css/gp.css`. Use for a bounded block on a
 non-list page. Nested cards are always wrong. Most content does not need one
 (canon: air and 1px rules before a box).
 
@@ -601,12 +602,12 @@ sideways.
 A skin is an opt-in re-valuing of the tokens above plus structural overrides.
 **Graphite** (everything documented so far) is the default and the zero value.
 **Iris** is the second skin: light-first, drawn in pen.dev for the go-grad
-sales manager. Source: `shell/skin_iris.templ`, `shell/skin_fonts.go`.
+sales manager. Source: `shell/internal/assets/static/css/skins/iris*.css`.
 **OxFoundry** (`shell.SkinOxfoundry`) is the third, for the Ox product family:
 canvas `#F2F4F7`, borderless white groups at radius 14, Inter only (display sizes
 use Inter with -0.015em tracking; Inter Display is not shipped), sentence-case
 labels, a soft accent tint for the selected nav item. Off by default like every
-skin. Source: `shell/skin_oxfoundry.templ`.
+skin. Source: `shell/internal/assets/static/css/skins/oxfoundry*.css`.
 
 ### Opting in
 

@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +18,13 @@ import (
 
 	"github.com/anatolykoptev/go-panel/shell/internal/assets"
 )
+
+// safeStaticBase matches a same-origin static path prefix such as "/admin/static".
+// Anything else falls back to defaultStaticBase: the value lands inside a URL
+// attribute, so it must not be able to break out of it.
+var safeStaticBase = regexp.MustCompile(`^/[A-Za-z0-9._/-]*$`)
+
+const defaultStaticBase = "/admin/static"
 
 // hashLen is the number of hex digits of the content fingerprint in ?v=.
 const hashLen = 12
@@ -60,7 +68,7 @@ func assetHashes() map[string]string {
 // stays routable, so a consumer that hard-codes the old URL keeps working.
 func AssetURL(base, name string) string {
 	if base == "" || !safeStaticBase.MatchString(base) {
-		base = defaultStaticBase // same fallback as the skin fonts (skin_fonts.go)
+		base = defaultStaticBase // a base must be a plain same-origin path
 	}
 	u := base + "/" + name
 	if h, ok := assetHashes()[name]; ok {

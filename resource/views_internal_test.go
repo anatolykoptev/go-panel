@@ -91,7 +91,7 @@ func renderFilterBar(t *testing.T, d listPageData) string {
 }
 
 // TestFilterBar_MarksTheSelectedChipActive is the one that would have caught the
-// original defect. `.filter-chip.active` has been in styles.templ since the chips
+// original defect. `.filter-chip.active` has been in css/gp.css since the chips
 // themselves, and nothing ever applied it, so no admin list has ever shown which
 // filter is on — dead CSS beside a missing affordance, and neither shows up as
 // an error.

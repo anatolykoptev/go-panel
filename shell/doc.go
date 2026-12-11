@@ -5,7 +5,7 @@
 // (Panel.SetProfile), the skin names (SkinGraphite, SkinIris) and ThemeRows.
 //
 // Layout (templ component) renders the full HTML document: head, inlined CSS
-// (styles.templ), the collapsible sidebar (icon rail, foldable groups, live
+// (css/gp.css), the collapsible sidebar (icon rail, foldable groups, live
 // badges, profile block, theme toggle, settings link) and a content slot.
 // Per-request chrome state (collapsed, theme, skin, profile, static base) travels
 // in the context as ChromeState (ContextWithChrome). The content of an htmx

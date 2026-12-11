@@ -84,7 +84,7 @@ type StatCard struct {
 //	</div>
 //
 // CSS classes .stat-card / .stat-label / .stat-value / .delta / .delta-* /
-// .sparkline / .sparkline-line / .sparkline-zero are defined in shell/styles.templ.
+// .sparkline / .sparkline-line / .sparkline-zero are defined in shell/internal/assets/static/css/gp.css.
 templ StatCardView(c StatCard) {
 	if safeUnitHref(c.Href) {
 		<a class="stat-card stat-card-link" href={ templ.URL(c.Href) }>

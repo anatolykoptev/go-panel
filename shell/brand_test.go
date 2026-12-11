@@ -40,11 +40,18 @@ func TestBrand_LayoutRendersMarkAndName(t *testing.T) {
 		`class="brand-mark"`,
 		`<span class="brand-name">OxAnswer</span>`,
 		`<circle cx="16" cy="16" r="10" stroke="#0B5FD3" stroke-width="5">`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("branded layout missing %q", want)
+		}
+	}
+	css := pageCSS(t, html)
+	for _, want := range []string{
 		`.brand-mark svg{width:26px;height:26px`,
 		`.brand-name{`,
 		`font-size:18px`,
 	} {
-		if !strings.Contains(html, want) {
+		if !strings.Contains(css, want) {
 			t.Errorf("branded layout missing %q", want)
 		}
 	}
@@ -57,14 +64,14 @@ func TestBrand_LayoutRendersMarkAndName(t *testing.T) {
 // takes its own centred row so the 26 px mark cannot crowd the header controls.
 //
 // Mutation: deleting the `.sidebar.collapsed .brand` and `.sidebar-header
-// {flex-wrap:wrap}` rules from brandStyles in layout.templ turns this RED.
+// {flex-wrap:wrap}` rules from css/brand.css turns this RED.
 func TestBrand_CollapsedRailGivesMarkOwnRow(t *testing.T) {
-	html := renderLayout(t, brandCtx("OxAnswer"), nil)
+	css := pageCSS(t, renderLayout(t, brandCtx("OxAnswer"), nil))
 	for _, want := range []string{
 		`.sidebar.collapsed .sidebar-header{flex-wrap:wrap}`,
 		`.sidebar.collapsed .brand{width:100%;justify-content:center}`,
 	} {
-		if !strings.Contains(html, want) {
+		if !strings.Contains(css, want) {
 			t.Errorf("branded layout missing collapsed-rail rule %q", want)
 		}
 	}
@@ -89,11 +96,13 @@ func TestBrand_LoginRendersBrand(t *testing.T) {
 		`class="login-brand"`,
 		`class="brand-mark"`,
 		`<span class="brand-name">OxAnswer</span>`,
-		`.brand-mark svg{width:26px;height:26px`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("branded login missing %q", want)
 		}
+	}
+	if want := `.brand-mark svg{width:26px;height:26px`; !strings.Contains(pageCSS(t, html), want) {
+		t.Errorf("branded login missing %q", want)
 	}
 }
 
