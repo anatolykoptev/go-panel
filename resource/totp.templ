@@ -1,13 +1,18 @@
 package resource
 
-import "github.com/anatolykoptev/go-panel/i18n"
+import (
+	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
+)
 
-// totpErrorBanner is the shared inline error-message style used by every
-// totp* form page below (matches formField's inline-style convention in
-// form.templ -- this package has no separate stylesheet for form chrome).
+// totpErrorBanner is the shared error-message block used by every totp*
+// form page below: the danger Notice (it carries role="alert"), in the same
+// wrapper as the settings flash.
 templ totpErrorBanner(msg string) {
 	if msg != "" {
-		<div style="margin-bottom:1rem;padding:.5rem .75rem;border-radius:.375rem;background:var(--negative-bg);border:1px solid var(--negative);color:var(--negative);font-size:.8125rem">{ msg }</div>
+		<div class="gp-set-flash">
+			@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: msg})
+		</div>
 	}
 }
 
@@ -22,31 +27,51 @@ templ totpEnrollContent(d totpEnrollPageData) {
 		<h2>{ s.TOTPSetupTitle }</h2>
 	</div>
 	@totpErrorBanner(d.ErrorMsg)
-	<div class="pm7-card" style="max-width:28rem;padding:1.5rem;margin-bottom:1.5rem">
-		<p style="font-size:.8125rem;color:var(--pm7-muted-foreground);margin-top:0">{ s.TOTPScanPrompt }</p>
+	<div class="pm7-card gp-totp-enroll-card">
+		<p class="gp-totp-scan">{ s.TOTPScanPrompt }</p>
 		<img
 			src={ d.QRImageURL }
 			width={ d.QRPixels }
 			height={ d.QRPixels }
 			alt={ s.TOTPQRAlt }
-			style="display:block;margin:0 auto 1rem;border-radius:.5rem"
+			class="gp-totp-qr"
 		/>
-		<p style="font-size:.8125rem;color:var(--pm7-muted-foreground)">{ s.TOTPManualEntry }</p>
-		<code style="display:block;padding:.5rem .75rem;background:var(--pm7-muted);border-radius:.375rem;font-size:.875rem;letter-spacing:.05em;user-select:all;word-break:break-all">{ d.Secret }</code>
-		<p style="font-size:.75rem;color:var(--pm7-muted-foreground);margin-bottom:.25rem">{ s.TOTPURIPrompt }</p>
-		<code style="display:block;padding:.5rem .75rem;background:var(--pm7-muted);border-radius:.375rem;font-size:.75rem;user-select:all;word-break:break-all">{ d.OTPAuthURI }</code>
+		<p class="gp-totp-note">{ s.TOTPManualEntry }</p>
+		<code class="gp-totp-secret">{ d.Secret }</code>
+		<p class="gp-totp-uri-label">{ s.TOTPURIPrompt }</p>
+		<code class="gp-totp-uri">{ d.OTPAuthURI }</code>
 	</div>
-	<form method="POST" action={ templ.SafeURL(d.ConfirmURL) } style="max-width:20rem">
+	<form method="POST" action={ templ.SafeURL(d.ConfirmURL) } class="gp-totp-form">
 		<input type="hidden" name={ csrfFormField } value={ d.CSRFToken }/>
-		<div style="margin-bottom:1rem">
-			<label for="totp-code" style="display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem">{ s.TOTPCodeLabel }</label>
-			<input id="totp-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" required autofocus class="pm7-input"/>
+		<div class="gp-totp-field">
+			<label for="totp-code" class="gp-totp-label">{ s.TOTPCodeLabel }</label>
+			@components.Input(components.InputOpts{
+				ID:           "totp-code",
+				Name:         "code",
+				Type:         "text",
+				Autocomplete: "one-time-code",
+				Required:     true,
+				Autofocus:    true,
+				Attrs: templ.Attributes{
+					"inputmode": "numeric",
+					"pattern":   "[0-9]*",
+					"maxlength": "6",
+				},
+			})
 		</div>
-		<div style="margin-bottom:1rem">
-			<label for="totp-confirm-password" style="display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem">{ s.ConfirmPassword }</label>
-			<input id="totp-confirm-password" name="current_password" type="password" autocomplete="current-password" required class="pm7-input"/>
+		<div class="gp-totp-field">
+			<label for="totp-confirm-password" class="gp-totp-label">{ s.ConfirmPassword }</label>
+			@components.Input(components.InputOpts{
+				ID:           "totp-confirm-password",
+				Name:         "current_password",
+				Type:         "password",
+				Autocomplete: "current-password",
+				Required:     true,
+			})
 		</div>
-		<button type="submit" class="pm7-button pm7-button--primary">{ s.TOTPVerifyEnable }</button>
+		@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+			{ s.TOTPVerifyEnable }
+		}
 	</form>
 }
 
@@ -58,9 +83,11 @@ templ totpAlreadyEnabledContent(basePath, disableURL string) {
 		<h2>{ s.TwoFactorTitle }</h2>
 	</div>
 	<p>{ s.TOTPAlreadyEnabled }</p>
-	<div style="display:flex;gap:.75rem;margin-top:1rem">
-		<a href={ templ.SafeURL(disableURL) } class="pm7-button pm7-button--outline" style="text-decoration:none">{ s.TOTPDisable }</a>
-		<a href={ templ.SafeURL(basePath + "/") } style="align-self:center;font-size:.8125rem;color:var(--pm7-muted-foreground)">&larr; { s.BackToDashboard }</a>
+	<div class="gp-totp-actions">
+		@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: disableURL}) {
+			{ s.TOTPDisable }
+		}
+		<a href={ templ.SafeURL(basePath + "/") } class="gp-totp-back">&larr; { s.BackToDashboard }</a>
 	</div>
 }
 
@@ -70,12 +97,12 @@ templ totpAlreadyEnabledContent(basePath, disableURL string) {
 // page's handler persists these strings anywhere but the caller's response.
 templ totpRecoveryCodesList(codes []string) {
 	{{ s := i18n.From(ctx) }}
-	<div class="pm7-card" style="max-width:24rem;padding:1.5rem;margin:1rem 0">
-		<p style="margin-top:0;font-weight:600">{ s.RecoverySave }</p>
-		<p style="font-size:.8125rem;color:var(--pm7-muted-foreground)">{ s.RecoveryNote }</p>
-		<ul style="list-style:none;padding:0;margin:1rem 0;font-family:monospace;font-size:.875rem;line-height:1.8">
+	<div class="pm7-card gp-totp-recovery-card">
+		<p class="gp-totp-recovery-title">{ s.RecoverySave }</p>
+		<p class="gp-totp-note">{ s.RecoveryNote }</p>
+		<ul class="gp-totp-recovery-list">
 			for _, c := range codes {
-				<li style="user-select:all">{ c }</li>
+				<li class="gp-totp-code">{ c }</li>
 			}
 		</ul>
 	</div>
@@ -88,7 +115,9 @@ templ totpConfirmSuccessContent(basePath string, codes []string) {
 	</div>
 	<p>{ s.TOTPEnabledBody }</p>
 	@totpRecoveryCodesList(codes)
-	<a href={ templ.SafeURL(basePath + "/") } class="pm7-button pm7-button--primary" style="text-decoration:none">{ s.ContinueToDashboard }</a>
+	@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Href: basePath + "/"}) {
+		{ s.ContinueToDashboard }
+	}
 }
 
 // totpReauthFormContent is the shared password re-auth form for Disable and
@@ -100,13 +129,22 @@ templ totpReauthFormContent(action, csrfToken, errMsg, title, submitLabel string
 		<h2>{ title }</h2>
 	</div>
 	@totpErrorBanner(errMsg)
-	<form method="POST" action={ templ.SafeURL(action) } style="max-width:20rem">
+	<form method="POST" action={ templ.SafeURL(action) } class="gp-totp-form">
 		<input type="hidden" name={ csrfFormField } value={ csrfToken }/>
-		<div style="margin-bottom:1rem">
-			<label for="totp-reauth-password" style="display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem">{ s.ConfirmPassword }</label>
-			<input id="totp-reauth-password" name="current_password" type="password" autocomplete="current-password" required autofocus class="pm7-input"/>
+		<div class="gp-totp-field">
+			<label for="totp-reauth-password" class="gp-totp-label">{ s.ConfirmPassword }</label>
+			@components.Input(components.InputOpts{
+				ID:           "totp-reauth-password",
+				Name:         "current_password",
+				Type:         "password",
+				Autocomplete: "current-password",
+				Required:     true,
+				Autofocus:    true,
+			})
 		</div>
-		<button type="submit" class="pm7-button pm7-button--primary">{ submitLabel }</button>
+		@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+			{ submitLabel }
+		}
 	</form>
 }
 
@@ -116,7 +154,9 @@ templ totpDisabledContent(basePath string) {
 		<h2>{ s.TOTPDisabledTitle }</h2>
 	</div>
 	<p>{ s.TOTPDisabledBody }</p>
-	<a href={ templ.SafeURL(basePath + "/") } class="pm7-button pm7-button--outline" style="text-decoration:none">{ s.BackToDashboard }</a>
+	@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: basePath + "/"}) {
+		{ s.BackToDashboard }
+	}
 }
 
 templ totpRegenerateSuccessContent(basePath string, codes []string) {
@@ -126,5 +166,7 @@ templ totpRegenerateSuccessContent(basePath string, codes []string) {
 	</div>
 	<p>{ s.RecoveryRegenBody }</p>
 	@totpRecoveryCodesList(codes)
-	<a href={ templ.SafeURL(basePath + "/") } class="pm7-button pm7-button--primary" style="text-decoration:none">{ s.ContinueToDashboard }</a>
+	@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Href: basePath + "/"}) {
+		{ s.ContinueToDashboard }
+	}
 }
