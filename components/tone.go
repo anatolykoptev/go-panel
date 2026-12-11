@@ -53,23 +53,16 @@ func badgeClass(t Tone) string {
 	return "badge badge-" + toneName(t)
 }
 
-// Variant is a button look: .btn-primary / -secondary / -ghost / -danger.
-type Variant int
-
-const (
-	VariantSecondary Variant = iota
-	VariantPrimary
-	VariantGhost
-	VariantDanger
-)
-
+// btnClass is the pre-Basecoat class pair (.btn + a .btn-* modifier) still
+// emitted by QueueRow, ListRow and Stepper. New markup uses Button, which emits
+// .btn plus Basecoat's data-variant / data-size attributes instead.
 func btnClass(v Variant) string {
 	switch v {
 	case VariantPrimary:
 		return "btn btn-primary"
 	case VariantGhost:
 		return "btn btn-ghost"
-	case VariantDanger:
+	case VariantDestructive:
 		return "btn btn-danger"
 	default:
 		return "btn btn-secondary"

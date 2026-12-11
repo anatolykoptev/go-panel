@@ -29,6 +29,10 @@
 //   - Settings: SettingsLayoutView, SettingsSectionView, SettingsRowView, SwitchView
 //     (Switch), ThemeSkinControlView and ThemeModeControlView (ThemeChoice, built
 //     by shell.ThemeRows).
+//   - Form controls: Button (Basecoat .btn plus data-variant / data-size from the
+//     closed Variant / Size sets; Href makes it a link), and Field + Input (label,
+//     help and error lines; FieldDescribedBy / FieldInvalid build the matching
+//     aria-describedby / aria-invalid for InputOpts.Attrs).
 //   - Shared vocabulary: Tone (a closed colour set, never a class string), Variant
 //     (button look), Trend, PostAction (a state-changing button: a real POST form
 //     with hx-post on top, CSRF token from resource.Panel.CSRFToken).
