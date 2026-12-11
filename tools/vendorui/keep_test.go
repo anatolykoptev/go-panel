@@ -177,8 +177,8 @@ func TestKeep_CommittedOutputIsGenerated(t *testing.T) {
 func TestKeepCLI_PresetRejectsOverrides(t *testing.T) {
 	for _, extra := range [][]string{{"--classes", "pm7-card"}, {"--layer", "x"}, {"--fallback", "--a=b"}} {
 		args := append([]string{"run", ".", "keep", "--preset", "pm7", "--fallbacks-from", "testdata/sample.css", "--in", "testdata/sample.css", "--out", t.TempDir() + "/o.css"}, extra...)
-		if msg, err := exec.Command("go", args...).CombinedOutput(); err == nil {
-			t.Errorf("--preset pm7 accepted %v: %s", extra, msg)
+		if msg, err := exec.Command("go", args...).CombinedOutput(); err == nil || !strings.Contains(string(msg), "--preset pm7 takes") {
+			t.Errorf("--preset pm7 with %v: err=%v, want the override refusal: %s", extra, err, msg)
 		}
 	}
 }
