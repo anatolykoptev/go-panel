@@ -21,8 +21,10 @@ import (
 
 // safeStaticBase matches a same-origin static path prefix such as "/admin/static".
 // Anything else falls back to defaultStaticBase: the value lands inside a URL
-// attribute, so it must not be able to break out of it.
-var safeStaticBase = regexp.MustCompile(`^/[A-Za-z0-9._/-]*$`)
+// attribute, so it must not be able to break out of it. "~" is a valid path
+// character (a panel mounted at /ops~team must find its own CSS), and a
+// leading "//" is refused because it names another host.
+var safeStaticBase = regexp.MustCompile(`^/([A-Za-z0-9._~-][A-Za-z0-9._~/-]*)?$`)
 
 const defaultStaticBase = "/admin/static"
 
