@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.4](https://github.com/anatolykoptev/go-panel/compare/v0.25.3...v0.25.4) (2026-12-11)
+
+
+### Added
+
+* **resource:** settings pages use components.Button; skin overrides cover the data-variant form ([#294](https://github.com/anatolykoptev/go-panel/issues/294)) ([9e20258](https://github.com/anatolykoptev/go-panel/commit/9e20258ee7b1d4b61dd78f4c5b169ae6de4393e2))
+
 ## [0.25.3](https://github.com/anatolykoptev/go-panel/compare/v0.25.2...v0.25.3) (2026-12-11)
 
 
