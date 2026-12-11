@@ -505,17 +505,30 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 						}
 						<h1 class="login-title">{ s.LoginHeading }</h1>
 						if errMsg != "" {
-							<div class="login-error" role="alert">{ errMsg }</div>
+							@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: errMsg})
 						}
 						<form method="POST" action={ templ.SafeURL(basePath + "/login") } class="login-form">
 							<div class="login-field">
 								<label for={ ident.Name }>{ ident.Label }</label>
-								<input id={ ident.Name } name={ ident.Name } type={ ident.Type } autocomplete={ ident.Autocomplete } required autofocus class="pm7-input"/>
+								@components.Input(components.InputOpts{
+									ID:           ident.Name,
+									Name:         ident.Name,
+									Type:         ident.Type,
+									Autocomplete: ident.Autocomplete,
+									Required:     true,
+									Autofocus:    true,
+								})
 							</div>
 							<div class="login-field">
 								<label for="password">{ s.Password }</label>
 								<div class="pw-wrap">
-									<input id="password" name="password" type="password" autocomplete="current-password" required class="pm7-input"/>
+									@components.Input(components.InputOpts{
+										ID:           "password",
+										Name:         "password",
+										Type:         "password",
+										Autocomplete: "current-password",
+										Required:     true,
+									})
 									<button type="button" class="pw-toggle" id="pw-toggle" aria-label={ s.ShowPassword } data-label-show={ s.ShowPassword } data-label-hide={ s.HidePassword } aria-pressed="false">
 										<svg class="pw-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 											<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
@@ -527,7 +540,9 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 									</button>
 								</div>
 							</div>
-							<button type="submit" class="pm7-button pm7-button--primary login-submit">{ s.SignIn }</button>
+							@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+								{ s.SignIn }
+							}
 						</form>
 						if len(links) > 0 {
 							<nav class="login-links">

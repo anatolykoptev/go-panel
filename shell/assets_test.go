@@ -342,6 +342,67 @@ func TestLoginMFA_AssetsFollowBasePath(t *testing.T) {
 	}
 }
 
+// Falsification: revert a login/MFA input, submit button or error banner to its pm7-*/login-* markup -> RED.
+func TestAuthPages_UseComponents(t *testing.T) {
+	loginErr := renderLogin(t, context.Background())
+	mfaErr := renderMFA(t, context.Background())
+	ident := shell.LoginIdentifier{Label: "Username", Name: "username", Type: "text", Autocomplete: "username"}
+	var loginOK, mfaOK bytes.Buffer
+	if err := shell.LoginPage("/admin", ident, "", nil).Render(context.Background(), &loginOK); err != nil {
+		t.Fatal(err)
+	}
+	if err := shell.MFAPage("/admin", "").Render(context.Background(), &mfaOK); err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]string{
+		"login with error":    loginErr,
+		"login without error": loginOK.String(),
+		"mfa with error":      mfaErr,
+		"mfa without error":   mfaOK.String(),
+	}
+	for name, body := range pages {
+		for _, legacy := range []string{"pm7-input", "pm7-button", "login-submit", "login-error"} {
+			if strings.Contains(body, legacy) {
+				t.Errorf("%s: still renders legacy %q", name, legacy)
+			}
+		}
+		for _, want := range []string{`data-variant="primary"`, `type="submit"`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: lacks %q; its submit button is not components.Button", name, want)
+			}
+		}
+	}
+	for name, body := range map[string]string{"login": loginErr, "mfa": mfaErr} {
+		if !strings.Contains(body, "notice-danger") {
+			t.Errorf("%s with an error: lacks the danger Notice", name)
+		}
+	}
+	for name, body := range map[string]string{"login": loginOK.String(), "mfa": mfaOK.String()} {
+		if strings.Contains(body, "notice-danger") {
+			t.Errorf("%s without an error: renders a danger Notice with nothing to say", name)
+		}
+	}
+}
+
+// Falsification: add a .login-submit or .login-error rule back to any auth stylesheet -> RED.
+func TestAuthCSS_NoLegacyLoginSelectors(t *testing.T) {
+	for _, path := range []string{
+		"static/css/login.css",
+		"static/css/skins/iris-auth.css",
+		"static/css/skins/oxfoundry-auth.css",
+	} {
+		b, err := fs.ReadFile(assets.StaticFS, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, legacy := range []string{".login-submit", ".login-error"} {
+			if strings.Contains(string(b), legacy) {
+				t.Errorf("%s: still mentions %s", path, legacy)
+			}
+		}
+	}
+}
+
 // The login eye toggle moved to login.js: it must be served and carry the
 // behaviour, and admin.js must not keep the dead #toggle-pw branch.
 func TestLoginJS_ServedAndAdminJSClean(t *testing.T) {

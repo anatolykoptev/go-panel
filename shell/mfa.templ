@@ -1,6 +1,9 @@
 package shell
 
-import "github.com/anatolykoptev/go-panel/i18n"
+import (
+	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
+)
 
 templ MFAPage(basePath string, errMsg string) {
 {{ s := i18n.From(ctx) }}
@@ -27,14 +30,22 @@ templ MFAPage(basePath string, errMsg string) {
             <div class="pm7-card-content">
                 <h1 class="login-title">{ s.TwoFactorTitle }</h1>
                 if errMsg != "" {
-                    <div class="login-error" role="alert">{ errMsg }</div>
+                    @components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: errMsg})
                 }
                 <form method="POST" action={ templ.SafeURL(basePath + "/login") } class="login-form">
                     <div class="login-field">
                         <label for="code">{ s.TwoFactorCode }</label>
-                        <input id="code" name="code" type="text" autocomplete="one-time-code" class="pm7-input" autofocus/>
+                        @components.Input(components.InputOpts{
+                            ID:           "code",
+                            Name:         "code",
+                            Type:         "text",
+                            Autocomplete: "one-time-code",
+                            Autofocus:    true,
+                        })
                     </div>
-                    <button type="submit" class="pm7-button pm7-button--primary login-submit">{ s.Verify }</button>
+                    @components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+                        { s.Verify }
+                    }
                 </form>
             </div>
         </div>
