@@ -20,7 +20,9 @@ templ MFAPage(basePath string, errMsg string) {
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>{ s.TwoFactorTitle }</title>
     <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/tokens.css") }/>
+    <link rel="stylesheet" href={ AssetURL(basePath+"/static", "third_party/basecoat.css") }/>
     <link rel="stylesheet" href={ AssetURL(basePath+"/static", "pm7.css") }/>
+    <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/gp.css") }/>
     <link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/login.css") }/>
 	@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
 </head>

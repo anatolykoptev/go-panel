@@ -342,7 +342,8 @@ func TestLoginMFA_AssetsFollowBasePath(t *testing.T) {
 	}
 }
 
-// Falsification: revert a login/MFA input, submit button or error banner to its pm7-*/login-* markup -> RED.
+// Falsification: revert a login/MFA input, submit button or error banner to its pm7-*/login-* markup,
+// or drop the basecoat.css/gp.css link from LoginPage or MFAPage -> RED.
 func TestAuthPages_UseComponents(t *testing.T) {
 	loginErr := renderLogin(t, context.Background())
 	mfaErr := renderMFA(t, context.Background())
@@ -369,6 +370,13 @@ func TestAuthPages_UseComponents(t *testing.T) {
 		for _, want := range []string{`data-variant="primary"`, `type="submit"`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: lacks %q; its submit button is not components.Button", name, want)
+			}
+		}
+		// The components are styled by basecoat.css (.btn, .input) and gp.css
+		// (.btn variants, .notice): without both links the button renders bare.
+		for _, sheet := range []string{"third_party/basecoat.css", "css/gp.css"} {
+			if !strings.Contains(body, sheet) {
+				t.Errorf("%s: does not link %s, so its components render unstyled", name, sheet)
 			}
 		}
 	}
