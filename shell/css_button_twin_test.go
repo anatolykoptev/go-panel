@@ -7,23 +7,11 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/anatolykoptev/go-panel/components"
 )
 
 const cssRoot = "internal/assets/static/css"
-
-// legacyButtonTwin maps every legacy .btn-* modifier to the Basecoat attribute
-// form components.Button actually renders: class="btn" plus data-variant /
-// data-size. gp.css lists each look under both names, so a skin rule that names
-// only the legacy class silently stops styling every Button in that skin. This
-// map is the single table the guard below derives its oracles from.
-var legacyButtonTwin = map[string]string{
-	".btn-primary":   ".btn[data-variant=primary]",
-	".btn-secondary": ".btn[data-variant=secondary]",
-	".btn-ghost":     ".btn[data-variant=ghost]",
-	".btn-danger":    ".btn[data-variant=destructive]",
-	".btn-sm":        ".btn[data-size=sm]",
-	".btn-lg":        ".btn[data-size=lg]",
-}
 
 var (
 	cssComment  = regexp.MustCompile(`(?s)/\*.*?\*/`)
@@ -32,14 +20,20 @@ var (
 
 // Every rule that names a legacy .btn-* modifier must also name the matching
 // attribute selector in the same selector list, so a skin cannot style legacy
-// markup and skip components.Button. Files are read recursively (skins/*.css
-// included), comments are stripped first and selector lists are split only on
-// top-level commas so :where(...) / :not(...) stay one part.
+// markup and skip components.Button. The legacy -> attribute table is
+// components.ButtonClassTwins, derived from variantAttr and knownSizes, so a new
+// Variant or Size reaches this guard on its own. Files are read recursively
+// (skins/*.css included), comments are stripped first and selector lists are
+// split only on top-level commas so :where(...) / :not(...) stay one part.
 //
 // Falsification: remove the `.btn[data-variant=secondary]` twin from
 // iris-chrome.css `.btn-secondary` -> that rule's selector list no longer holds
 // the attribute form -> RED.
 func TestCSS_LegacyButtonClassesHaveVariantTwin(t *testing.T) {
+	twins := components.ButtonClassTwins()
+	if len(twins) == 0 {
+		t.Fatal("components.ButtonClassTwins is empty; the guard has no oracle")
+	}
 	var files []string
 	err := filepath.WalkDir(cssRoot, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -57,8 +51,8 @@ func TestCSS_LegacyButtonClassesHaveVariantTwin(t *testing.T) {
 		t.Fatalf("no .css files under %s", cssRoot)
 	}
 
-	classes := make([]string, 0, len(legacyButtonTwin))
-	for class := range legacyButtonTwin {
+	classes := make([]string, 0, len(twins))
+	for class := range twins {
 		classes = append(classes, class)
 	}
 	sort.Strings(classes)
@@ -81,7 +75,7 @@ func TestCSS_LegacyButtonClassesHaveVariantTwin(t *testing.T) {
 					if !hasButtonClass(part, class) {
 						continue
 					}
-					want := withButtonTwin(part, class, legacyButtonTwin[class])
+					want := withButtonTwin(part, class, twins[class])
 					if !seen[want] {
 						t.Errorf("%s: selector %q names %s without its twin %q", p, part, class, want)
 					}

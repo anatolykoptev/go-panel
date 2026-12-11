@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
@@ -202,10 +203,20 @@ func TestSkinOxfoundry_RulesAreSentenceCaseAndTokenBound(t *testing.T) {
 	}
 }
 
-var (
-	lastCompound = regexp.MustCompile(`[^\s>+~]+$`)
-	buttonAttr   = regexp.MustCompile(`^\.btn\[data-(variant|size)=([a-z]+)\]`)
-)
+var lastCompound = regexp.MustCompile(`[^\s>+~]+$`)
+
+// buttonTwinsByAttr inverts components.ButtonClassTwins once: the attribute
+// selector components.Button renders -> the legacy class it stands for, without
+// the leading dot. Built from the component's tables, so a new Variant or Size
+// reaches this guard on its own.
+var buttonTwinsByAttr = func() map[string]string {
+	twins := components.ButtonClassTwins()
+	byAttr := make(map[string]string, len(twins))
+	for legacy, attr := range twins {
+		byAttr[attr] = strings.TrimPrefix(legacy, ".")
+	}
+	return byAttr
+}()
 
 // subjectClass is the first class of a selector's subject (its last compound),
 // "" when the subject is a bare element. components.Button's attribute form
@@ -214,18 +225,27 @@ var (
 // twin would look like the bare `.btn` and every variant would match it.
 func subjectClass(part string) string {
 	subject := lastCompound.FindString(strings.TrimSpace(part))
-	if a := buttonAttr.FindStringSubmatch(subject); a != nil {
-		name := a[2]
-		if a[1] == "variant" && name == "destructive" {
-			name = "danger"
-		}
-		return "btn-" + name
+	if legacy, ok := buttonTwinClass(subject); ok {
+		return legacy
 	}
 	m := regexp.MustCompile(`\.([a-zA-Z][\w-]*)`).FindStringSubmatch(subject)
 	if m == nil {
 		return ""
 	}
 	return m[1]
+}
+
+// buttonTwinClass answers the legacy class a Button attribute selector stands
+// for; the longest matching twin wins, so two selectors where one is a prefix of
+// the other still resolve to the more specific look.
+func buttonTwinClass(subject string) (string, bool) {
+	legacy, longest := "", ""
+	for attr, class := range buttonTwinsByAttr {
+		if strings.HasPrefix(subject, attr) && len(attr) > len(longest) {
+			legacy, longest = class, attr
+		}
+	}
+	return legacy, longest != ""
 }
 
 // TestSkinOxfoundry_ForegroundOnlyRulesKeepTheirBackgrounds: a skin rule that
