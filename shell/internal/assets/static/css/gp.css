@@ -985,6 +985,32 @@ input.pm7-input::placeholder,textarea.pm7-input::placeholder{color:var(--text-se
 select.pm7-input{padding-right:2rem;background-image:linear-gradient(45deg,transparent 50%,var(--text-secondary) 50%),linear-gradient(135deg,var(--text-secondary) 50%,transparent 50%);background-position:calc(100% - 1.0625rem) 50%,calc(100% - .75rem) 50%;background-size:.3125rem .3125rem;background-repeat:no-repeat}
 select.pm7-input option{background-color:var(--bg-raised);color:var(--text-primary)}
 input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* ── Resource form: the inline styles resource/form.templ used to carry,
+   moved verbatim. The textarea/cancel rules name the element and the pm7
+   class they sit beside, so they beat pm7.css's .pm7-input /
+   textarea.pm7-input rules the inline styles used to beat. Under the iris
+   and oxfoundry skins --font-mono is the sans stack, so their JSON textarea
+   (the one that asked for --font-mono) stays on --font-code, as the skins'
+   old style-attribute rule ensured. */
+.gp-form{max-width:40rem}
+.gp-form-back{font-size:.8125rem;color:var(--text-secondary);text-decoration:none}
+.gp-form-actions{display:flex;gap:.75rem;margin-top:1.5rem}
+a.pm7-button.gp-form-cancel{text-decoration:none}
+.gp-form-locale-tabs{display:flex;gap:.375rem;margin-bottom:1rem;border-bottom:1px solid var(--pm7-border);padding-bottom:.5rem}
+.gp-form-locale-tab,.gp-form-locale-tab--current{padding:.25rem .625rem;border-radius:.375rem;font-size:.8125rem}
+.gp-form-locale-tab{text-decoration:none;color:var(--pm7-foreground);border:1px solid var(--pm7-border)}
+.gp-form-locale-tab--current{font-weight:600;background:var(--pm7-primary);color:var(--pm7-primary-foreground)}
+.gp-form-locale-hint{margin:-.5rem 0 1rem;font-size:.75rem;color:var(--pm7-muted-foreground)}
+.gp-form-field{margin-bottom:1rem}
+.gp-form-label{display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem}
+.gp-form-required{color:var(--negative);margin-left:.125rem}
+.gp-form-locale-badge{margin-left:.375rem;padding:.0625rem .3125rem;border-radius:.25rem;font-size:.6875rem;font-weight:600;letter-spacing:.03em;background:var(--pm7-muted);color:var(--pm7-muted-foreground)}
+textarea.pm7-input.gp-form-textarea{resize:vertical}
+textarea.pm7-input.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.8125rem}
+.gp-form-check{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+.gp-form-check-label{font-size:.875rem;color:var(--pm7-foreground)}
+.gp-form-error{margin-top:.25rem;font-size:.75rem;color:var(--negative)}
+.gp-form-help{margin-top:.25rem;font-size:.75rem;color:var(--pm7-muted-foreground)}
 /* ── Tone: one set of custom properties shared by funnel bars, stepper
    steps and timeline dots. A closed enum (components.Tone) maps to these
    class names — callers never pass a class string. */
