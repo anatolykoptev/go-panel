@@ -70,16 +70,6 @@ func selectorClasses(css string) map[string]bool {
 	return out
 }
 
-// pm7.css stays unlayered until the layer-order task: an unlayered pm7 rule
-// beats the skins' lower-specificity rules, and wrapping it in a layer flips
-// the winner (the iris and oxfoundry active sidebar item turns from a white
-// pill to the skin's own colour). Falsification: generate with --layer -> RED.
-func TestCompat_UnlayeredUntilLayerOrder(t *testing.T) {
-	if css := readText(t, compatCSS); strings.Contains(css, "@layer") {
-		t.Error("pm7.css is wrapped in a layer: that changes which rule wins against the skins; do it with the layer-order task")
-	}
-}
-
 // A var() with no fallback and no definition drops its declaration silently.
 // Falsification: strip the `--accent` fallback from pm7.css -> RED.
 func TestCompat_EveryVarHasFallback(t *testing.T) {

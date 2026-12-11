@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -28,6 +29,8 @@ func TestKeep(t *testing.T) {
 		{"a class inside an attribute value is not a class", `[data-x=".pm7-dialog"].pm7-card{a:1}`, `[data-x=".pm7-dialog"].pm7-card{a:1}`},
 		{"root var block kept", `:root{--pm7-a:1}`, `:root{--pm7-a:1}`},
 		{"root defaults kept with the variables", `:root{--a:1;font-size:16px}`, `:root{--a:1;font-size:16px}`},
+		{"ambient class with an element is not a page default", `.dark body{a:1}.pm7-card{b:2}`, `.pm7-card{b:2}`},
+		{"bare theme attribute var block kept", `[data-theme=dark]{--a:1}`, `[data-theme=dark]{--a:1}`},
 		{"dark var block kept", `.dark{--pm7-a:1}`, `.dark{--pm7-a:1}`},
 		{"theme attribute var block kept", `:root[data-theme=dark]{--pm7-a:1}`, `:root[data-theme=dark]{--pm7-a:1}`},
 		{"var block in prefers-color-scheme kept", `@media (prefers-color-scheme:dark){:root{--pm7-a:1}}`, `@media (prefers-color-scheme:dark){:root{--pm7-a:1}}`},
@@ -107,6 +110,43 @@ func TestVarBlock(t *testing.T) {
 	}
 	if _, err := VarBlock([]byte(src), ".nope"); err == nil {
 		t.Error("missing block accepted")
+	}
+	// a ruleset that is not asked for contributes nothing
+	got, err = VarBlock([]byte(`:root{--a:1}.x{--z:9}:root.dark{--b:2}`), ":root", ":root.dark")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, leaked := got["--z"]; leaked || len(got) != 2 {
+		t.Errorf("another ruleset leaked: %v", got)
+	}
+	if _, err := VarBlock([]byte(`:root{--a:var(--nope)}`), ":root"); err == nil || !strings.Contains(err.Error(), "undefined --nope") {
+		t.Errorf("undefined reference: err = %v", err)
+	}
+}
+
+// The CLI wires the flags to Keep: --fallback supplies a literal, a failure
+// exits non-zero, and the output file is what Keep returns.
+func TestKeepCLI(t *testing.T) {
+	dir := t.TempDir()
+	in, out := dir+"/in.css", dir+"/out.css"
+	if err := os.WriteFile(in, []byte(".pm7-card{c:var(--nope);d:var(--accent)}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) ([]byte, error) {
+		return exec.Command("go", append([]string{"run", ".", "keep", "--classes", "pm7-card", "--in", in, "--out", out}, args...)...).CombinedOutput()
+	}
+	if msg, err := run("--fallback", "--accent=#0078d4"); err == nil || !strings.Contains(string(msg), "no fallback for --nope") {
+		t.Fatalf("missing fallback not reported: err=%v out=%s", err, msg)
+	}
+	if msg, err := run("--fallback", "--accent=#0078d4", "--fallback", "--nope=red"); err != nil {
+		t.Fatalf("%v: %s", err, msg)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := ".pm7-card{c:var(--nope, red);d:var(--accent, #0078d4)}\n"; string(got) != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
