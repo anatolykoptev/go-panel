@@ -54,8 +54,10 @@ func TestTokens_LayerOrderFirst(t *testing.T) {
 	}
 	for _, page := range []string{"layout", "login", "mfa"} {
 		html := renderPage(t, page)
-		if i := strings.Index(html, `rel="stylesheet"`); i < 0 || !strings.Contains(html[i:i+200], "css/tokens.css") {
-			t.Errorf("%s: css/tokens.css is not the first stylesheet", page)
+		first := regexp.MustCompile(`<link[^>]*rel="stylesheet"[^>]*>`).FindString(html)
+		href := regexp.MustCompile(`href="([^"?]*)`).FindStringSubmatch(first)
+		if href == nil || !strings.HasSuffix(href[1], "/css/tokens.css") {
+			t.Errorf("%s: css/tokens.css is not the first stylesheet (first link: %s)", page, first)
 		}
 	}
 }

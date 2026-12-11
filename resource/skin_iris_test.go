@@ -223,7 +223,16 @@ var (
 	graphiteBg = regexp.MustCompile(`#(0078d4|005fb8|4daafc|141414|181818|1f1f1f|282828|f3f3f3|f8f8f8)\b`)
 )
 
-func isColourToken(v string) bool { return hexColour.MatchString(v) || baseBlue.MatchString(v) }
+// isColourToken: a value that could carry graphite's identity. Pure white is
+// neutral (the shared --on-btn-danger text colour is #ffffff in every skin), so a
+// skin need not re-value it.
+func isColourToken(v string) bool {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "#fff", "#ffffff":
+		return false
+	}
+	return hexColour.MatchString(v) || baseBlue.MatchString(v)
+}
 
 // TestSkinIris_TokenSetIsComplete: no graphite colour can leak through. Every
 // colour token graphite defines (light block, and dark block for dark) is also

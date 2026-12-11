@@ -510,7 +510,7 @@ a:hover{opacity:.85}
 a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .app{display:flex;min-height:100vh}
 .main{flex:1;min-width:0;overflow-x:auto;background:var(--bg-base)}
-.sidebar{width:220px;background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
+.sidebar{width:var(--sidebar-w);background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
 .sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;min-height:56px}
 .sidebar-header h1{font-family:var(--font-mono);font-size:.8125rem;font-weight:600;color:var(--brand-text);letter-spacing:.02em;white-space:nowrap;overflow:hidden}
 .sidebar-toggle{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.125rem;padding:.25rem;line-height:1;flex-shrink:0;transition:color .15s}
@@ -575,7 +575,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    CSS ported from go-nerv internal/admin/templates/layout.html:67-86.
    cubic-bezier(.4,0,.2,1) = standard material ease-in-out. */
 .sidebar{transition:width .25s cubic-bezier(.4,0,.2,1)}
-.sidebar.collapsed{width:56px}
+.sidebar.collapsed{width:var(--sidebar-rail-w)}
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-group-label,
 .sidebar.collapsed .sidebar-header h1{opacity:0;width:0;overflow:hidden;pointer-events:none}

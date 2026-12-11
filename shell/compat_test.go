@@ -223,7 +223,7 @@ func TestCompat_OnlyCustomPropertiesAreLayered(t *testing.T) {
 	if strings.Contains(rules, "@layer") {
 		t.Error("pm7.css layers something besides its custom properties")
 	}
-	decl := regexp.MustCompile(`(?:^|[{;])\s*([a-z-]+)\s*:`)
+	decl := regexp.MustCompile(`(?:^|[{;])\s*([a-zA-Z0-9_-]+)\s*:`)
 	for _, m := range decl.FindAllStringSubmatch(layer, -1) {
 		if !strings.HasPrefix(m[1], "--") {
 			t.Errorf("gp-compat holds the declaration %q: only custom properties belong there", m[1])
