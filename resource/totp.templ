@@ -6,10 +6,13 @@ import (
 )
 
 // totpErrorBanner is the shared error-message block used by every totp*
-// form page below (gp-totp-error in gp.css).
+// form page below: the danger Notice (it carries role="alert"), in the same
+// wrapper as the settings flash.
 templ totpErrorBanner(msg string) {
 	if msg != "" {
-		<div class="gp-totp-error">{ msg }</div>
+		<div class="gp-set-flash">
+			@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: msg})
+		</div>
 	}
 }
 

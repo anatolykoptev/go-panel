@@ -389,15 +389,6 @@
   color: var(--text-secondary);
 }
 /* TOTP pages (resource/totp.templ): the static styles that used to be inline. */
-.gp-totp-error {
-  margin-bottom:1rem;
-  padding:.5rem .75rem;
-  border-radius:.375rem;
-  background:var(--negative-bg);
-  border:1px solid var(--negative);
-  color:var(--negative);
-  font-size:.8125rem;
-}
 .gp-totp-enroll-card {
   max-width:28rem;
   padding:1.5rem;
