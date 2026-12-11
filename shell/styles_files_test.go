@@ -88,9 +88,6 @@ func TestChrome_LinkedStylesheetsAreServed(t *testing.T) {
 			if page != "mfa" {
 				want = append(want, "css/brand.css")
 			}
-			if page == "layout" {
-				want = append([]string{"css/bridge.css"}, want...)
-			}
 			if strings.Join(got, ",") != strings.Join(want, ",") {
 				t.Errorf("skin %q %s links %v, want %v", skin, page, got, want)
 			}

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"regexp"
 	"strconv"
@@ -29,11 +27,6 @@ func canonThemes(t *testing.T) map[string]map[string]string {
 	t.Helper()
 	body := renderedStyles(t)
 	light := blockTokens(t, body, ":root{")
-	// The token bridge maps Basecoat's names onto these tokens at :root; they
-	// resolve per theme like any alias, so they belong to the effective set.
-	for k, v := range blockTokens(t, cssText(t, "css/bridge.css"), ":root{") {
-		light[k] = v
-	}
 	dark := map[string]string{}
 	for k, v := range light {
 		dark[k] = v
@@ -437,7 +430,8 @@ func TestCanon_DisabledIsAnExplicitPair(t *testing.T) {
 // against its ground in LIGHT (dark values are canon verbatim and exempt), and
 // the funnel/progress track must be visible (>=1.5:1) in both themes.
 //
-// Falsification: set the light --border-control to #d4d4d4 -> 1.4:1 -> RED.
+// Falsification: set the light --border-control to #d4d4d4 -> 1.4:1 -> RED;
+// set the dark one back to var(--border) -> 1.16:1 -> RED.
 // Set the light --track to #ececec -> 1.11:1 -> RED.
 func TestCanon_ControlBordersAndTrackVisible(t *testing.T) {
 	themes := canonThemes(t)
@@ -460,6 +454,17 @@ func TestCanon_ControlBordersAndTrackVisible(t *testing.T) {
 			if r := wcagContrastRatio(tr, bg); r < 1.5 {
 				t.Errorf("%s: --track (%s) on %s (%s) = %.2f:1 < 1.5:1", name, tr, g, bg, r)
 			}
+		}
+	}
+	// Dark graphite's control edge was the hairline --border (1.16:1 on --bg-raised):
+	// --input is what Basecoat draws every field and checkbox edge with.
+	for name, tokens := range themes {
+		in, bg := mustHex(t, name, tokens, "var(--input)"), mustHex(t, name, tokens, "var(--bg-raised)")
+		if in == "" || bg == "" {
+			continue
+		}
+		if r := wcagContrastRatio(in, bg); r < 3 {
+			t.Errorf("%s: --input (%s) on --bg-raised (%s) = %.2f:1 < 3:1", name, in, bg, r)
 		}
 	}
 	// The three control families actually use the token (a token nobody reads guards nothing).
@@ -503,7 +508,7 @@ func TestCanon_Pm7HasNoStaleBlues(t *testing.T) {
 			t.Errorf("pm7.css still contains the pre-canon blue %q", stale)
 		}
 	}
-	if !strings.Contains(css, ".pm7-button:focus-visible {\n  outline: 2px solid var(--accent") {
+	if !regexp.MustCompile(`\.pm7-button:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent`).MatchString(css) {
 		t.Error(".pm7-button:focus-visible lost the single 2px accent ring")
 	}
 }
@@ -521,27 +526,13 @@ func skinTokenBlocks(t *testing.T, sk shell.Skin) (light, dark map[string]string
 }
 
 // The bell's count is a Basecoat destructive badge: --destructive-foreground on
-// --destructive, resolved through the token bridge and each skin's own blocks
+// --destructive, resolved through the token contract in tokens.css and each skin's own blocks
 // (skin light overlays graphite light; skin dark overlays graphite dark, which
 // sits under the skin's light block exactly as the cascade orders them).
 //
-// Falsification: set --destructive-foreground in bridge.css to #fca5a5, or map
+// Falsification: set --on-btn-danger in tokens.css to #fca5a5, or map
 // --destructive to a light colour -> below 4.5:1 -> RED.
 func TestCanon_DestructiveBadgeAA(t *testing.T) {
-	bridge := httptest.NewRecorder()
-	http.StripPrefix("/admin/static", shell.StaticHandler()).ServeHTTP(bridge, httptest.NewRequest(http.MethodGet, "/admin/static/css/bridge.css", nil))
-	if bridge.Code != http.StatusOK {
-		t.Fatalf("bridge.css: %d", bridge.Code)
-	}
-	bridgeTokens := map[string]string{}
-	rootBlock := regexp.MustCompile(`(?s):root\s*\{(.*?)\n\}`).FindStringSubmatch(bridge.Body.String())
-	if rootBlock == nil {
-		t.Fatal("bridge.css has no :root block")
-	}
-	for _, m := range regexp.MustCompile(`(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);`).FindAllStringSubmatch(rootBlock[1], -1) {
-		bridgeTokens[m[1]] = strings.TrimSpace(m[2])
-	}
-
 	base := canonThemes(t)
 	overlay := func(maps ...map[string]string) map[string]string {
 		out := map[string]string{}
@@ -557,8 +548,8 @@ func TestCanon_DestructiveBadgeAA(t *testing.T) {
 		tokens map[string]string
 	}
 	combos := []combo{
-		{"graphite light", overlay(base["light"], bridgeTokens)},
-		{"graphite dark", overlay(base["dark"], bridgeTokens)},
+		{"graphite light", overlay(base["light"])},
+		{"graphite dark", overlay(base["dark"])},
 	}
 	skins := 0
 	for _, sk := range shell.Skins() {
@@ -568,8 +559,8 @@ func TestCanon_DestructiveBadgeAA(t *testing.T) {
 		skins++
 		light, dark := skinTokenBlocks(t, sk)
 		combos = append(combos,
-			combo{sk.Name + " light", overlay(base["light"], light, bridgeTokens)},
-			combo{sk.Name + " dark", overlay(base["dark"], light, dark, bridgeTokens)})
+			combo{sk.Name + " light", overlay(base["light"], light)},
+			combo{sk.Name + " dark", overlay(base["dark"], light, dark)})
 	}
 	if skins < 2 {
 		t.Fatalf("only %d skins with CSS: the registry changed under this test", skins)
@@ -589,7 +580,7 @@ func TestCanon_DestructiveBadgeAA(t *testing.T) {
 }
 
 // Basecoat 1.4.5 draws .badge[data-variant=destructive] as a soft badge (text in
-// --color-destructive on a 10%/20% tint of it), and the bridge maps that token to
+// --color-destructive on a 10%/20% tint of it), and the contract maps that token to
 // the solid button fill, which reads at ~2:1 on its own tint in dark. The bell
 // therefore sets its own colours, the status pair --negative on --negative-bg,
 // and that pair must clear 4.5:1 in every skin and theme.
@@ -630,6 +621,77 @@ func TestCanon_BellBadgeAA(t *testing.T) {
 		bg := mustHex(t, c.name, c.tokens, "var(--negative-bg)")
 		if r := wcagContrastRatio(neg, bg); r < 4.5 {
 			t.Errorf("%s: badge text %s on %s = %.2f:1 < 4.5", c.name, neg, bg, r)
+		}
+	}
+}
+
+// combos is every skin x theme the panel can render, as the effective custom
+// properties of :root: graphite is the bare blocks, a skin overlays its own light
+// block and, in dark, its dark block, exactly as the cascade orders them.
+func combos(t *testing.T) map[string]map[string]string {
+	t.Helper()
+	overlay := func(maps ...map[string]string) map[string]string {
+		out := map[string]string{}
+		for _, m := range maps {
+			for k, v := range m {
+				out[k] = v
+			}
+		}
+		return out
+	}
+	base := canonThemes(t)
+	out := map[string]map[string]string{"graphite light": base["light"], "graphite dark": base["dark"]}
+	for _, sk := range shell.Skins() {
+		if sk.Head == nil {
+			continue
+		}
+		light, dark := skinTokenBlocks(t, sk)
+		out[sk.Name+" light"] = overlay(base["light"], light)
+		out[sk.Name+" dark"] = overlay(base["dark"], light, dark)
+	}
+	if len(out) != 6 {
+		t.Fatalf("%d skin x theme combinations, want 6: the registry changed under this test", len(out))
+	}
+	return out
+}
+
+// The shadcn contract, --brand* and the layout sizes resolve to a literal in
+// every skin and theme: a skin that leaves one dangling drops a Basecoat colour.
+//
+// Falsification: delete `--card:var(--bg-raised);` from css/tokens.css -> RED in all six.
+func TestCanon_ContractResolvesAllSkins(t *testing.T) {
+	names := strings.Fields(`--background --foreground --card --card-foreground --popover --popover-foreground
+		--primary --primary-foreground --secondary --secondary-foreground --muted --muted-foreground
+		--destructive --destructive-foreground --input --ring --brand --brand-text --brand-soft`)
+	if len(names) != 19 {
+		t.Fatalf("%d contract names, want 19", len(names))
+	}
+	for combo, tokens := range combos(t) {
+		for _, n := range names {
+			if v := resolveColor(tokens, "var("+n+")"); v == "" {
+				t.Errorf("%s: %s does not resolve to a value (%q)", combo, n, tokens[n])
+			}
+		}
+	}
+}
+
+// --primary-foreground is the text on the primary fill: it clears 4.5:1 in every
+// skin and theme (iris light is ink with white text, iris dark is a pale fill with
+// dark text), and --accent follows --brand.
+//
+// Falsification: set the iris dark --on-btn-primary to #ffffff -> white on #eceef6
+// -> RED.
+func TestCanon_PrimaryForegroundAA(t *testing.T) {
+	for combo, tokens := range combos(t) {
+		fg, bg := mustHex(t, combo, tokens, "var(--primary-foreground)"), mustHex(t, combo, tokens, "var(--primary)")
+		if fg == "" || bg == "" {
+			continue
+		}
+		if r := wcagContrastRatio(fg, bg); r < 4.5 {
+			t.Errorf("%s: --primary-foreground %s on --primary %s = %.2f:1 < 4.5", combo, fg, bg, r)
+		}
+		if a, b := resolveColor(tokens, "var(--accent)"), resolveColor(tokens, "var(--brand)"); a != b {
+			t.Errorf("%s: --accent resolves to %s, --brand to %s", combo, a, b)
 		}
 	}
 }

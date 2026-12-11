@@ -30,41 +30,17 @@ func TestBasecoat_NoSidebarSelectors(t *testing.T) {
 	}
 }
 
-var rootRule = regexp.MustCompile(`(?s):root\s*\{(.*?)\}`)
-
-// declared returns the custom properties declared in the :root rules of css.
-func declared(css string) map[string]bool {
-	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
-	out := map[string]bool{}
-	for _, m := range rootRule.FindAllStringSubmatch(css, -1) {
-		for _, d := range regexp.MustCompile(`(--[\w-]+)\s*:`).FindAllStringSubmatch(m[1], -1) {
-			out[d[1]] = true
-		}
-	}
-	return out
-}
-
-// Basecoat compiles `--color-x: var(--x)` at :root, so the contract must be
-// declared there; and go-panel's own meanings of --accent, --border and
-// --radius must not be redeclared (consumers read them).
+// Tailwind emits Basecoat's shadcn defaults (`:root{--background:..}`,
+// `.dark{..}`) outside any layer, where they beat the panel's token contract in
+// @layer gp-tokens. The vendored file carries them in @layer theme.
 //
-// Falsification: move the block under `body{}` or add `--accent:` to it -> RED.
-func TestBridge_ContractOnRoot(t *testing.T) {
-	rec := staticGet(t, "/css/bridge.css")
-	if rec.Code != 200 {
-		t.Fatalf("css/bridge.css not served: %d", rec.Code)
-	}
-	got := declared(rec.Body.String())
-	for _, name := range strings.Fields(`--background --foreground --card --card-foreground --popover --popover-foreground
-		--primary --primary-foreground --secondary --secondary-foreground --muted --muted-foreground
-		--destructive --destructive-foreground --input --ring --color-accent --color-accent-foreground --radius-md`) {
-		if !got[name] {
-			t.Errorf("bridge.css does not declare %s in a :root rule", name)
-		}
-	}
-	for _, name := range []string{"--accent", "--border", "--radius", "--radius-lg"} {
-		if got[name] {
-			t.Errorf("bridge.css redeclares %s: that token keeps go-panel's meaning", name)
+// Falsification: re-vendor without `--layer-vars theme` -> RED, and dark
+// surfaces turn Basecoat's oklch greys.
+func TestBasecoat_ThemeDefaultsAreLayered(t *testing.T) {
+	body := staticGet(t, "/third_party/basecoat.css").Body.String()
+	for _, sel := range []string{":root{--radius", ".dark{--background"} {
+		if !strings.Contains(body, "@layer theme{"+sel) {
+			t.Errorf("third_party/basecoat.css: %q is not inside @layer theme", sel)
 		}
 	}
 }

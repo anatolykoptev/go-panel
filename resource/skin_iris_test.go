@@ -462,11 +462,11 @@ func TestSkinIris_RowActionsAreSoftNotInk(t *testing.T) {
 				continue
 			}
 			found = true
-			if bg := decl(m[2], "background"); bg != "var(--accent-soft)" {
-				t.Errorf("%s: row action background = %q, want var(--accent-soft) (not the ink fill)", anchor, bg)
+			if bg := decl(m[2], "background"); bg != "var(--brand-soft)" {
+				t.Errorf("%s: row action background = %q, want var(--brand-soft) (not the ink fill)", anchor, bg)
 			}
-			if fg := decl(m[2], "color"); fg != "var(--accent-text)" {
-				t.Errorf("%s: row action colour = %q, want var(--accent-text)", anchor, fg)
+			if fg := decl(m[2], "color"); fg != "var(--brand-text)" {
+				t.Errorf("%s: row action colour = %q, want var(--brand-text)", anchor, fg)
 			}
 		}
 		if !found {

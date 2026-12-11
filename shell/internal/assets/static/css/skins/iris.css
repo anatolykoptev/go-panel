@@ -31,6 +31,7 @@
 	--on-night:#ffffff;
 	--on-night-2:#b8bdda;
 	--on-btn-primary:#ffffff;
+	--on-btn-danger:#ffffff;
 	--font-sans:'Inter Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 	--font-mono:var(--font-sans);
 	--font-code:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;

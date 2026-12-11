@@ -204,3 +204,24 @@ func TestCompat_SparkleSurvives(t *testing.T) {
 		t.Errorf("pm7.js is %d bytes or uses innerHTML: it is meant to stay a tiny, CSP-clean file", len(js))
 	}
 }
+
+// Layers reverse for !important: a normal declaration in a later layer wins, an
+// important one in an earlier layer wins. pm7's normal declarations sit below the
+// panel's rules and its !important ones in the layer after them, so the panel
+// wins both (the iris and oxfoundry active sidebar item is a white pill because
+// the skin's own !important beats pm7's).
+//
+// Falsification: regenerate pm7.css without ImportantLayer -> RED.
+func TestCompat_ImportantDeclarationsAreInTheLastLayer(t *testing.T) {
+	css := readText(t, compatCSS)
+	low, high, ok := strings.Cut(css, "@layer gp-compat-important{")
+	if !ok || !strings.HasPrefix(low, "@layer gp-compat{") {
+		t.Fatal("pm7.css lacks the gp-compat and gp-compat-important layers")
+	}
+	if strings.Contains(low, "!important") {
+		t.Error("gp-compat holds an !important declaration: it would beat the panel's own")
+	}
+	if !strings.Contains(high, "!important") {
+		t.Error("gp-compat-important holds no !important declaration")
+	}
+}

@@ -37,7 +37,7 @@ func cssText(t *testing.T, names ...string) string {
 var stylesheetLink = regexp.MustCompile(`<link rel="stylesheet" href="([^"?]+)`)
 
 // pageCSS returns go-panel's own CSS for a rendered page: the css/ files it
-// links, in document order. pm7.css, Basecoat and the token bridge are left
+// links, in document order. pm7.css and Basecoat are left
 // out: they are not go-panel's rules, so a "the page carries rule X" assertion
 // cannot be met by a vendored file.
 func pageCSS(t *testing.T, html string) string {
@@ -45,7 +45,7 @@ func pageCSS(t *testing.T, html string) string {
 	var names []string
 	for _, m := range stylesheetLink.FindAllStringSubmatch(html, -1) {
 		i := strings.LastIndex(m[1], "/css/")
-		if i < 0 || strings.HasSuffix(m[1], "/css/bridge.css") {
+		if i < 0 {
 			continue
 		}
 		names = append(names, m[1][i+1:])
