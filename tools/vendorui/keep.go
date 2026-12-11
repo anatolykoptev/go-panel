@@ -25,6 +25,11 @@ type KeepOptions struct {
 	// `var(--accent)` falls back to. A bare var() whose name is neither defined
 	// in the output nor listed here fails the run.
 	Fallbacks map[string]string
+	// Rewrites are exact substrings of the compacted output and their
+	// replacements: a declaration upstream hard-codes where a token exists. Each
+	// old string must occur exactly once, so an upstream change fails the run
+	// instead of silently skipping the rewrite.
+	Rewrites [][2]string
 }
 
 // ambient class names and selectors that carry no component of their own: the
@@ -59,6 +64,20 @@ var (
 // bare var(--x) is given a fallback (see KeepOptions.Fallbacks) and the result
 // is wrapped in the layer.
 func Keep(in []byte, o KeepOptions) ([]byte, error) {
+	out, err := keepCore(in, o)
+	if err != nil {
+		return nil, err
+	}
+	for _, rw := range o.Rewrites {
+		if n := strings.Count(string(out), rw[0]); n != 1 {
+			return nil, fmt.Errorf("keep: rewrite %q matches %d times, want 1", rw[0], n)
+		}
+		out = []byte(strings.Replace(string(out), rw[0], rw[1], 1))
+	}
+	return out, nil
+}
+
+func keepCore(in []byte, o KeepOptions) ([]byte, error) {
 	if len(o.Classes) == 0 {
 		return nil, errors.New("keep: no classes")
 	}

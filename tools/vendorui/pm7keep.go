@@ -38,5 +38,15 @@ func pm7Options(tokensCSS []byte) (KeepOptions, error) {
 		return KeepOptions{}, fmt.Errorf("pm7 preset: %w", err)
 	}
 	fb["--pm7-card"] = "transparent"
-	return KeepOptions{Classes: presetClasses("pm7keep"), VarLayer: "gp-compat", Fallbacks: fb}, nil
+	return KeepOptions{Classes: presetClasses("pm7keep"), VarLayer: "gp-compat", Fallbacks: fb, Rewrites: pm7Rewrites}, nil
 }
+
+// pm7Rewrites: upstream paints the active sidebar item with the primary fill and
+// a hard-coded #ffffff label. On a skin whose primary is light (iris dark #8b84ff,
+// oxfoundry dark #5b9bf0) white is under 4.5:1; the skin's own
+// --pm7-primary-foreground is the label colour for that fill. Same !important as
+// upstream, only the value comes from the token.
+var pm7Rewrites = [][2]string{{
+	"background-color: var(--pm7-primary) !important;color: #ffffff !important;font-weight: 500",
+	"background-color: var(--pm7-primary) !important;color: var(--pm7-primary-foreground) !important;font-weight: 500",
+}}

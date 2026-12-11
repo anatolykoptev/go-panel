@@ -238,3 +238,16 @@ func TestCompat_OnlyCustomPropertiesAreLayered(t *testing.T) {
 		t.Error("the unlayered part lost the class rules")
 	}
 }
+
+// TestCompat_ActiveSidebarLabelIsTheSkinToken: the active sidebar item's label
+// colour is the skin's --pm7-primary-foreground, not upstream's hard-coded white
+// (white on a pale dark-theme primary fill is under 4.5:1).
+//
+// Falsification: drop pm7Rewrites from the pm7 preset and regenerate -> the rule
+// reads #ffffff -> RED.
+func TestCompat_ActiveSidebarLabelIsTheSkinToken(t *testing.T) {
+	css := readText(t, compatCSS)
+	if !strings.Contains(css, "background-color: var(--pm7-primary) !important;color: var(--pm7-primary-foreground) !important") {
+		t.Error("pm7.css active sidebar item does not take its label from --pm7-primary-foreground")
+	}
+}
