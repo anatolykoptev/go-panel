@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/anatolykoptev/go-panel/compare/v0.25.0...v0.25.1) (2026-12-11)
+
+
+### Added
+
+* **shell:** cascade-layer order, shadcn token contract on :root, --brand (accent kept as alias), skins are tokens ([#288](https://github.com/anatolykoptev/go-panel/issues/288)) ([f7e9169](https://github.com/anatolykoptev/go-panel/commit/f7e9169aaa2c8a4e8760ec9811155b6cdbb7155e))
+
 ## [0.25.0](https://github.com/anatolykoptev/go-panel/compare/v0.24.7...v0.25.0) (2026-12-11)
 
 
