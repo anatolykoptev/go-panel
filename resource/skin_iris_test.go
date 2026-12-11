@@ -496,8 +496,8 @@ var (
 // block (shell/internal/assets/static/css/skins/iris*.css, the line above --font-code) -> every mono
 // surface (.delta, .occ-head, the filter captions (.filter-caption), ...)
 // resolves to ui-monospace under iris -> RED. Delete the
-// `textarea[style*="--font-mono"]` rule -> the JSON textarea
-// (form.templ:283) renders sans -> RED.
+// `:root[data-skin=iris] textarea.gp-form-json` font-code rule in iris-chrome.css ->
+// the JSON textarea (.gp-form-json) renders sans -> RED.
 func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 	light, dark := irisThemes(t)
 	isMono := func(v string) bool { return strings.Contains(strings.ToLower(v), "mono") }
@@ -510,10 +510,13 @@ func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 		}
 	}
 	// surfaces from the stylesheet (graphite rules that ask for the token).
-	nSheet := 0
+	nSheet, sheetCodeSurfaces := 0, 0
 	for _, r := range styleRules(t) {
 		if strings.Contains(decl(r.body, "font-family"), "var(--font-mono)") {
 			nSheet++
+			if strings.Contains(r.sel, "textarea") {
+				sheetCodeSurfaces++
+			}
 		}
 	}
 	// surfaces from template sources.
@@ -532,22 +535,26 @@ func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 			}
 		}
 	}
-	// nInline floor is 3: the list's filter captions and pager moved from inline
-	// styles into .filter-caption/.page-status (counted in nSheet), by design.
-	if nSheet < 20 || nInline < 3 || codeSurfaces < 1 {
-		t.Fatalf("discovery found sheet=%d inline=%d code=%d mono surfaces; the scan no longer sees the sources", nSheet, nInline, codeSurfaces)
+	// nInline floor is 2: the list's filter captions and pager moved from inline
+	// styles into .filter-caption/.page-status (counted in nSheet), by design,
+	// and the JSON textarea moved from an inline style into .gp-form-json
+	// (in gp.css, also counted in nSheet).
+	if nSheet < 20 || nInline < 2 || codeSurfaces+sheetCodeSurfaces < 1 {
+		t.Fatalf("discovery found sheet=%d inline=%d code=%d mono surfaces; the scan no longer sees the sources", nSheet, nInline, codeSurfaces+sheetCodeSurfaces)
 	}
-	// every code surface found inline is restored by an iris rule that can reach it.
+	// every code surface (inline, or the .gp-form-json textarea class) is
+	// restored by an iris rule that can reach it.
 	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(irisRender(t), "")
 	restored := false
 	for _, m := range ruleRe.FindAllStringSubmatch(css, -1) {
-		if strings.Contains(m[1], `[style*="--font-mono"]`) && strings.Contains(m[1], "textarea") &&
+		if (strings.Contains(m[1], "textarea.gp-form-json") ||
+			(strings.Contains(m[1], `[style*="--font-mono"]`) && strings.Contains(m[1], "textarea"))) &&
 			decl(m[2], "font-family") == "var(--font-code)!important" {
 			restored = true
 		}
 	}
 	if !restored {
-		t.Error("an inline-mono textarea exists but iris has no !important font-code rule for textarea[style*=\"--font-mono\"]")
+		t.Error("a mono textarea exists but iris has no !important font-code rule for it (textarea.gp-form-json)")
 	}
 	// iris itself never sets a monospace family outside the code surfaces.
 	for _, m := range ruleRe.FindAllStringSubmatch(css, -1) {
