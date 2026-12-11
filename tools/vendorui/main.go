@@ -1,6 +1,7 @@
 // Command vendorui prepares the third-party UI assets go-panel embeds.
 //
 //	vendorui strip --class sidebar [--drop-bare] --in basecoat.cdn.min.css --out third_party/basecoat.css [row flags]
+//	vendorui keep  --classes pm7keep --layer gp-compat --fallbacks-from static/css/tokens.css --in pm7-upstream/pm7.css --out static/pm7.css
 //	vendorui copy  --in dropdown-menu.min.js --out third_party/basecoat/dropdown-menu.min.js [row flags]
 //
 // Row flags (--vendor-md FILE --name N --version V --source URL --transform T)
@@ -22,7 +23,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fatal("usage: vendorui strip|copy [flags]")
+		fatal("usage: vendorui strip|keep|copy [flags]")
 	}
 	cmd := os.Args[1]
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
@@ -36,8 +37,21 @@ func main() {
 		name      = fs.String("name", "", "row: asset path")
 		version   = fs.String("version", "", "row: upstream version")
 		source    = fs.String("source", "", "row: source URL")
+		classes   = fs.String("classes", "", "keep: `pm7keep` or a comma-separated class list (no dots)")
+		layer     = fs.String("layer", "", "keep: wrap the output in @layer NAME")
+		fbFrom    = fs.String("fallbacks-from", "", "keep: CSS file whose --fallbacks-block ruleset supplies var() fallback literals")
+		fbBlock   = fs.String("fallbacks-block", ":root.dark", "keep: selector of the ruleset in --fallbacks-from that overrides its bare :root")
 		transform = fs.String("transform", "", "row: transform applied (default: verbatim / strip --class X)")
 	)
+	extraFB := map[string]string{}
+	fs.Func("fallback", "keep: NAME=LITERAL fallback for a var() the --fallbacks-from block does not define (repeatable)", func(v string) error {
+		k, lit, ok := strings.Cut(v, "=")
+		if !ok || !strings.HasPrefix(k, "--") || lit == "" {
+			return fmt.Errorf("want --fallback --name=literal, got %q", v)
+		}
+		extraFB[k] = lit
+		return nil
+	})
 	_ = fs.Parse(os.Args[2:])
 	if *in == "" || *out == "" {
 		fatal("--in and --out are required")
@@ -54,6 +68,25 @@ func main() {
 	case "strip":
 		dst, tr, err = stripCSS(src, *class, *dropBare, tr)
 		check(err)
+	case "keep":
+		var fb map[string]string
+		if *fbFrom != "" {
+			b, rerr := os.ReadFile(*fbFrom)
+			check(rerr)
+			fb, err = VarBlock(b, ":root", *fbBlock)
+			check(err)
+		}
+		if fb == nil {
+			fb = map[string]string{}
+		}
+		for k, v := range extraFB {
+			fb[k] = v
+		}
+		dst, err = Keep(src, KeepOptions{Classes: presetClasses(*classes), Layer: *layer, Fallbacks: fb})
+		check(err)
+		if tr == "" {
+			tr = "keep --classes " + *classes + " --layer " + *layer
+		}
 	case "copy":
 		dst = src
 		if tr == "" {

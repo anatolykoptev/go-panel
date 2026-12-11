@@ -1,0 +1,11 @@
+@layer gp-compat{
+:root { --pm7-primary: #1C86EF; --pm7-ring: var(--pm7-primary); }
+.dark { --pm7-primary: #0078d4; }
+@media (prefers-color-scheme: dark) { :root { --pm7-primary: #0078d4; } }
+.pm7-button { color: var(--pm7-primary); outline: 2px solid var(--accent, #0078d4); animation: spin 1s; }
+.dark .pm7-button:hover{ color: red; }
+.pm7-button__6stars .star:nth-child(1) { top: 20%; }
+@media (max-width: 640px) { .pm7-card { y: 2; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+.pm7-card::after { content: "/* not a comment */"; }
+}
