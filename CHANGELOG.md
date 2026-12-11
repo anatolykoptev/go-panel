@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.25.0](https://github.com/anatolykoptev/go-panel/compare/v0.24.7...v0.25.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **shell:** pm7.css generated to the classes in use, pm7.js reduced to the sparkle (URLs kept) ([#286](https://github.com/anatolykoptev/go-panel/issues/286))
+
+### Added
+
+* **shell:** pm7.css generated to the classes in use, pm7.js reduced to the sparkle (URLs kept) ([#286](https://github.com/anatolykoptev/go-panel/issues/286)) ([e9468f9](https://github.com/anatolykoptev/go-panel/commit/e9468f90cad4310da1b74091873ad1187191e28f))
+
 ## [0.24.7](https://github.com/anatolykoptev/go-panel/compare/v0.24.6...v0.24.7) (2026-12-11)
 
 
