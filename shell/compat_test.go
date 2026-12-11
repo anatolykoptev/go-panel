@@ -70,10 +70,13 @@ func selectorClasses(css string) map[string]bool {
 	return out
 }
 
-func TestCompat_WrappedInLayer(t *testing.T) {
-	css := strings.TrimSpace(readText(t, compatCSS))
-	if !strings.HasPrefix(css, "@layer gp-compat{") || !strings.HasSuffix(css, "}") {
-		t.Errorf("pm7.css is not one @layer gp-compat block (starts %.40q)", css)
+// pm7.css stays unlayered until the layer-order task: an unlayered pm7 rule
+// beats the skins' lower-specificity rules, and wrapping it in a layer flips
+// the winner (the iris and oxfoundry active sidebar item turns from a white
+// pill to the skin's own colour). Falsification: generate with --layer -> RED.
+func TestCompat_UnlayeredUntilLayerOrder(t *testing.T) {
+	if css := readText(t, compatCSS); strings.Contains(css, "@layer") {
+		t.Error("pm7.css is wrapped in a layer: that changes which rule wins against the skins; do it with the layer-order task")
 	}
 }
 

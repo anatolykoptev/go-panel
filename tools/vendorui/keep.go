@@ -43,7 +43,10 @@ var (
 //     are the page defaults the pixels depend on, or
 //   - a complex selector that names at least one listed class and no unlisted
 //     one (`.dark .pm7-button:hover` qualifies; `.pm7-button .pm7-icon` does not
-//     unless pm7-icon is listed).
+//     unless pm7-icon is listed), or
+//   - a selector that names no class at all (`*`, `body`, `:focus-visible`,
+//     `::selection`): the page defaults every pixel inherits. One that hooks a
+//     pm7 widget through a `[data-pm7*]` attribute is dropped.
 //
 // Members that fail are dropped from a list, rulesets left without a selector
 // go, and so do at-rule blocks left empty. An @keyframes block survives only
@@ -93,6 +96,9 @@ func keepMember(m string, listed map[string]bool) bool {
 	if isVarBlockSelector(flat) {
 		return true
 	}
+	if strings.Contains(m, "[data-pm7") {
+		return false // a pm7 widget hook (dialogs): nothing here renders one
+	}
 	seen := false
 	for _, t := range classToken.FindAllStringSubmatch(flat, -1) {
 		name := t[1]
@@ -104,7 +110,12 @@ func keepMember(m string, listed map[string]bool) bool {
 		}
 		seen = true
 	}
-	return seen
+	if seen {
+		return true
+	}
+	// No class at all: the page defaults (box-sizing, margin reset, line-height,
+	// focus ring, scrollbars, selection). Every page's pixels depend on them.
+	return !classToken.MatchString(flat)
 }
 
 // isVarBlockSelector reports a selector made of the root element and theme

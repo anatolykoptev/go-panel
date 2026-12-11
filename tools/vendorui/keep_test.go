@@ -15,7 +15,10 @@ func TestKeep(t *testing.T) {
 	tests := []struct{ name, in, want string }{
 		{"listed class kept", `.pm7-button{a:1}`, `.pm7-button{a:1}`},
 		{"unlisted class dropped", `.pm7-dialog{a:1}`, ``},
-		{"bare element rule dropped", `body,h1{margin:0}`, ``},
+		{"bare element rule kept: page default", `body,h1{margin:0}`, `body,h1{margin:0}`},
+		{"universal and pseudo rules kept", `*,*::before{box-sizing:border-box}:focus-visible{outline:2px solid red}`, `*,*::before{box-sizing:border-box}:focus-visible{outline:2px solid red}`},
+		{"widget attribute hook dropped", `[data-pm7-dialog]{display:none}.pm7-card{a:1}`, `.pm7-card{a:1}`},
+		{"element rule inside media kept", `@media (prefers-reduced-motion:reduce){*{animation-duration:0s}}`, `@media (prefers-reduced-motion:reduce){*{animation-duration:0s}}`},
 		{"mixed list keeps the listed member", `.pm7-button,.pm7-dialog{a:1}`, `.pm7-button{a:1}`},
 		{"descendant naming an unlisted class dropped", `.pm7-button .pm7-icon{a:1}`, ``},
 		{"unlisted class inside :not dropped", `.pm7-button:not(.pm7-x){a:1}`, ``},
@@ -124,7 +127,7 @@ func TestKeep_CommittedOutputIsGenerated(t *testing.T) {
 		t.Fatal(err)
 	}
 	fb["--pm7-card"] = "transparent" // the Makefile's --fallback: undefined upstream, only a dead selector reads it
-	got, err := Keep(in, KeepOptions{Classes: presetClasses("pm7keep"), Layer: "gp-compat", Fallbacks: fb})
+	got, err := Keep(in, KeepOptions{Classes: presetClasses("pm7keep"), Fallbacks: fb})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -62,8 +62,11 @@ modzipcheck:
 # Deterministic: the same version yields the same bytes. Bump
 # BASECOAT_VERSION and the three input hashes together.
 # pm7.css is generated too: the pm7 classes still in use (tools/vendorui/pm7keep.go),
-# cut from the upstream copy in pm7-upstream/, wrapped in @layer gp-compat, with a
-# fallback on every var() that tokens.css (graphite dark) defines. --pm7-card is
+# cut from the upstream copy in pm7-upstream/, with a fallback on every var() that
+# tokens.css (graphite dark) defines. Not in a layer yet: an unlayered pm7 rule beats
+# the skins' lower-specificity rules, as it always did (the iris and oxfoundry active
+# sidebar item is a white pill because of it); wrapping it in `--layer gp-compat`
+# flips that and is a visible change, so it belongs to the layer-order task (A5). --pm7-card is
 # undefined upstream; only a selector go-panel's markup never matches reads it.
 BASECOAT_VERSION := 1.4.5
 BASECOAT_CSS_SHA := 6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd
@@ -85,7 +88,7 @@ vendor-ui:
 	run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
 	run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
 	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"; \
-	go run . keep --classes pm7keep --layer gp-compat --fallbacks-from "$$root/$(ASSETS)/static/css/tokens.css" --fallback --pm7-card=transparent --in "$$root/$(ASSETS)/pm7-upstream/pm7.css" --out "$$root/$(ASSETS)/static/pm7.css" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version "\`@pm7/core\` 2.7.2" --name pm7.css --source "npm \`@pm7/core\` (initial commit 22cc109), kept in \`pm7-upstream/pm7.css\`" --transform "keep --classes pm7keep --layer gp-compat --fallback --pm7-card=transparent: only the pm7 classes in use, in @layer gp-compat, a fallback on every var()"; \
+	go run . keep --classes pm7keep --fallbacks-from "$$root/$(ASSETS)/static/css/tokens.css" --fallback --pm7-card=transparent --in "$$root/$(ASSETS)/pm7-upstream/pm7.css" --out "$$root/$(ASSETS)/static/pm7.css" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version "\`@pm7/core\` 2.7.2" --name pm7.css --source "npm \`@pm7/core\` (initial commit 22cc109), kept in \`pm7-upstream/pm7.css\`" --transform "keep --classes pm7keep --fallback --pm7-card=transparent: only the pm7 classes in use, a fallback on every var()"; \
 	hsrc="$(VENDOR_TMP)/htmx"; mkdir -p "$$hsrc"; \
 	(cd "$$hsrc" && npm pack --silent htmx.org@$(HTMX_VERSION) >/dev/null && tar xzf htmx.org-$(HTMX_VERSION).tgz); \
 	go run . copy --want-sha256 $(HTMX_SHA) --in "$$hsrc/package/dist/htmx.min.js" --out "$$root/$(ASSETS)/static/htmx.min.js" --name htmx.min.js --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(HTMX_VERSION) --source "$(HTMX_TARBALL) \`dist/htmx.min.js\`"
