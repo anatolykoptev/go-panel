@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.3](https://github.com/anatolykoptev/go-panel/compare/v0.25.2...v0.25.3) (2026-12-11)
+
+
+### Added
+
+* **components:** Basecoat-backed Button, Field and Input wrappers ([#291](https://github.com/anatolykoptev/go-panel/issues/291)) ([0803cd6](https://github.com/anatolykoptev/go-panel/commit/0803cd64cdf0f02483e61bd3337ad904b2349fd3))
+
 ## [0.25.2](https://github.com/anatolykoptev/go-panel/compare/v0.25.1...v0.25.2) (2026-12-11)
 
 
