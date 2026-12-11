@@ -173,7 +173,10 @@ func TestTheme_NewTokensInBothBlocks(t *testing.T) {
 			}
 		}
 	}
-	for _, class := range []string{".badge-orange,", ".badge-purple,", ".btn-primary{", ".btn-secondary{", ".btn-ghost{", ".btn-danger{", ".dl-compact{"} {
+	// Each look is one selector list: the legacy class and the Basecoat
+	// data-variant that components.Button emits. The trailing comma pins that
+	// the attribute selector has not been split off or lost.
+	for _, class := range []string{".badge-orange,", ".badge-purple,", ".btn-primary,", ".btn-secondary,", ".btn-ghost,", ".btn-danger,", ".dl-compact{"} {
 		if !strings.Contains(body, class) {
 			t.Errorf("stylesheet lacks %s", class)
 		}

@@ -1,0 +1,304 @@
+package components
+
+import "strings"
+
+// Variant is the look of a Button: a closed set that maps to Basecoat's
+// data-variant attribute. It is integer-backed because consumers already use
+// these constants (and their ordinals); the attribute string lives in
+// variantAttr, never in the type.
+//
+// An unknown value emits no data-variant at all, so a bad Variant degrades to
+// the plain .btn look, never to a stray attribute.
+type Variant int
+
+const (
+	VariantSecondary Variant = iota
+	VariantPrimary
+	VariantGhost
+	VariantDanger
+)
+
+// VariantDestructive is the Basecoat name for VariantDanger: the same value,
+// so markup written against either name is the same button.
+const VariantDestructive = VariantDanger
+
+// Size is the height of a Button: Basecoat's data-size. SizeDefault and any
+// unknown value emit no data-size, which is Basecoat's normal height.
+type Size string
+
+const (
+	SizeDefault Size = ""
+	SizeSm      Size = "sm"
+	SizeLg      Size = "lg"
+)
+
+// ButtonOpts declares one Button. Its children are the label.
+type ButtonOpts struct {
+	Variant Variant
+	Size    Size
+	// Type is "button" (the default when empty) or "submit". Any other value
+	// renders type="button", so an open string never reaches the attribute.
+	Type string
+	// Href, when non-empty, renders one <a href> instead of a <button>.
+	Href string
+	// Disabled renders the native disabled attribute on a button. On a link it
+	// renders aria-disabled="true" and no href: there is nothing to follow.
+	Disabled bool
+	// Attrs are extra attributes (hx-*, aria-*). Button owns class, type, href,
+	// disabled, aria-disabled, data-variant and data-size; those keys are
+	// dropped from Attrs (case-insensitively), so a caller can never re-add an
+	// href to a disabled link or a second type. Everything else is applied
+	// last, so the caller's value wins.
+	Attrs templ.Attributes
+}
+
+// FieldOpts declares one Field: a label, the control as children, and the
+// optional help and error lines under it.
+type FieldOpts struct {
+	ID       string
+	Label    string
+	Help     string
+	Error    string
+	Required bool
+}
+
+// InputOpts declares one Input. Type defaults to "text".
+type InputOpts struct {
+	ID           string
+	Name         string
+	Type         string
+	Value        string
+	Placeholder  string
+	Autocomplete string
+	Required     bool
+	Autofocus    bool
+	// Attrs are extra attributes (aria-*, hx-*). Input owns class, id, name,
+	// type and value; those keys are dropped from Attrs (case-insensitively),
+	// so the escaped values from InputOpts always win and a caller cannot
+	// smuggle a second type in. Every other key is applied last, so a caller's
+	// placeholder / autocomplete / required / autofocus wins.
+	Attrs templ.Attributes
+}
+
+// Button renders a Basecoat button: class="btn" plus data-variant and data-size
+// when their values are known. With Href it renders an <a> carrying the same
+// attributes and no type; Disabled then drops the href and sets aria-disabled.
+//
+// Every value is escaped by templ; Href is URL-sanitised (javascript: becomes
+// about:invalid#TemplFailedSanitizationURL).
+templ Button(o ButtonOpts) {
+	if o.Href != "" {
+		if o.Disabled {
+			<a class="btn" aria-disabled="true" { buttonAttrs(o)... }>{ children... }</a>
+		} else {
+			<a class="btn" href={ o.Href } { buttonAttrs(o)... }>{ children... }</a>
+		}
+	} else {
+		<button class="btn" type={ buttonType(o.Type) } disabled?={ o.Disabled } { buttonAttrs(o)... }>{ children... }</button>
+	}
+}
+
+// variantAttr is the ONE Variant -> data-variant mapping. A Variant that is
+// absent from the table (any value this component does not know) emits no
+// attribute, so it degrades to the plain .btn look instead of a stray value.
+// VariantDestructive is the same value as VariantDanger; one key covers both.
+// Every value here has a selector in gp.css; TestButton_VariantCSSHasALook
+// iterates this map, never a hand-written list.
+var variantAttr = map[Variant]string{
+	VariantSecondary:   "secondary",
+	VariantPrimary:     "primary",
+	VariantGhost:       "ghost",
+	VariantDestructive: "destructive",
+}
+
+// knownSizes is the validity set for Size: only these emit data-size, and the
+// attribute value is string(o.Size) itself, so "sm" / "lg" are spelled once.
+// SizeDefault and any unknown Size emit no attribute and keep the normal height.
+var knownSizes = map[Size]bool{
+	SizeSm: true,
+	SizeLg: true,
+}
+
+// buttonOwned is what Button writes itself. These keys are dropped from the
+// caller's Attrs: the component's value always wins, so a disabled link cannot
+// get an href back and the element never carries two types or two classes.
+var buttonOwned = map[string]bool{
+	"class":         true,
+	"type":          true,
+	"href":          true,
+	"disabled":      true,
+	"aria-disabled": true,
+	"data-variant":  true,
+	"data-size":     true,
+}
+
+// buttonAttrs is the Basecoat data-* pair from the options, then the caller's
+// attributes with Button's own keys dropped (see mergeAttrs).
+func buttonAttrs(o ButtonOpts) templ.Attributes {
+	own := make(templ.Attributes, 2)
+	if v, ok := variantAttr[o.Variant]; ok {
+		own["data-variant"] = v
+	}
+	if knownSizes[o.Size] {
+		own["data-size"] = string(o.Size)
+	}
+	return mergeAttrs(own, o.Attrs, buttonOwned)
+}
+
+// mergeAttrs builds an element's attributes from the component's own values
+// FIRST, then the caller's: a caller key that matches an owned key
+// case-insensitively is skipped (the component's value stands), every other
+// key is set, so a caller's placeholder / autocomplete / required / autofocus
+// wins over an option of the same name. Neither input map is modified and the
+// result is always non-nil, so callers can add to it.
+func mergeAttrs(own, extra templ.Attributes, owned map[string]bool) templ.Attributes {
+	out := make(templ.Attributes, len(own)+len(extra))
+	for k, v := range own {
+		out[k] = v
+	}
+	for k, v := range extra {
+		if ownsKey(owned, k) {
+			continue
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// ownsKey reports whether key names one of the component's own attributes,
+// ignoring case: a caller's "HREF" or "TYPE" cannot slip past a component that
+// writes href / type.
+func ownsKey(owned map[string]bool, key string) bool {
+	for k := range owned {
+		if strings.EqualFold(k, key) {
+			return true
+		}
+	}
+	return false
+}
+
+// buttonType narrows the button's type to the two values the component
+// supports; anything unknown stays a non-submitting button.
+func buttonType(t string) string {
+	if t == "submit" {
+		return "submit"
+	}
+	return "button"
+}
+
+// fieldHelpID and fieldErrorID are the one place the help and error line ids
+// are spelled. Field renders them and FieldDescribedBy points at them, so the
+// ids the control lists can never drift from the ids in the document.
+func fieldHelpID(id string) string  { return id + "-help" }
+func fieldErrorID(id string) string { return id + "-error" }
+
+// Field wraps one control: a label (with a " *" marker when Required), the
+// control as children, then the help and error lines. The help and error
+// paragraphs carry stable ids so the control can point aria-describedby at
+// them; see FieldDescribedBy.
+templ Field(o FieldOpts) {
+	<div class="field">
+		if o.Label != "" {
+			<label for={ o.ID }>
+				{ o.Label }
+				if o.Required {
+					<span aria-hidden="true"> *</span>
+				}
+			</label>
+		}
+		{ children... }
+		if o.Help != "" {
+			<p id={ fieldHelpID(o.ID) } class="field-help">{ o.Help }</p>
+		}
+		if o.Error != "" {
+			<p id={ fieldErrorID(o.ID) } class="field-error" role="alert">{ o.Error }</p>
+		}
+	</div>
+}
+
+// FieldDescribedBy returns the space-joined ids of the help and error lines
+// that exist (help first). Input cannot see the Field that wraps it, so a
+// caller threads the result through InputOpts.Attrs:
+//
+//	f := FieldOpts{ID: "email", Label: "Email", Help: "We never share it", Error: err}
+//	components.Field(f) {
+//	    components.Input(InputOpts{
+//	        ID:    f.ID,
+//	        Name:  "email",
+//	        Attrs: templ.Attributes{
+//	            "aria-describedby": FieldDescribedBy(f),
+//	            "aria-invalid":     "true",
+//	        },
+//	    })
+//	}
+func FieldDescribedBy(o FieldOpts) string {
+	ids := make([]string, 0, 2)
+	if o.Help != "" {
+		ids = append(ids, fieldHelpID(o.ID))
+	}
+	if o.Error != "" {
+		ids = append(ids, fieldErrorID(o.ID))
+	}
+	return strings.Join(ids, " ")
+}
+
+// FieldInvalid reports whether the Field renders an error line. Callers use it
+// to decide whether aria-invalid should be "true" on the wrapped Input.
+func FieldInvalid(o FieldOpts) bool {
+	return o.Error != ""
+}
+
+// Input renders a Basecoat input: class="input" with type="text" by default.
+// Optional attributes are omitted when empty; Required and Autofocus render
+// their boolean attributes. Attrs is applied last, minus the keys Input owns.
+templ Input(o InputOpts) {
+	<input class="input" type={ inputType(o.Type) } { inputAttrs(o)... }/>
+}
+
+// inputOwned is what Input writes itself; those keys are dropped from Attrs so
+// the escaped InputOpts values and the element's single type always win.
+var inputOwned = map[string]bool{
+	"class": true,
+	"id":    true,
+	"name":  true,
+	"type":  true,
+	"value": true,
+}
+
+// inputAttrs is the option values from InputOpts first, then the caller's map
+// minus the keys Input owns (see mergeAttrs), so an Attrs entry for a key Input
+// does not own - required, autofocus, placeholder, autocomplete - overrides the
+// option.
+func inputAttrs(o InputOpts) templ.Attributes {
+	own := make(templ.Attributes, 7)
+	if o.ID != "" {
+		own["id"] = o.ID
+	}
+	if o.Name != "" {
+		own["name"] = o.Name
+	}
+	if o.Value != "" {
+		own["value"] = o.Value
+	}
+	if o.Placeholder != "" {
+		own["placeholder"] = o.Placeholder
+	}
+	if o.Autocomplete != "" {
+		own["autocomplete"] = o.Autocomplete
+	}
+	if o.Required {
+		own["required"] = true
+	}
+	if o.Autofocus {
+		own["autofocus"] = true
+	}
+	return mergeAttrs(own, o.Attrs, inputOwned)
+}
+
+// inputType defaults an unset field to a text input.
+func inputType(t string) string {
+	if t == "" {
+		return "text"
+	}
+	return t
+}
