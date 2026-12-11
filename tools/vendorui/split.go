@@ -11,27 +11,23 @@ import (
 	"github.com/tdewolff/parse/v2/css"
 )
 
-// SplitLayers sorts the declarations of css into three sheets, each keeping its
+// SplitVars sorts the declarations of css into two sheets, each keeping its
 // selector and its enclosing at-rules (@media ...); a block left without a
 // declaration is dropped from that sheet:
-//   - important: every declaration flagged `!important`;
-//   - base: the rest of the rulesets that name no class (the page defaults, the
-//     `:root`/`.dark` variable blocks): they compete with the panel's own bare
-//     rules (`*`, `body`, `a`) on specificity and then on source order;
-//   - normal: the rest (class rules). An @keyframes block goes here untouched.
+//   - vars: every custom-property declaration (`--pm7-primary: ...`);
+//   - rest: everything else. An @keyframes block goes here untouched.
 //
-// Why a layer needs this: cascade layers reverse for `!important`. A normal
-// declaration in a later layer beats an earlier one, an important declaration
-// in an EARLIER layer beats a later one. A compat sheet that sits below the
-// panel's own rules (so the panel wins every normal tie) would therefore win
-// every important one too. Putting its important declarations in a layer after
-// the panel's restores the intended order: the panel wins both.
-func SplitLayers(in []byte) (base, normal, important []byte, err error) {
+// Why: a layered sheet loses to an unlayered one whatever the specificity, so a
+// compat sheet's variable blocks, left unlayered, would beat the panel's tokens
+// (which are layered), while its rules must keep competing with the panel's own
+// unlayered rules on specificity and source order, exactly as before. Variables go
+// in a low layer, rules stay where they were.
+func SplitVars(in []byte) (vars, rest []byte, err error) {
 	type frame struct {
 		head      string
 		raw       int // offset where the at-rule began, for @keyframes
 		keyframes bool
-		b, n, i   bytes.Buffer
+		v, n     bytes.Buffer
 	}
 	var (
 		stack    = []*frame{{}}
@@ -39,7 +35,7 @@ func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 		sel      string
 		rsDepth  int
 		declN    []string
-		declI    []string
+		declV    []string
 		inKeyfrm int
 	)
 	top := func() *frame { return stack[len(stack)-1] }
@@ -50,12 +46,12 @@ func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 		switch gt {
 		case css.ErrorGrammar:
 			if e := p.Err(); !errors.Is(e, io.EOF) {
-				return nil, nil, nil, fmt.Errorf("split: css parse error at %d: %w", off, e)
+				return nil, nil, fmt.Errorf("split: css parse error at %d: %w", off, e)
 			}
 			if len(stack) != 1 {
-				return nil, nil, nil, errors.New("split: unbalanced at-rule")
+				return nil, nil, errors.New("split: unbalanced at-rule")
 			}
-			return stack[0].b.Bytes(), stack[0].n.Bytes(), stack[0].i.Bytes(), nil
+			return stack[0].v.Bytes(), stack[0].n.Bytes(), nil
 		case css.BeginAtRuleGrammar:
 			head := strings.TrimSpace(string(in[last : off-1]))
 			kf := strings.Contains(strings.ToLower(head), "keyframes")
@@ -72,19 +68,16 @@ func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 				par.n.Write(bytes.TrimSpace(in[f.raw:off]))
 				break
 			}
-			if f.b.Len() > 0 {
-				fmt.Fprintf(&par.b, "%s{%s}", f.head, f.b.Bytes())
+			if f.v.Len() > 0 {
+				fmt.Fprintf(&par.v, "%s{%s}", f.head, f.v.Bytes())
 			}
 			if f.n.Len() > 0 {
 				fmt.Fprintf(&par.n, "%s{%s}", f.head, f.n.Bytes())
 			}
-			if f.i.Len() > 0 {
-				fmt.Fprintf(&par.i, "%s{%s}", f.head, f.i.Bytes())
-			}
 		case css.BeginRulesetGrammar:
 			if inKeyfrm == 0 && rsDepth == 0 {
 				sel = strings.TrimSpace(string(in[last : off-1]))
-				declN, declI = nil, nil
+				declN, declV = nil, nil
 			}
 			rsDepth++
 		case css.DeclarationGrammar, css.CustomPropertyGrammar:
@@ -94,8 +87,8 @@ func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 					d = strings.TrimSpace(strings.TrimSuffix(d, "}")) // the parser's offset can run on to the ruleset's closing brace
 				}
 				d = strings.TrimSuffix(d, ";")
-				if strings.Contains(strings.ToLower(d), "!important") {
-					declI = append(declI, d)
+				if gt == css.CustomPropertyGrammar {
+					declV = append(declV, d)
 				} else {
 					declN = append(declN, d)
 				}
@@ -105,29 +98,13 @@ func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 			if inKeyfrm == 0 && rsDepth == 0 {
 				f := top()
 				if len(declN) > 0 {
-					dst := &f.n
-					if bareSelector(sel) {
-						dst = &f.b
-					}
-					fmt.Fprintf(dst, "%s{%s}", sel, strings.Join(declN, ";"))
+					fmt.Fprintf(&f.n, "%s{%s}", sel, strings.Join(declN, ";"))
 				}
-				if len(declI) > 0 {
-					fmt.Fprintf(&f.i, "%s{%s}", sel, strings.Join(declI, ";"))
+				if len(declV) > 0 {
+					fmt.Fprintf(&f.v, "%s{%s}", sel, strings.Join(declV, ";"))
 				}
 			}
 		}
 		last = off
 	}
-}
-
-// bareSelector reports a selector list that names no class (the root element
-// and theme switches do not count).
-func bareSelector(sel string) bool {
-	for _, m := range splitTop(sel) {
-		flat := blank(strings.TrimSpace(m))
-		if !isVarBlockSelector(flat) && classToken.MatchString(flat) {
-			return false
-		}
-	}
-	return true
 }

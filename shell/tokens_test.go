@@ -30,10 +30,10 @@ func staticCSS(t *testing.T, name string) string {
 // layer that a file opens but the statement does not name is appended after
 // every named layer and silently wins (pm7's compat layer did exactly that).
 //
-// Falsification: drop `gp-reset` from the statement in css/tokens.css, or link
+// Falsification: drop `gp-compat` from the statement in css/tokens.css, or link
 // css/tokens.css after another stylesheet in Layout -> RED.
 func TestTokens_LayerOrderFirst(t *testing.T) {
-	const want = "properties, theme, base, components, gp-reset, gp-compat, gp-tokens, gp-components, utilities, gp-compat-important"
+	const want = "properties, theme, base, components, utilities, gp-compat, gp-tokens"
 	m := layerStatement.FindStringSubmatch(strings.TrimSpace(staticCSS(t, "css/tokens.css")))
 	if m == nil || m[1] != want {
 		t.Fatalf("css/tokens.css must open with `@layer %s;`, got %v", want, m)
@@ -44,6 +44,8 @@ func TestTokens_LayerOrderFirst(t *testing.T) {
 	}
 	for _, f := range []string{"pm7.css", "third_party/basecoat.css", "css/tokens.css", "css/gp.css", "css/brand.css", "css/login.css",
 		"css/skins/iris.css", "css/skins/iris-chrome.css", "css/skins/iris-auth.css", "css/skins/oxfoundry.css", "css/skins/oxfoundry-chrome.css", "css/skins/oxfoundry-auth.css"} {
+		// gp.css and the chrome files stay unlayered on purpose (see ADR-008, A5): the
+		// loop below only checks that no layer is opened that the statement lacks.
 		for _, b := range layerBlock.FindAllStringSubmatch(staticCSS(t, f), -1) {
 			if !named[b[1]] {
 				t.Errorf("%s opens @layer %s, which the statement in tokens.css does not name", f, b[1])

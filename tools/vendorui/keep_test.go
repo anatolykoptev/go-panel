@@ -183,14 +183,14 @@ func TestKeepCLI_PresetRejectsOverrides(t *testing.T) {
 	}
 }
 
-func TestKeep_SplitsIntoThreeLayers(t *testing.T) {
+func TestKeep_VarLayerHoldsOnlyCustomProperties(t *testing.T) {
 	o := testOpts
-	o.BaseLayer, o.Layer, o.ImportantLayer = "base", "low", "high"
-	got, err := Keep([]byte(`body{margin:0}:root{--a:1}.pm7-card{a:1;b:2 !important}@media (max-width:1px){.pm7-card{c:3 !important}}@media (prefers-reduced-motion:reduce){*{x:1 !important}}.pm7-button{d:4}@keyframes k{to{x:1}}`), o)
+	o.VarLayer = "low"
+	got, err := Keep([]byte(`body{margin:0}:root{--a:1;color:red}.pm7-card{a:1;b:2 !important;--c:3}@media (prefers-color-scheme:dark){:root{--a:2}}@media (max-width:1px){.pm7-card{c:3 !important}}.pm7-button{d:4}@keyframes k{to{x:1}}`), o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "@layer base{\nbody{margin:0}:root{--a:1}\n}\n@layer low{\n.pm7-card{a:1}.pm7-button{d:4}\n}\n@layer high{\n.pm7-card{b:2 !important}@media (max-width:1px){.pm7-card{c:3 !important}}@media (prefers-reduced-motion:reduce){*{x:1 !important}}\n}\n"
+	want := "@layer low{\n:root{--a:1}.pm7-card{--c:3}@media (prefers-color-scheme:dark){:root{--a:2}}\n}\nbody{margin:0}:root{color:red}.pm7-card{a:1;b:2 !important}@media (max-width:1px){.pm7-card{c:3 !important}}.pm7-button{d:4}"
 	if string(got) != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}

@@ -313,10 +313,10 @@ looks like this": a defect fixed or an owner request. Recorded in `DESIGN.md`
    `[role=radiogroup]{display:grid}`: go-panel renders no radio group, and the
    `.field`/`.fieldset` radio-group layout rules (class-scoped) stay.
 3. **The cascade is an explicit `@layer` order**, first line of `tokens.css`:
-   `@layer properties, theme, base, components, gp-reset, gp-compat, gp-tokens,
-   gp-components, utilities, gp-compat-important;` (outcome of A5: the compat layer is split, see
-   below). Our tokens beat Basecoat's theme defaults, our components beat
-   Basecoat's components, and consumer CSS (unlayered) beats every layer. "Unlayered go-panel CSS always wins" in the Findings above holds only until
+   `@layer properties, theme, base, components, utilities, gp-compat, gp-tokens;`
+   (outcome of A5: only custom properties are layered, see below). Our tokens beat
+   Basecoat's theme defaults; our unlayered rules beat Basecoat's components, and
+   consumer CSS (unlayered) beats every layer. "Unlayered go-panel CSS always wins" in the Findings above holds only until
    that move; the order statement replaces it.
 4. **The compatibility `pm7.css` is generated, not hand-written.** `vendorui keep`
    extracts the 15 used `.pm7-*` rules and the `--pm7-*` blocks from the old file,
@@ -363,19 +363,22 @@ it carries is now vendored with the assets.
 - The layer order above is in `tokens.css`, and the token contract (the old
   `bridge.css`) is folded into it. `--brand*` are the interaction colour; `--accent*`
   are aliases of them. Skins set `--brand*` and `--primary`.
-- **Deviation from the plan's order (`gp-compat` last).** Measured against v0.25.0
-  (computed style of every element, six skin x theme combinations, seven pages): a
-  last-layer pm7 wins every tie against the panel's rules (sidebar item padding,
-  weight, border: 21 to 43 elements differ on `/admin/places` alone). A low pm7 loses
-  the `!important` contest (layers reverse for important: the white pill went indigo)
-  and the specificity contest against the panel's `*{padding:0}` reset (`.pm7-card`
-  lost its padding on `/admin/today`). A layer cannot say "wins by specificity, loses
-  ties", so pm7.css is split by role (`vendorui keep --preset pm7`, `SplitLayers`):
-  class-less rulesets and `--pm7-*` blocks go in `gp-reset`, next to the panel's own
-  bare rules (moved from `gp.css`/`login.css` into `gp-reset`; pm7.css is linked first
-  so it loses ties); the class rules' normal declarations in `gp-compat`, above
-  `gp-reset` and below `gp-tokens`/`gp-components`; their `!important` declarations in
-  `gp-compat-important`, after everything. Result: 0 elements differ.
+- **Deviation from the plan: `gp.css`, the skins and `pm7.css`'s rules stay
+  unlayered; no `gp-components` layer.** Measured against v0.25.0 (computed style of
+  every element in six skin x theme combinations on seven pages, then the pixel
+  matrix): every arrangement that layers pm7's class rules against the panel's rules
+  changes pixels. pm7 in the last layer wins every tie (sidebar item padding, weight,
+  border). pm7 low loses the `!important` contest (layers reverse for important: the
+  white active-sidebar pill went indigo), the specificity contest against the panel's
+  `*{padding:0}` (`.pm7-card` lost its padding on `/admin/today`) and the focus
+  contest (a focused `.pm7-input` lost pm7's border colour in graphite). A layer cannot
+  say "wins on specificity, loses ties". So the plan's `gp-components` layer and
+  `gp-compat` last position are not built; the rules keep today's cascade, by
+  construction. What is layered: `gp-tokens` (tokens.css and the skins' token blocks)
+  and `gp-compat`, the `--pm7-*` custom properties that `vendorui keep --preset pm7`
+  now splits out (`SplitVars`): unlayered, pm7's variable blocks would beat the
+  layered tokens. `properties` is named because a layer the statement lacks is
+  appended after all others and wins. Revisit when pm7 is gone (Phase C).
 - **Basecoat's unlayered theme defaults.** Basecoat ships `:root{--background:oklch..}`
   and `.dark{..}` outside any layer; they beat `gp-tokens`. The vendoring step now
   wraps them in `@layer theme` (`strip --layer-vars theme`).

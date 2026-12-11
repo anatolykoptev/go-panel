@@ -1,4 +1,3 @@
-@layer gp-components{
 :root[data-skin=oxfoundry] .login-card{border:0;border-radius:var(--radius-lg);box-shadow:none}
 :root[data-skin=oxfoundry] .login-title{font-family:var(--font-display);font-size:1.625rem;font-weight:600;letter-spacing:-.015em}
 :root[data-skin=oxfoundry] .login-field label{font-size:.875rem;font-weight:500}
@@ -7,4 +6,3 @@
 :root[data-skin=oxfoundry] .login-submit{min-height:2.75rem;border-radius:var(--radius);background:var(--primary);color:var(--on-btn-primary)}
 :root[data-skin=oxfoundry] .login-submit:hover{background:var(--btn-primary-hover)}
 :root[data-skin=oxfoundry] .login-error{border-radius:var(--radius)}
-}

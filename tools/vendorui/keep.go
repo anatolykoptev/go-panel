@@ -18,10 +18,9 @@ type KeepOptions struct {
 	Classes []string
 	// Layer wraps the output in `@layer <Layer>{...}` when non-empty.
 	Layer string
-	// BaseLayer and ImportantLayer, with Layer, split the output in three (see
-	// SplitLayers): rulesets that name no class go in BaseLayer, the other
-	// normal declarations in Layer, `!important` ones in ImportantLayer.
-	BaseLayer, ImportantLayer string
+	// VarLayer, instead of Layer, puts only the custom-property declarations in
+	// `@layer <VarLayer>{...}` and leaves every rule unlayered (see SplitVars).
+	VarLayer string
 	// Fallbacks maps a custom-property name (`--accent`) to the literal a bare
 	// `var(--accent)` falls back to. A bare var() whose name is neither defined
 	// in the output nor listed here fails the run.
@@ -89,21 +88,14 @@ func Keep(in []byte, o KeepOptions) ([]byte, error) {
 	if out, err = applyFallbacks(out, o.Fallbacks); err != nil {
 		return nil, err
 	}
-	if o.Layer != "" && o.ImportantLayer != "" && o.BaseLayer != "" {
-		base, n, imp, err := SplitLayers(out)
+	if o.VarLayer != "" {
+		vars, rest, err := SplitVars(out)
 		if err != nil {
 			return nil, err
 		}
-		var res []byte
-		for _, l := range []struct {
-			name string
-			css  []byte
-		}{{o.BaseLayer, base}, {o.Layer, n}, {o.ImportantLayer, imp}} {
-			res = append(res, "@layer "+l.name+"{\n"...)
-			res = append(res, l.css...)
-			res = append(res, "\n}\n"...)
-		}
-		return res, nil
+		res := append([]byte("@layer "+o.VarLayer+"{\n"), vars...)
+		res = append(res, "\n}\n"...)
+		return append(res, rest...), nil
 	}
 	if o.Layer != "" {
 		out = append(append([]byte("@layer "+o.Layer+"{\n"), out...), "}\n"...)

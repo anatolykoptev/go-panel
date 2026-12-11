@@ -205,33 +205,36 @@ func TestCompat_SparkleSurvives(t *testing.T) {
 	}
 }
 
-// pm7.css is three layers. gp-reset holds the rulesets that name no class (the
-// page defaults and the --pm7-* blocks): they compete with the panel's own bare
-// rules (gp-reset in gp.css, linked after pm7.css) on specificity, then source
-// order, as they always did. gp-compat holds the class rules' normal declarations,
-// below gp-components. gp-compat-important holds the `!important` ones: layers
-// reverse for !important, so after the panel's own they lose to it (the iris and
-// oxfoundry active sidebar item is a white pill because the skin's !important beats
-// pm7's).
+// pm7.css keeps its custom properties (the --pm7-* blocks) in @layer gp-compat,
+// below the panel's tokens, and every rule unlayered: a layer would flip the
+// specificity contests pm7's class rules have with the panel's own unlayered rules
+// (a focused .pm7-input draws pm7's primary border over the panel's rule, the
+// iris and oxfoundry active sidebar item is a white pill because the skin's
+// !important beats pm7's), while unlayered variable blocks would beat the layered
+// tokens.
 //
-// Falsification: regenerate pm7.css without ImportantLayer or BaseLayer -> RED.
-func TestCompat_LayersSplitByRole(t *testing.T) {
+// Falsification: regenerate pm7.css without VarLayer -> RED.
+func TestCompat_OnlyCustomPropertiesAreLayered(t *testing.T) {
 	css := readText(t, compatCSS)
-	rest, high, ok := strings.Cut(css, "@layer gp-compat-important{")
-	if !ok || !strings.HasPrefix(rest, "@layer gp-reset{") {
-		t.Fatal("pm7.css lacks the gp-reset, gp-compat and gp-compat-important layers")
+	layer, rules, ok := strings.Cut(strings.TrimPrefix(css, "@layer gp-compat{"), "\n}\n")
+	if !strings.HasPrefix(css, "@layer gp-compat{") || !ok {
+		t.Fatal("pm7.css does not open with its @layer gp-compat block")
 	}
-	base, low, ok := strings.Cut(rest, "@layer gp-compat{")
-	if !ok {
-		t.Fatal("pm7.css lacks the gp-compat layer")
+	if strings.Contains(rules, "@layer") {
+		t.Error("pm7.css layers something besides its custom properties")
 	}
-	if strings.Contains(base+low, "!important") {
-		t.Error("an !important declaration sits outside gp-compat-important: it would beat the panel's own")
+	decl := regexp.MustCompile(`(?:^|[{;])\s*([a-z-]+)\s*:`)
+	for _, m := range decl.FindAllStringSubmatch(layer, -1) {
+		if !strings.HasPrefix(m[1], "--") {
+			t.Errorf("gp-compat holds the declaration %q: only custom properties belong there", m[1])
+		}
 	}
-	if !strings.Contains(high, "!important") {
-		t.Error("gp-compat-important holds no !important declaration")
+	for _, m := range decl.FindAllStringSubmatch(rules, -1) {
+		if strings.HasPrefix(m[1], "--") {
+			t.Errorf("the unlayered rules declare %q: it would beat the panel's tokens", m[1])
+		}
 	}
-	if !regexp.MustCompile(`\.pm7-button\s*\{`).MatchString(low) || regexp.MustCompile(`\.pm7-[a-z-]+\s*\{`).MatchString(base) {
-		t.Error("class rules belong in gp-compat, class-less rules in gp-reset")
+	if !strings.Contains(rules, ".pm7-button") || !strings.Contains(rules, "!important") {
+		t.Error("the unlayered part lost the class rules")
 	}
 }
