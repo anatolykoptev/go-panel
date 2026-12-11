@@ -80,6 +80,17 @@ func TestCSS_LegacyButtonClassesHaveVariantTwin(t *testing.T) {
 						t.Errorf("%s: selector %q names %s without its twin %q", p, part, class, want)
 					}
 				}
+				// The reverse: an attribute twin whose legacy part was dropped leaves
+				// legacy markup (btnClass) without the rule.
+				for _, class := range classes {
+					attr := twins[class]
+					if !strings.Contains(part, attr) {
+						continue
+					}
+					if legacy := strings.Replace(part, attr, class, 1); !seen[legacy] {
+						t.Errorf("%s: selector %q names %s without its legacy part %q", p, part, attr, legacy)
+					}
+				}
 			}
 		}
 	}
