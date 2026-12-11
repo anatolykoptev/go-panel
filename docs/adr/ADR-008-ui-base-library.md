@@ -313,8 +313,8 @@ looks like this": a defect fixed or an owner request. Recorded in `DESIGN.md`
    `[role=radiogroup]{display:grid}`: go-panel renders no radio group, and the
    `.field`/`.fieldset` radio-group layout rules (class-scoped) stay.
 3. **The cascade is an explicit `@layer` order**, first line of `tokens.css`:
-   `@layer properties, theme, base, gp-compat, gp-tokens, components, gp-components,
-   utilities, gp-compat-important;` (outcome of A5: the compat layer is split, see
+   `@layer properties, theme, base, components, gp-reset, gp-compat, gp-tokens,
+   gp-components, utilities, gp-compat-important;` (outcome of A5: the compat layer is split, see
    below). Our tokens beat Basecoat's theme defaults, our components beat
    Basecoat's components, and consumer CSS (unlayered) beats every layer. "Unlayered go-panel CSS always wins" in the Findings above holds only until
    that move; the order statement replaces it.
@@ -363,14 +363,19 @@ it carries is now vendored with the assets.
 - The layer order above is in `tokens.css`, and the token contract (the old
   `bridge.css`) is folded into it. `--brand*` are the interaction colour; `--accent*`
   are aliases of them. Skins set `--brand*` and `--primary`.
-- **Deviation from the plan's order (`gp-compat` last).** Measured against v0.25.0 on
-  `/admin/places` in all six skin x theme combinations (computed style of every
-  element): a last-layer pm7 wins every tie against the panel's rules (sidebar item
-  padding, weight, border: 21 to 43 elements differ); a low pm7 loses only the
-  `!important` contest, because important declarations reverse the layer order (the
-  white pill went indigo). So `vendorui keep --preset pm7` writes two layers:
-  `gp-compat` below the panel (normal declarations, var blocks, page defaults) and
-  `gp-compat-important` after it. The result is 0 elements differing.
+- **Deviation from the plan's order (`gp-compat` last).** Measured against v0.25.0
+  (computed style of every element, six skin x theme combinations, seven pages): a
+  last-layer pm7 wins every tie against the panel's rules (sidebar item padding,
+  weight, border: 21 to 43 elements differ on `/admin/places` alone). A low pm7 loses
+  the `!important` contest (layers reverse for important: the white pill went indigo)
+  and the specificity contest against the panel's `*{padding:0}` reset (`.pm7-card`
+  lost its padding on `/admin/today`). A layer cannot say "wins by specificity, loses
+  ties", so pm7.css is split by role (`vendorui keep --preset pm7`, `SplitLayers`):
+  class-less rulesets and `--pm7-*` blocks go in `gp-reset`, next to the panel's own
+  bare rules (moved from `gp.css`/`login.css` into `gp-reset`; pm7.css is linked first
+  so it loses ties); the class rules' normal declarations in `gp-compat`, above
+  `gp-reset` and below `gp-tokens`/`gp-components`; their `!important` declarations in
+  `gp-compat-important`, after everything. Result: 0 elements differ.
 - **Basecoat's unlayered theme defaults.** Basecoat ships `:root{--background:oklch..}`
   and `.dark{..}` outside any layer; they beat `gp-tokens`. The vendoring step now
   wraps them in `@layer theme` (`strip --layer-vars theme`).

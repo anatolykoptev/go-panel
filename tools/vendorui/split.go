@@ -11,11 +11,14 @@ import (
 	"github.com/tdewolff/parse/v2/css"
 )
 
-// SplitImportant separates the `!important` declarations of css from the rest.
-// normal holds every declaration without the flag, important the flagged ones;
-// each keeps its selector and its enclosing at-rules (@media ...), and a block
-// left without a declaration is dropped from that side. An @keyframes block
-// goes to normal untouched (its declarations cannot be important).
+// SplitLayers sorts the declarations of css into three sheets, each keeping its
+// selector and its enclosing at-rules (@media ...); a block left without a
+// declaration is dropped from that sheet:
+//   - important: every declaration flagged `!important`;
+//   - base: the rest of the rulesets that name no class (the page defaults, the
+//     `:root`/`.dark` variable blocks): they compete with the panel's own bare
+//     rules (`*`, `body`, `a`) on specificity and then on source order;
+//   - normal: the rest (class rules). An @keyframes block goes here untouched.
 //
 // Why a layer needs this: cascade layers reverse for `!important`. A normal
 // declaration in a later layer beats an earlier one, an important declaration
@@ -23,12 +26,12 @@ import (
 // panel's own rules (so the panel wins every normal tie) would therefore win
 // every important one too. Putting its important declarations in a layer after
 // the panel's restores the intended order: the panel wins both.
-func SplitImportant(in []byte) (normal, important []byte, err error) {
+func SplitLayers(in []byte) (base, normal, important []byte, err error) {
 	type frame struct {
 		head      string
 		raw       int // offset where the at-rule began, for @keyframes
 		keyframes bool
-		n, i      bytes.Buffer
+		b, n, i   bytes.Buffer
 	}
 	var (
 		stack    = []*frame{{}}
@@ -47,12 +50,12 @@ func SplitImportant(in []byte) (normal, important []byte, err error) {
 		switch gt {
 		case css.ErrorGrammar:
 			if e := p.Err(); !errors.Is(e, io.EOF) {
-				return nil, nil, fmt.Errorf("split: css parse error at %d: %w", off, e)
+				return nil, nil, nil, fmt.Errorf("split: css parse error at %d: %w", off, e)
 			}
 			if len(stack) != 1 {
-				return nil, nil, errors.New("split: unbalanced at-rule")
+				return nil, nil, nil, errors.New("split: unbalanced at-rule")
 			}
-			return stack[0].n.Bytes(), stack[0].i.Bytes(), nil
+			return stack[0].b.Bytes(), stack[0].n.Bytes(), stack[0].i.Bytes(), nil
 		case css.BeginAtRuleGrammar:
 			head := strings.TrimSpace(string(in[last : off-1]))
 			kf := strings.Contains(strings.ToLower(head), "keyframes")
@@ -68,6 +71,9 @@ func SplitImportant(in []byte) (normal, important []byte, err error) {
 				inKeyfrm--
 				par.n.Write(bytes.TrimSpace(in[f.raw:off]))
 				break
+			}
+			if f.b.Len() > 0 {
+				fmt.Fprintf(&par.b, "%s{%s}", f.head, f.b.Bytes())
 			}
 			if f.n.Len() > 0 {
 				fmt.Fprintf(&par.n, "%s{%s}", f.head, f.n.Bytes())
@@ -99,7 +105,11 @@ func SplitImportant(in []byte) (normal, important []byte, err error) {
 			if inKeyfrm == 0 && rsDepth == 0 {
 				f := top()
 				if len(declN) > 0 {
-					fmt.Fprintf(&f.n, "%s{%s}", sel, strings.Join(declN, ";"))
+					dst := &f.n
+					if bareSelector(sel) {
+						dst = &f.b
+					}
+					fmt.Fprintf(dst, "%s{%s}", sel, strings.Join(declN, ";"))
 				}
 				if len(declI) > 0 {
 					fmt.Fprintf(&f.i, "%s{%s}", sel, strings.Join(declI, ";"))
@@ -108,4 +118,16 @@ func SplitImportant(in []byte) (normal, important []byte, err error) {
 		}
 		last = off
 	}
+}
+
+// bareSelector reports a selector list that names no class (the root element
+// and theme switches do not count).
+func bareSelector(sel string) bool {
+	for _, m := range splitTop(sel) {
+		flat := blank(strings.TrimSpace(m))
+		if !isVarBlockSelector(flat) && classToken.MatchString(flat) {
+			return false
+		}
+	}
+	return true
 }

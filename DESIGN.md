@@ -48,14 +48,18 @@ The first rule of `tokens.css` is the cascade, and `Layout`, the login page and 
 MFA page link `tokens.css` first:
 
 ```
-@layer properties, theme, base, gp-compat, gp-tokens, components, gp-components, utilities, gp-compat-important;
+@layer properties, theme, base, components, gp-reset, gp-compat, gp-tokens, gp-components, utilities, gp-compat-important;
 ```
 
 `gp-tokens` is `tokens.css` and the skins' token blocks; `gp-components` is `gp.css`,
 `brand.css`, `login.css` and the skins' chrome and auth files; `components` and
-`utilities` are Basecoat's. `gp-compat` is `pm7.css`: every normal declaration of the
-legacy `pm7-*` classes, the `--pm7-*` blocks and the page defaults, below everything
-the panel declares. `gp-compat-important` holds pm7's `!important` declarations, after
+`utilities` are Basecoat's. `pm7.css` is three layers, linked before `gp.css`:
+`gp-reset` holds its class-less rulesets (page defaults, the `--pm7-*` blocks) beside
+the panel's own bare rules (`*`, `body`, `a` in `gp.css` and `login.css`), so they
+compete on specificity and then source order as before; `gp-compat` holds the
+normal declarations of the `pm7-*` class rules, above `gp-reset` (a class rule beats the
+panel's `*{padding:0}`, as it always did) and below `gp-components` (the panel's
+chrome beats pm7's); `gp-compat-important` holds pm7's `!important` declarations after
 the panel's, because layers reverse for `!important` (the iris and oxfoundry active
 sidebar item stays a white pill because the skin's own `!important` beats pm7's).
 Consumer CSS is unlayered and beats every layer. Basecoat's own shadcn defaults

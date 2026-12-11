@@ -30,10 +30,10 @@ func staticCSS(t *testing.T, name string) string {
 // layer that a file opens but the statement does not name is appended after
 // every named layer and silently wins (pm7's compat layer did exactly that).
 //
-// Falsification: drop `gp-compat` from the statement in css/tokens.css, or link
+// Falsification: drop `gp-reset` from the statement in css/tokens.css, or link
 // css/tokens.css after another stylesheet in Layout -> RED.
 func TestTokens_LayerOrderFirst(t *testing.T) {
-	const want = "properties, theme, base, gp-compat, gp-tokens, components, gp-components, utilities, gp-compat-important"
+	const want = "properties, theme, base, components, gp-reset, gp-compat, gp-tokens, gp-components, utilities, gp-compat-important"
 	m := layerStatement.FindStringSubmatch(strings.TrimSpace(staticCSS(t, "css/tokens.css")))
 	if m == nil || m[1] != want {
 		t.Fatalf("css/tokens.css must open with `@layer %s;`, got %v", want, m)

@@ -1,4 +1,4 @@
-@layer properties, theme, base, gp-compat, gp-tokens, components, gp-components, utilities, gp-compat-important;
+@layer properties, theme, base, components, gp-reset, gp-compat, gp-tokens, gp-components, utilities, gp-compat-important;
 /* ── Fleet admin canon v2.1 (graphite) — see DESIGN.md ──────────────
    Two palettes, one vocabulary. Bare :root is graphite LIGHT (VS Code
    Light Modern family), :root.dark is graphite DARK (VS Code Dark

@@ -205,23 +205,33 @@ func TestCompat_SparkleSurvives(t *testing.T) {
 	}
 }
 
-// Layers reverse for !important: a normal declaration in a later layer wins, an
-// important one in an earlier layer wins. pm7's normal declarations sit below the
-// panel's rules and its !important ones in the layer after them, so the panel
-// wins both (the iris and oxfoundry active sidebar item is a white pill because
-// the skin's own !important beats pm7's).
+// pm7.css is three layers. gp-reset holds the rulesets that name no class (the
+// page defaults and the --pm7-* blocks): they compete with the panel's own bare
+// rules (gp-reset in gp.css, linked after pm7.css) on specificity, then source
+// order, as they always did. gp-compat holds the class rules' normal declarations,
+// below gp-components. gp-compat-important holds the `!important` ones: layers
+// reverse for !important, so after the panel's own they lose to it (the iris and
+// oxfoundry active sidebar item is a white pill because the skin's !important beats
+// pm7's).
 //
-// Falsification: regenerate pm7.css without ImportantLayer -> RED.
-func TestCompat_ImportantDeclarationsAreInTheLastLayer(t *testing.T) {
+// Falsification: regenerate pm7.css without ImportantLayer or BaseLayer -> RED.
+func TestCompat_LayersSplitByRole(t *testing.T) {
 	css := readText(t, compatCSS)
-	low, high, ok := strings.Cut(css, "@layer gp-compat-important{")
-	if !ok || !strings.HasPrefix(low, "@layer gp-compat{") {
-		t.Fatal("pm7.css lacks the gp-compat and gp-compat-important layers")
+	rest, high, ok := strings.Cut(css, "@layer gp-compat-important{")
+	if !ok || !strings.HasPrefix(rest, "@layer gp-reset{") {
+		t.Fatal("pm7.css lacks the gp-reset, gp-compat and gp-compat-important layers")
 	}
-	if strings.Contains(low, "!important") {
-		t.Error("gp-compat holds an !important declaration: it would beat the panel's own")
+	base, low, ok := strings.Cut(rest, "@layer gp-compat{")
+	if !ok {
+		t.Fatal("pm7.css lacks the gp-compat layer")
+	}
+	if strings.Contains(base+low, "!important") {
+		t.Error("an !important declaration sits outside gp-compat-important: it would beat the panel's own")
 	}
 	if !strings.Contains(high, "!important") {
 		t.Error("gp-compat-important holds no !important declaration")
+	}
+	if !regexp.MustCompile(`\.pm7-button\s*\{`).MatchString(low) || regexp.MustCompile(`\.pm7-[a-z-]+\s*\{`).MatchString(base) {
+		t.Error("class rules belong in gp-compat, class-less rules in gp-reset")
 	}
 }

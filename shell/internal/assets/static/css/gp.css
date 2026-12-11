@@ -1,3 +1,14 @@
+@layer gp-reset{
+/* The panel's bare element rules. They sit in their own layer, below pm7's class rules (gp-compat), because
+   those beat bare selectors on specificity today; pm7.css is linked first, so its own bare rules lose ties here. */
+*{margin:0;padding:0;box-sizing:border-box}
+/* Basecoat's preflight sets heading weight to inherit; the UA bold that unstyled headings relied on is restored here. */
+:where(h1,h2,h3,h4,h5,h6){font-weight:bold}
+body{background:var(--bg-deep);color:var(--text-primary);font-family:var(--font-sans);min-height:100vh;font-size:.9375rem;line-height:1.5}
+::selection{background:var(--brand);color:#fff}
+a{color:var(--brand-text);text-decoration:none}
+a:hover{opacity:.85}
+}
 @layer gp-components{
 /* .btn-soft: quiet row action (accent-soft fill, accent-text label). Lives here,
    not in the inline layout stylesheet, so a panel that never opts into a skin
@@ -500,13 +511,6 @@
   font-weight: 600;
 }
 
-*{margin:0;padding:0;box-sizing:border-box}
-/* Basecoat's preflight sets heading weight to inherit; the UA bold that unstyled headings relied on is restored here. */
-:where(h1,h2,h3,h4,h5,h6){font-weight:bold}
-body{background:var(--bg-deep);color:var(--text-primary);font-family:var(--font-sans);min-height:100vh;font-size:.9375rem;line-height:1.5}
-::selection{background:var(--brand);color:#fff}
-a{color:var(--brand-text);text-decoration:none}
-a:hover{opacity:.85}
 /* One focus treatment for every interactive element (canon: 2px accent ring, offset 2px). */
 a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .app{display:flex;min-height:100vh}

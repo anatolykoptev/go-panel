@@ -63,10 +63,11 @@ modzipcheck:
 # BASECOAT_VERSION and the three input hashes together.
 # pm7.css is generated too: the pm7 classes still in use (tools/vendorui/pm7keep.go),
 # cut from the upstream copy in pm7-upstream/, with a fallback on every var() that
-# tokens.css (graphite dark) defines, in two layers: gp-compat holds every normal
-# declaration (below gp-tokens and gp-components, so the panel wins each tie) and
-# gp-compat-important the `!important` ones (after them, because important
-# declarations reverse the layer order). --pm7-card is undefined upstream; only a
+# tokens.css (graphite dark) defines, in three layers (vendorui SplitLayers):
+# gp-reset the rulesets that name no class (page defaults, --pm7-* blocks; the same
+# layer as gp.css's bare rules, pm7.css linked first so it loses ties), gp-compat the
+# class rules' normal declarations (below gp-components), gp-compat-important the
+# `!important` ones (after them: important declarations reverse the layer order). --pm7-card is undefined upstream; only a
 # selector go-panel's markup never matches reads it.
 # basecoat.css gets --layer-vars theme: Tailwind emits the shadcn defaults
 # (:root{--background..}, .dark{..}) outside any layer, where they would beat the
