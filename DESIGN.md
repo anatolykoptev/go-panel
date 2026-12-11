@@ -868,8 +868,9 @@ side stripes until go-grad moves them to `components.NoticeView`. **go-job**
   badge backgrounds) in consumer templates will no longer match: replace them with
   the tokens above. A consumer that already pinned a theme cookie keeps its choice;
   light is now a coherent graphite light rather than a slate one.
-- The embedded `pm7.css` is go-nerv's canon-retuned build (see the commit message):
-  pm7 pages and the login screen follow the same graphite grounds.
+- The embedded `pm7.css` is generated from the go-nerv canon-retuned build kept in
+  `shell/internal/assets/pm7-upstream/pm7.css` (`make vendor-ui`, see ADR-008): pm7
+  pages and the login screen follow the same graphite grounds.
 
 ### Occupancy board — `components.OccupancyBoard`
 

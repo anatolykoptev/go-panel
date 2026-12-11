@@ -1,6 +1,7 @@
 // Command vendorui prepares the third-party UI assets go-panel embeds.
 //
 //	vendorui strip --class sidebar [--drop-bare] --in basecoat.cdn.min.css --out third_party/basecoat.css [row flags]
+//	vendorui keep  --classes pm7keep --layer gp-compat --fallbacks-from static/css/tokens.css --in pm7-upstream/pm7.css --out static/pm7.css
 //	vendorui copy  --in dropdown-menu.min.js --out third_party/basecoat/dropdown-menu.min.js [row flags]
 //
 // Row flags (--vendor-md FILE --name N --version V --source URL --transform T)
@@ -22,7 +23,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fatal("usage: vendorui strip|copy [flags]")
+		fatal("usage: vendorui strip|keep|copy [flags]")
 	}
 	cmd := os.Args[1]
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
@@ -36,8 +37,22 @@ func main() {
 		name      = fs.String("name", "", "row: asset path")
 		version   = fs.String("version", "", "row: upstream version")
 		source    = fs.String("source", "", "row: source URL")
+		preset    = fs.String("preset", "", "keep: `pm7`, the recipe of static/pm7.css (needs --fallbacks-from; replaces --classes/--layer/--fallback)")
+		classes   = fs.String("classes", "", "keep: `pm7keep` or a comma-separated class list (no dots)")
+		layer     = fs.String("layer", "", "keep: wrap the output in @layer NAME")
+		fbFrom    = fs.String("fallbacks-from", "", "keep: CSS file whose --fallbacks-block ruleset supplies var() fallback literals")
+		fbBlock   = fs.String("fallbacks-block", "", "keep: selector of the ruleset in --fallbacks-from that overrides its bare :root (default :root.dark)")
 		transform = fs.String("transform", "", "row: transform applied (default: verbatim / strip --class X)")
 	)
+	extraFB := map[string]string{}
+	fs.Func("fallback", "keep: NAME=LITERAL fallback for a var() the --fallbacks-from block does not define (repeatable)", func(v string) error {
+		k, lit, ok := strings.Cut(v, "=")
+		if !ok || !strings.HasPrefix(k, "--") || lit == "" {
+			return fmt.Errorf("want --fallback --name=literal, got %q", v)
+		}
+		extraFB[k] = lit
+		return nil
+	})
 	_ = fs.Parse(os.Args[2:])
 	if *in == "" || *out == "" {
 		fatal("--in and --out are required")
@@ -54,6 +69,9 @@ func main() {
 	case "strip":
 		dst, tr, err = stripCSS(src, *class, *dropBare, tr)
 		check(err)
+	case "keep":
+		dst, tr, err = keepCSS(src, *preset, *classes, *layer, *fbFrom, *fbBlock, extraFB, tr)
+		check(err)
 	case "copy":
 		dst = src
 		if tr == "" {
@@ -69,6 +87,53 @@ func main() {
 		check(upsertRow(*vendorMD, *name, row))
 	}
 	fmt.Printf("%s: %d -> %d bytes, sha256 %s\n", *out, len(src), len(dst), sum(dst))
+}
+
+// keepCSS is the keep subcommand: either the named preset (the recipe of
+// static/pm7.css) or explicit classes, layer and fallbacks.
+func keepCSS(src []byte, preset, classes, layer, fbFrom, fbBlock string, extra map[string]string, tr string) ([]byte, string, error) {
+	var opts KeepOptions
+	switch {
+	case preset != "":
+		if preset != "pm7" {
+			return nil, "", fmt.Errorf("unknown --preset %q", preset)
+		}
+		if classes != "" || layer != "" || fbBlock != "" || len(extra) > 0 || fbFrom == "" {
+			return nil, "", errors.New("--preset pm7 takes --fallbacks-from and nothing else of --classes/--layer/--fallback/--fallbacks-block")
+		}
+		tok, err := os.ReadFile(fbFrom)
+		if err != nil {
+			return nil, "", err
+		}
+		if opts, err = pm7Options(tok); err != nil {
+			return nil, "", err
+		}
+		if tr == "" {
+			tr = "keep --preset pm7"
+		}
+	default:
+		opts = KeepOptions{Classes: presetClasses(classes), Layer: layer, Fallbacks: map[string]string{}}
+		if fbFrom != "" {
+			b, err := os.ReadFile(fbFrom)
+			if err != nil {
+				return nil, "", err
+			}
+			if fbBlock == "" {
+				fbBlock = ":root.dark"
+			}
+			if opts.Fallbacks, err = VarBlock(b, ":root", fbBlock); err != nil {
+				return nil, "", err
+			}
+		}
+		for k, v := range extra {
+			opts.Fallbacks[k] = v
+		}
+		if tr == "" {
+			tr = "keep --classes " + classes + " --layer " + layer
+		}
+	}
+	dst, err := Keep(src, opts)
+	return dst, tr, err
 }
 
 // stripCSS is the strip subcommand: remove the selectors that name class, and
