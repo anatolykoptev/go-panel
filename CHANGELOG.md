@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.25.5](https://github.com/anatolykoptev/go-panel/compare/v0.25.4...v0.25.5) (2026-12-11)
+
+
+### Added
+
+* **resource:** 2FA pages use components.Button and components.Input ([#297](https://github.com/anatolykoptev/go-panel/issues/297)) ([fecfaf8](https://github.com/anatolykoptev/go-panel/commit/fecfaf8018bab951a05d4b1480d35696659b1e99))
+
+
+### Changed
+
+* **resource:** form styles move from inline style= to gp.css classes ([#296](https://github.com/anatolykoptev/go-panel/issues/296)) ([400fee7](https://github.com/anatolykoptev/go-panel/commit/400fee7f690c83b385535342e0c49568335b9725))
+
 ## [0.25.4](https://github.com/anatolykoptev/go-panel/compare/v0.25.3...v0.25.4) (2026-12-11)
 
 
