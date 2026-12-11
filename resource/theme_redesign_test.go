@@ -143,7 +143,7 @@ func TestTheme_FormControlsHaveExplicitFillBothThemes(t *testing.T) {
 	if strings.EqualFold(v, "#fff") || strings.EqualFold(v, "#ffffff") {
 		t.Fatalf("dark --pm7-input = %s (white)", v)
 	}
-	if !strings.Contains(body, "input.pm7-input,select.pm7-input,textarea.pm7-input{background-color:var(--pm7-input);color:var(--text-primary)") {
+	if !strings.Contains(body, "input.pm7-input,select.pm7-input,textarea.pm7-input,input.input,select.select,textarea.textarea{background-color:var(--pm7-input);color:var(--text-primary)") {
 		t.Error("no rule pinning input/select/textarea fill + text to go-panel tokens")
 	}
 	if !strings.Contains(body, ":root.dark{color-scheme:dark}") || !strings.Contains(body, ":root{color-scheme:light}") {

@@ -3,6 +3,7 @@ package resource
 import (
 	"strings"
 
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/locale"
 )
@@ -102,6 +103,15 @@ func (d formPageData) fieldError(key string) string {
 	return d.Errors.get(key)
 }
 
+// fieldInvalidAttrs is the aria-invalid attribute for a field Input, present
+// only when the field has an error: an absent condition adds no attribute.
+func fieldInvalidAttrs(errMsg string) templ.Attributes {
+	if errMsg != "" {
+		return templ.Attributes{"aria-invalid": "true"}
+	}
+	return templ.Attributes{}
+}
+
 // formPageContent renders the form page content (header + form).
 templ formPageContent(d formPageData) {
 	{{ s := i18n.From(ctx) }}
@@ -129,17 +139,16 @@ templ formPageContent(d formPageData) {
 			@formField(fld, d.fieldValue(fld.Key), d.fieldError(fld.Key), d.localeBadge(fld))
 		}
 		<div class="gp-form-actions">
-			<button type="submit" class="pm7-button pm7-button--primary">
+			@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
 				if d.isEdit() {
 					{ s.SaveChanges }
 				} else {
 					{ s.Create }
 				}
-			</button>
-			<a
-				href={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name) }
-				class="pm7-button pm7-button--outline gp-form-cancel"
-			>{ s.Cancel }</a>
+			}
+			@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: d.BasePath + "/" + d.Resource.Name}) {
+				{ s.Cancel }
+			}
 		</div>
 	</form>
 }
@@ -197,63 +206,43 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 			}
 		</label>
 		if fld.Kind == FieldText {
-			<input
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				type="text"
-				value={ value }
-				placeholder={ fld.Placeholder }
-				if fld.Required {
-					required
-				}
-				class="pm7-input"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			/>
+			@components.Input(components.InputOpts{
+				ID:          "field-" + fld.Key,
+				Name:        fld.Key,
+				Type:        "text",
+				Value:       value,
+				Placeholder: fld.Placeholder,
+				Required:    fld.Required,
+				Attrs:       fieldInvalidAttrs(errMsg),
+			})
 		} else if fld.Kind == FieldNumber {
-			<input
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				type="number"
-				value={ value }
-				placeholder={ fld.Placeholder }
-				if fld.Required {
-					required
-				}
-				class="pm7-input"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			/>
+			@components.Input(components.InputOpts{
+				ID:          "field-" + fld.Key,
+				Name:        fld.Key,
+				Type:        "number",
+				Value:       value,
+				Placeholder: fld.Placeholder,
+				Required:    fld.Required,
+				Attrs:       fieldInvalidAttrs(errMsg),
+			})
 		} else if fld.Kind == FieldDate {
-			<input
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				type="date"
-				value={ value }
-				if fld.Required {
-					required
-				}
-				class="pm7-input"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			/>
+			@components.Input(components.InputOpts{
+				ID:       "field-" + fld.Key,
+				Name:     fld.Key,
+				Type:     "date",
+				Value:    value,
+				Required: fld.Required,
+				Attrs:    fieldInvalidAttrs(errMsg),
+			})
 		} else if fld.Kind == FieldDateTime {
-			<input
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				type="datetime-local"
-				value={ value }
-				if fld.Required {
-					required
-				}
-				class="pm7-input"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			/>
+			@components.Input(components.InputOpts{
+				ID:       "field-" + fld.Key,
+				Name:     fld.Key,
+				Type:     "datetime-local",
+				Value:    value,
+				Required: fld.Required,
+				Attrs:    fieldInvalidAttrs(errMsg),
+			})
 		} else if fld.Kind == FieldTextarea {
 			<textarea
 				id={ "field-" + fld.Key }
@@ -263,7 +252,7 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 				if fld.Required {
 					required
 				}
-				class="pm7-input gp-form-textarea"
+				class="textarea gp-form-textarea"
 				if errMsg != "" {
 					aria-invalid="true"
 				}
@@ -277,7 +266,7 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 				if fld.Required {
 					required
 				}
-				class="pm7-input gp-form-json"
+				class="textarea gp-form-json"
 				if errMsg != "" {
 					aria-invalid="true"
 				}
@@ -289,7 +278,7 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 				if fld.Required {
 					required
 				}
-				class="pm7-input"
+				class="select"
 				if errMsg != "" {
 					aria-invalid="true"
 				}
@@ -316,7 +305,7 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 					if value == "true" || value == "on" || value == "1" {
 						checked
 					}
-					class="pm7-checkbox"
+					class="input"
 				/>
 				<span class="gp-form-check-label">{ fld.Label }</span>
 			</label>

@@ -253,17 +253,17 @@ templ Showcase(d showcaseData) {
 	@section("Form controls") {
 		<div class="detail-section" style="max-width:32rem">
 			<div style="margin-bottom:1rem"><label for="sc-status" style="display:block;margin-bottom:.375rem">Status</label>
-				<select id="sc-status" class="pm7-input">
+				<select id="sc-status" class="select">
 					<option>New</option>
 					<option selected>Working</option>
 					<option>Negotiating</option>
 				</select></div>
 			<div style="margin-bottom:1rem"><label for="sc-name" style="display:block;margin-bottom:.375rem">Name</label>
-				<input id="sc-name" class="pm7-input" type="text" value="Anna Belova" placeholder="Name"/></div>
+				@components.Input(components.InputOpts{ID: "sc-name", Type: "text", Value: "Anna Belova", Placeholder: "Name"})</div>
 			<div style="margin-bottom:1rem"><label for="sc-when" style="display:block;margin-bottom:.375rem">Follow up by</label>
-				<input id="sc-when" class="pm7-input" type="datetime-local" value="2026-10-15T12:00"/></div>
+				@components.Input(components.InputOpts{ID: "sc-when", Type: "datetime-local", Value: "2026-10-15T12:00"})</div>
 			<div><label for="sc-note" style="display:block;margin-bottom:.375rem">Note</label>
-				<textarea id="sc-note" class="pm7-input" rows="3" placeholder="Note for the team">Called, asked for a proposal.</textarea></div>
+				<textarea id="sc-note" class="textarea" rows="3" placeholder="Note for the team">Called, asked for a proposal.</textarea></div>
 		</div>
 	}
 }
