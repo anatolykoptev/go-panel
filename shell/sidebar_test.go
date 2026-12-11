@@ -786,10 +786,12 @@ func TestMobileDrawerNoDataPm7Sidebar(t *testing.T) {
 // guarantee. After Fix 2 (total themeClass), it renders dark.
 //
 // Falsification (F2b): in shell/chrome_state.go, revert themeClass to:
-//   func themeClass(theme string) string {
-//       if theme == "" { return ThemeDark }
-//       return theme
-//   }
+//
+//	func themeClass(theme string) string {
+//	    if theme == "" { return ThemeDark }
+//	    return theme
+//	}
+//
 // F2b → RED (class="purple" not class="dark").
 func TestThemeClass_UnrecognisedViaContextWithChrome(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Theme: "purple"})

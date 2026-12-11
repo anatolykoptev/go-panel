@@ -5,10 +5,10 @@ import "testing"
 func TestSafeReturnURL(t *testing.T) {
 	host := "panel.example.com"
 	tests := []struct {
-		name   string
-		raw    string
-		host   string
-		want   string
+		name string
+		raw  string
+		host string
+		want string
 	}{
 		// Baseline: empty, root, simple relative paths.
 		{"empty", "", host, rootPath},

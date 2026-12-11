@@ -195,3 +195,20 @@ func TestKeep_VarLayerHoldsOnlyCustomProperties(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// A Rewrites entry replaces its exact string once, and a string that matches
+// nothing fails the run (an upstream change must not skip the rewrite silently).
+//
+// Falsification: drop the count check in Keep -> the second case passes -> RED.
+func TestKeep_RewriteMustMatchOnce(t *testing.T) {
+	in := []byte(`.a{color: #fff}`)
+	o := KeepOptions{Classes: []string{"a"}, Rewrites: [][2]string{{"#fff", "#000"}}}
+	got, err := Keep(in, o)
+	if err != nil || !strings.Contains(string(got), "#000") || strings.Contains(string(got), "#fff") {
+		t.Fatalf("rewrite not applied: %q %v", got, err)
+	}
+	o.Rewrites = [][2]string{{"#abc", "x"}}
+	if _, err := Keep(in, o); err == nil {
+		t.Error("a rewrite that matches nothing must fail the run")
+	}
+}
