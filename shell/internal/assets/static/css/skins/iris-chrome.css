@@ -12,6 +12,7 @@
 :root[data-skin=iris] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 :root[data-skin=iris] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
 :root[data-skin=iris] .sidebar-count{padding:0;border:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:500;color:var(--text-muted)}
+:root[data-skin=iris] .sidebar:not(.collapsed) .pm7-sidebar-item--active .sidebar-count{color:inherit}
 :root[data-skin=iris] .sidebar-bottom{border-top:1px solid var(--border)}
 :root[data-skin=iris] .sidebar-profile{padding:.5rem .75rem .25rem}
 :root[data-skin=iris] .sidebar-profile-avatar{font-family:var(--font-sans);font-weight:700}

@@ -696,21 +696,128 @@ func TestCanon_PrimaryForegroundAA(t *testing.T) {
 	}
 }
 
-// TestCanon_PmPrimaryLabelAA: the active sidebar item is the pm7 primary fill with
-// the skin's --pm7-primary-foreground as its label; the pair clears 4.5:1 in every
-// skin and theme (iris dark and oxfoundry dark are pale fills with dark text).
+// cleanDeclValue drops a trailing !important so a shipped declaration value
+// can be resolved as a colour like any other value in these tests.
+func cleanDeclValue(v string) string {
+	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "!important"))
+}
+
+// pm7ActiveRuleValues reads the background and colour of the
+// .pm7-sidebar-item--active rule from the shipped pm7.css, so a hard-coded
+// label there is what is measured, not the tokens it ought to name.
+func pm7ActiveRuleValues(t *testing.T) (bg, fg string) {
+	t.Helper()
+	b, err := os.ReadFile("../shell/internal/assets/static/pm7.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ruleRe.FindAllStringSubmatch(string(b), -1) {
+		sel, body := strings.TrimSpace(m[1]), m[2]
+		matched := false
+		for _, part := range strings.Split(sel, ",") {
+			if strings.TrimSpace(part) == ".pm7-sidebar-item--active" {
+				matched = true
+			}
+		}
+		if !matched {
+			continue
+		}
+		bgv := decl(body, "background-color")
+		if bgv == "" {
+			bgv = decl(body, "background")
+		}
+		fgv := decl(body, "color")
+		if bgv == "" || fgv == "" {
+			continue
+		}
+		return cleanDeclValue(bgv), cleanDeclValue(fgv)
+	}
+	t.Fatal("no .pm7-sidebar-item--active rule with background and colour in shipped pm7.css")
+	return "", ""
+}
+
+// skinActiveBadgeDecl returns the active-item badge rule and the plain
+// .sidebar-count fallback colour from a skin's chrome file, so the badge
+// test measures the rule the browser actually applies in that skin.
+func skinActiveBadgeDecl(t *testing.T, skin string) (activeSel, activeColor, fallbackColor string) {
+	t.Helper()
+	b, err := os.ReadFile("../shell/internal/assets/static/css/skins/" + skin + "-chrome.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ruleRe.FindAllStringSubmatch(string(b), -1) {
+		sel, body := strings.TrimSpace(m[1]), m[2]
+		if strings.Contains(sel, "[data-skin="+skin+"]") && strings.Contains(sel, ".pm7-sidebar-item--active") && strings.Contains(sel, ".sidebar-count") {
+			activeSel = sel
+			activeColor = cleanDeclValue(decl(body, "color"))
+		}
+		if sel == ":root[data-skin="+skin+"] .sidebar-count" {
+			fallbackColor = cleanDeclValue(decl(body, "color"))
+		}
+	}
+	if fallbackColor == "" {
+		t.Fatalf("%s: no plain .sidebar-count colour in %s-chrome.css", skin, skin)
+	}
+	return activeSel, activeColor, fallbackColor
+}
+
+// TestCanon_PmPrimaryLabelAA: the active sidebar item's label is the colour
+// declared on the shipped pm7.css .pm7-sidebar-item--active rule, on that
+// rule's background; the pair clears 4.5:1 in every skin and theme (iris dark
+// and oxfoundry dark are pale fills with dark text).
 //
-// Falsification: set iris dark --pm7-primary-foreground to #ffffff -> white on
-// #8b84ff is under 4.5:1 -> RED.
+// Falsification: revert the pm7.css .pm7-sidebar-item--active colour to #ffffff -> white on the iris dark fill #8b84ff is under 4.5:1 -> RED.
 func TestCanon_PmPrimaryLabelAA(t *testing.T) {
+	bgDecl, fgDecl := pm7ActiveRuleValues(t)
 	for combo, tokens := range combos(t) {
-		fg, bg := mustHex(t, combo, tokens, "var(--pm7-primary-foreground)"), mustHex(t, combo, tokens, "var(--pm7-primary)")
+		fg, bg := mustHex(t, combo, tokens, fgDecl), mustHex(t, combo, tokens, bgDecl)
 		if fg == "" || bg == "" {
-			t.Errorf("%s: --pm7-primary/-foreground do not resolve", combo)
+			t.Errorf("%s: pm7 active rule %q on %q does not resolve", combo, fgDecl, bgDecl)
 			continue
 		}
 		if r := wcagContrastRatio(fg, bg); r < 4.5 {
-			t.Errorf("%s: --pm7-primary-foreground %s on --pm7-primary %s = %.2f:1 < 4.5", combo, fg, bg, r)
+			t.Errorf("%s: pm7 active rule colour %s (%s) on background %s (%s) = %.2f:1 < 4.5", combo, fgDecl, fg, bgDecl, bg, r)
+		}
+	}
+}
+
+// TestCanon_ActiveSidebarBadgeAA: in iris and oxfoundry the .sidebar-count
+// inside the active sidebar item takes the active label colour (color:inherit
+// on the badge rule) and clears 4.5:1 on --pm7-primary in both themes; the
+// rule is scoped :not(.collapsed) so the collapsed-rail warning pill in gp.css
+// keeps its own colours.
+//
+// Falsification: delete the active .sidebar-count rule from iris-chrome.css / oxfoundry-chrome.css -> the badge falls back to --text-muted on --pm7-primary at ~1.1:1 -> RED.
+func TestCanon_ActiveSidebarBadgeAA(t *testing.T) {
+	_, pmFGDecl := pm7ActiveRuleValues(t)
+	all := combos(t)
+	for _, skin := range []string{"iris", "oxfoundry"} {
+		sel, activeColor, fallbackColor := skinActiveBadgeDecl(t, skin)
+		badgeDecl := activeColor
+		if activeColor == "" {
+			t.Errorf("%s: no .pm7-sidebar-item--active .sidebar-count rule in %s-chrome.css; badge falls back to %s", skin, skin, fallbackColor)
+			badgeDecl = fallbackColor
+		} else if !strings.Contains(sel, ":not(.collapsed)") {
+			t.Errorf("%s: active badge rule %q is not scoped away from the collapsed rail", skin, sel)
+		}
+		for _, theme := range []string{"light", "dark"} {
+			combo := skin + " " + theme
+			tokens, ok := all[combo]
+			if !ok {
+				t.Fatalf("no %q combination", combo)
+			}
+			bg := mustHex(t, combo, tokens, "var(--pm7-primary)")
+			fgDecl := badgeDecl
+			if strings.EqualFold(fgDecl, "inherit") {
+				fgDecl = pmFGDecl
+			}
+			fg := mustHex(t, combo, tokens, fgDecl)
+			if fg == "" || bg == "" {
+				continue
+			}
+			if r := wcagContrastRatio(fg, bg); r < 4.5 {
+				t.Errorf("%s: active badge colour %s (%s, from %q) on --pm7-primary (%s) = %.2f:1 < 4.5", combo, badgeDecl, fg, sel, bg, r)
+			}
 		}
 	}
 }
