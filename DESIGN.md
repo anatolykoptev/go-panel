@@ -75,8 +75,8 @@ radius scale (`--radius-sm/-md/-xl`), `--shadow-popover`, `--sidebar-w`,
 `--brand`, `--brand-text` and `--brand-soft` are the interaction colour (what
 `--accent*` meant); `--accent*` stay as aliases for consumers until step 2 of the rename.
 `--color-accent` is `--bg-elevated`: Basecoat's hover surface, not the brand blue.
-Not applied yet: `--hover-mix` (the `--btn-*-hover` hex values stay, a computed mix
-would change them) and `--sidebar-w`/`--sidebar-rail-w` (A6 replaces the literals).
+`--sidebar-w`/`--sidebar-rail-w` are read by `.sidebar`. Not applied yet: `--hover-mix`
+(the `--btn-*-hover` hex values stay, a computed mix would change them).
 
 ### Neutrals (hue-flat, never `#000` as a ground)
 

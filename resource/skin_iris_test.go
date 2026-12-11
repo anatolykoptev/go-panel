@@ -223,16 +223,13 @@ var (
 	graphiteBg = regexp.MustCompile(`#(0078d4|005fb8|4daafc|141414|181818|1f1f1f|282828|f3f3f3|f8f8f8)\b`)
 )
 
-// isColourToken: a value that could carry graphite's identity. Pure white is
-// neutral (the shared --on-btn-danger text colour is #ffffff in every skin), so a
-// skin need not re-value it.
-func isColourToken(v string) bool {
-	switch strings.ToLower(strings.TrimSpace(v)) {
-	case "#fff", "#ffffff":
-		return false
-	}
-	return hexColour.MatchString(v) || baseBlue.MatchString(v)
-}
+func isColourToken(v string) bool { return hexColour.MatchString(v) || baseBlue.MatchString(v) }
+
+// skinNeutral names the tokens whose graphite value is pure white in every skin:
+// the shared --on-btn-danger text. Only these are exempt from "a skin re-values
+// it"; any other white token (--pm7-primary-foreground on iris dark) must still be
+// set by the skin.
+var skinNeutral = map[string]bool{"--on-btn-danger": true}
 
 // TestSkinIris_TokenSetIsComplete: no graphite colour can leak through. Every
 // colour token graphite defines (light block, and dark block for dark) is also
@@ -245,14 +242,14 @@ func TestSkinIris_TokenSetIsComplete(t *testing.T) {
 	iLight, iDark := blockTokens(t, body, ":root[data-skin=iris]{"), blockTokens(t, body, ":root.dark[data-skin=iris]{")
 	var missing []string
 	for k, v := range gLight {
-		if isColourToken(v) {
+		if isColourToken(v) && !skinNeutral[k] {
 			if _, ok := iLight[k]; !ok {
 				missing = append(missing, "light "+k)
 			}
 		}
 	}
 	for k, v := range gDark {
-		if isColourToken(v) {
+		if isColourToken(v) && !skinNeutral[k] {
 			if _, ok := iDark[k]; !ok {
 				if _, ok := iLight[k]; !ok {
 					missing = append(missing, "dark "+k)
