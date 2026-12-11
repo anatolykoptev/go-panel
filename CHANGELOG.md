@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.7](https://github.com/anatolykoptev/go-panel/compare/v0.24.6...v0.24.7) (2026-12-11)
+
+
+### Changed
+
+* **shell:** all CSS in embedded, cached files; go-panel rules out of pm7.css ([#284](https://github.com/anatolykoptev/go-panel/issues/284)) ([fa2ab12](https://github.com/anatolykoptev/go-panel/commit/fa2ab12ff27b981a786bdc6e1257fe7d1aa81870))
+
 ## [0.24.6](https://github.com/anatolykoptev/go-panel/compare/v0.24.5...v0.24.6) (2026-12-10)
 
 
