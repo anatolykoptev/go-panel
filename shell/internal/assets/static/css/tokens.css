@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities, gp-compat, gp-tokens;
 /* ── Fleet admin canon v2.1 (graphite) — see DESIGN.md ──────────────
    Two palettes, one vocabulary. Bare :root is graphite LIGHT (VS Code
    Light Modern family), :root.dark is graphite DARK (VS Code Dark
@@ -19,6 +20,7 @@
    pm7.css ships its own prefers-color-scheme dark block; both blocks
    below therefore define every --pm7-* token they need so the cookie
    wins over the OS preference. */
+@layer gp-tokens{
 :root{
 	--bg-deep:#f3f3f3;
 	--bg-base:#f8f8f8;
@@ -31,9 +33,12 @@
 	--text-primary:#242424;
 	--text-secondary:#595959;
 	--text-faint:#8a8a8a;
-	--accent:#005fb8;
-	--accent-text:#005fb8;
-	--accent-soft:#d6e6f7;
+	--brand:#005fb8;
+	--brand-text:#005fb8;
+	--brand-soft:#d6e6f7;
+	--accent:var(--brand);
+	--accent-text:var(--brand-text);
+	--accent-soft:var(--brand-soft);
 	--positive:#0b6a3a;--positive-bg:#d9f2e3;
 	--warning:#7a4a00;--warning-bg:#fbecc8;
 	--negative:#a3231a;--negative-bg:#fbe3e0;
@@ -57,7 +62,9 @@
 	--purple:var(--special);--purple-dim:var(--special-bg);--purple-light:var(--special);
 	--teal:var(--info);--teal-dim:var(--info-bg);
 	--orange:var(--special);--orange-dim:var(--special-bg);--orange-light:var(--special);
-	--btn-primary-bg:var(--accent);
+	--on-btn-primary:#ffffff;
+	--on-btn-danger:#ffffff;
+	--btn-primary-bg:var(--primary);
 	--btn-primary-hover:#00539f;
 	--btn-danger-bg:#b91c1c;
 	--btn-danger-hover:#991b1b;
@@ -127,6 +134,18 @@
 	--pm7-shadow-lg:0 10px 15px -3px rgb(0 0 0 / 0.1),0 4px 6px -4px rgb(0 0 0 / 0.1);
 	--pm7-shadow-xl:0 20px 25px -5px rgb(0 0 0 / 0.1),0 8px 10px -6px rgb(0 0 0 / 0.1);
 	--pm7-shadow-2xl:0 25px 50px -12px rgb(0 0 0 / 0.25);
+	--background:var(--bg-base);--foreground:var(--text-primary);
+	--card:var(--bg-raised);--card-foreground:var(--text-primary);
+	--popover:var(--bg-raised);--popover-foreground:var(--text-primary);
+	--primary:var(--brand);--primary-foreground:var(--on-btn-primary);
+	--secondary:var(--bg-elevated);--secondary-foreground:var(--text-primary);
+	--muted:var(--bg-elevated);--muted-foreground:var(--text-secondary);
+	--destructive:var(--btn-danger-bg);--destructive-foreground:var(--on-btn-danger);
+	--input:var(--border-control);--ring:var(--brand);
+	--color-accent:var(--bg-elevated);--color-accent-foreground:var(--text-primary);
+	--radius-sm:.25rem;--radius-md:var(--radius);--radius-xl:.875rem;
+	--shadow-popover:0 10px 30px -10px rgb(0 0 0 / .35),0 0 0 1px var(--border-subtle);
+	--sidebar-w:220px;--sidebar-rail-w:56px;--hover-mix:8%;
 }
 /* ── Dark palette: canon v2.1, selected by .dark on <html> ───────── */
 :root.dark{
@@ -136,14 +155,14 @@
 	--bg-elevated:#282828;
 	--border:#2b2b2b;
 	--border-subtle:#232323;
-	--border-control:var(--border);
+	--border-control:#737373;
 	--track:#404040;
 	--text-primary:#d6d6d6;
 	--text-secondary:#9a9a9a;
 	--text-faint:#6a6a6a;
-	--accent:#0078d4;
-	--accent-text:#4daafc;
-	--accent-soft:#04395e;
+	--brand:#0078d4;
+	--brand-text:#4daafc;
+	--brand-soft:#04395e;
 	--positive:#52d99a;--positive-bg:#113327;
 	--warning:#e8b04f;--warning-bg:#332711;
 	--negative:#f28b82;--negative-bg:#3a1d1a;
@@ -184,4 +203,5 @@
 	--pm7-theme-switch-moon-color:#4daafc;
 	--pm7-menu-hover-shadow:rgba(255,255,255,.05) 0px 5px 15px 0px,rgba(255,255,255,.1) 0px 15px 35px -5px;
 	--pm7-focus-shadow:0 0 0 3px rgb(0 120 212 / 0.2);
+}
 }

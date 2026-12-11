@@ -2,11 +2,11 @@
    not in the inline layout stylesheet, so a panel that never opts into a skin
    keeps byte-identical HTML. Doubled class beats .btn{background:transparent}. */
 .btn.btn-soft {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--brand-soft);
+  color: var(--brand-text);
 }
 .btn.btn-soft:hover {
-  background: var(--accent-soft);
+  background: var(--brand-soft);
   filter: brightness(0.96);
 }
 
@@ -132,16 +132,16 @@
 .gp-seg-opt:has(input:checked) {
   background: var(--bg-raised);
   color: var(--text-primary);
-  box-shadow: 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 .gp-seg-opt:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 .gp-seg-icon {
   font-size: 1rem;
   line-height: 1;
-  color: var(--accent-text);
+  color: var(--brand-text);
 }
 .gp-seg-swatch {
   --sw-g: var(--sw-lg);
@@ -251,7 +251,7 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 .gp-set-nav-item:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 .gp-set-page {
@@ -339,14 +339,14 @@
   transition: background-color .15s;
 }
 .gp-sw[aria-checked="true"] {
-  background: var(--accent);
+  background: var(--brand);
 }
 .gp-sw:disabled {
   opacity: .5;
   cursor: not-allowed;
 }
 .gp-sw:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 .gp-sw-knob {
@@ -405,7 +405,7 @@
   stroke: var(--text-faint);
 }
 .gp-ring-arc-you {
-  stroke: var(--accent);
+  stroke: var(--brand);
 }
 .gp-ring-value {
   fill: var(--text-primary);
@@ -453,7 +453,7 @@
   background: var(--text-faint);
 }
 .gp-barlist-bar-you {
-  background: var(--accent);
+  background: var(--brand);
 }
 .gp-columns {
   display: flex;
@@ -487,7 +487,7 @@
   background: var(--text-faint);
 }
 .gp-col-bar-current {
-  background: var(--accent);
+  background: var(--brand);
 }
 .gp-col-label {
   font-size: .75rem;
@@ -503,22 +503,22 @@
 /* Basecoat's preflight sets heading weight to inherit; the UA bold that unstyled headings relied on is restored here. */
 :where(h1,h2,h3,h4,h5,h6){font-weight:bold}
 body{background:var(--bg-deep);color:var(--text-primary);font-family:var(--font-sans);min-height:100vh;font-size:.9375rem;line-height:1.5}
-::selection{background:var(--accent);color:#fff}
-a{color:var(--accent-text);text-decoration:none}
+::selection{background:var(--brand);color:#fff}
+a{color:var(--brand-text);text-decoration:none}
 a:hover{opacity:.85}
 /* One focus treatment for every interactive element (canon: 2px accent ring, offset 2px). */
-a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible,.filter-chip:focus-visible,.sidebar-item:focus-visible,.crm-th-sort:focus-visible,a.badge:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .app{display:flex;min-height:100vh}
 .main{flex:1;min-width:0;overflow-x:auto;background:var(--bg-base)}
-.sidebar{width:220px;background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
+.sidebar{width:var(--sidebar-w);background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:sticky;top:0;height:100vh;align-self:flex-start}
 .sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;min-height:56px}
-.sidebar-header h1{font-family:var(--font-mono);font-size:.8125rem;font-weight:600;color:var(--accent-text);letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+.sidebar-header h1{font-family:var(--font-mono);font-size:.8125rem;font-weight:600;color:var(--brand-text);letter-spacing:.02em;white-space:nowrap;overflow:hidden}
 .sidebar-toggle{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.125rem;padding:.25rem;line-height:1;flex-shrink:0;transition:color .15s}
 .sidebar-toggle:hover{color:var(--text-primary)}
 .sidebar-header-actions{display:flex;align-items:center;gap:.25rem;flex-shrink:0}
 .theme-toggle{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1rem;padding:.25rem;line-height:1;flex-shrink:0;transition:color .15s}
 .theme-toggle:hover{color:var(--text-primary)}
-.theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:.25rem}
+.theme-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:.25rem}
 .theme-icon-sun{display:none}
 .theme-icon-moon{display:inline}
 :root.dark .theme-icon-sun{display:inline}
@@ -543,7 +543,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 .sidebar-item{display:flex;align-items:center;gap:.625rem;padding:.4375rem 1.25rem;color:var(--text-secondary);text-decoration:none;font-size:.8125rem;font-weight:500;border-left:2px solid transparent;transition:color .15s,background-color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
 button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;background:transparent;color:inherit;border:none;text-align:left}
 .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
-.sidebar-item.active{color:var(--accent-text);border-left-color:var(--accent);background:var(--accent-glow)}
+.sidebar-item.active{color:var(--brand-text);border-left-color:var(--brand);background:var(--accent-glow)}
 .sidebar-icon{font-size:.9375rem;width:1.25rem;text-align:center;flex-shrink:0}
 .sidebar-bottom{margin-top:auto;padding:.5rem 0;border-top:1px solid var(--border-subtle)}
 /* ── Profile block (Phase 7) — sticky-bottom identity (BcryptTOTPAuth) ──
@@ -551,7 +551,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    Collapsed (icon-rail) mode hides name/role via label opacity rule above.
    Avatar circle: fixed 28px, accent blue, mono initial. */
 .sidebar-profile{display:flex;align-items:center;gap:.625rem;padding:.5rem 1.25rem .25rem;min-width:0}
-.sidebar-profile-avatar{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-mono);font-size:.6875rem;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
+.sidebar-profile-avatar{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);font-family:var(--font-mono);font-size:.6875rem;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
 .sidebar-profile-info{min-width:0;flex:1}
 .sidebar-profile-name{font-size:.8125rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-profile-role{font-size:.6875rem;font-family:var(--font-mono);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.0625rem}
@@ -561,8 +561,8 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    hidden, so .sidebar-rail-only (an ordinary rail item) takes over. */
 .sidebar-gear{position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:var(--radius);color:var(--text-secondary);text-decoration:none;transition:color .15s,background-color .15s}
 .sidebar-gear:hover{color:var(--text-primary);background:var(--accent-glow)}
-.sidebar-gear:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sidebar-gear.active{color:var(--accent-text);background:var(--accent-soft)}
+.sidebar-gear:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.sidebar-gear.active{color:var(--brand-text);background:var(--brand-soft)}
 .sidebar-gear-badge{position:absolute;top:-.125rem;right:-.125rem;min-width:.875rem;height:.875rem;padding:0 .25rem;box-sizing:border-box;border-radius:9999px;background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning);font-family:var(--font-mono);font-size:.6875rem;font-weight:600;line-height:.75rem;text-align:center;font-variant-numeric:tabular-nums}
 .gp-gear-icon{display:block;flex-shrink:0}
 .sidebar-icon .gp-gear-icon{margin:0 auto}
@@ -575,7 +575,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    CSS ported from go-nerv internal/admin/templates/layout.html:67-86.
    cubic-bezier(.4,0,.2,1) = standard material ease-in-out. */
 .sidebar{transition:width .25s cubic-bezier(.4,0,.2,1)}
-.sidebar.collapsed{width:56px}
+.sidebar.collapsed{width:var(--sidebar-rail-w)}
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-group-label,
 .sidebar.collapsed .sidebar-header h1{opacity:0;width:0;overflow:hidden;pointer-events:none}
@@ -650,7 +650,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .row-undo{background:none;border:1px solid var(--border);border-radius:var(--radius);
 	padding:.2rem .6rem;cursor:pointer;font-family:inherit;font-size:.75rem;
 	color:var(--accent-link)}
-.row-undo:hover{border-color:var(--accent)}
+.row-undo:hover{border-color:var(--brand)}
 .undo-toast{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;
 	padding:.6rem .9rem;background:var(--bg-raised);border:1px solid var(--border);
 	border-radius:var(--radius-lg);color:var(--text-secondary);font-size:.8125rem}
@@ -670,7 +670,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .crm-table thead th:first-child{padding-left:1.25rem}
 .crm-table tbody tr{cursor:pointer;transition:background .08s}
 .crm-table tbody tr:hover>td{background:var(--row-hover-bg)}
-.crm-table tbody tr:hover .row-name{color:var(--accent-text)}
+.crm-table tbody tr:hover .row-name{color:var(--brand-text)}
 /* overflow-wrap:anywhere, not break-word: only `anywhere` is taken
    into account when the browser computes the table's min-content
    width, so a long unbreakable token stops widening its column
@@ -705,7 +705,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .page-link{padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none}
 .page-status{padding:.375rem .75rem;color:var(--text-muted);font-family:var(--font-mono);font-size:.8125rem}
 .crm-table a{color:var(--text-primary);text-decoration:none}
-.crm-table a:hover{color:var(--accent-text)}
+.crm-table a:hover{color:var(--brand-text)}
 /* .crm-table--static — a detail-page table whose rows do NOT navigate.
    The base .crm-table sets cursor:pointer and an accent-tinted row hover
    because LIST rows link to a detail page. A detail-table row that does
@@ -760,9 +760,9 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .filter-bar{display:flex;gap:.5rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;padding:.5rem .75rem;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius);font-size:.75rem}
 .filter-chip{padding:.1875rem .625rem;border:1px solid var(--border-control);border-radius:9999px;font-size:.75rem;font-weight:500;color:var(--text-secondary);background:transparent;cursor:pointer;transition:color .12s,background-color .12s,border-color .12s;text-decoration:none;display:inline-block}
 .filter-chip:hover{color:var(--text-primary);border-color:var(--text-faint)}
-.filter-chip.active{color:var(--accent-text);background:var(--accent-soft);border-color:var(--accent)}
+.filter-chip.active{color:var(--brand-text);background:var(--brand-soft);border-color:var(--brand)}
 .pagination{display:flex;gap:.5rem;justify-content:center;margin-top:1.25rem}
-.sidebar .pm7-sidebar-item--active{border-left-color:var(--accent);background:var(--accent-glow)}
+.sidebar .pm7-sidebar-item--active{border-left-color:var(--brand);background:var(--accent-glow)}
 /* ── Nav parent-item submenu (Phase 5, one level) ─────────────────────
    Caret mirrors Phase 4 group collapse pattern (re-namespaced).
    .sidebar-parent wraps parent navLink + .sidebar-children; default expanded.
@@ -831,7 +831,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .job-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.25rem}
 .job-detail-title{font-size:1.0625rem;font-weight:600;color:var(--text-primary);line-height:1.3}
 .job-detail-meta{font-family:var(--font-mono);font-size:.6875rem;color:var(--text-muted);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.job-detail-meta a{color:var(--accent-text);text-decoration:none}
+.job-detail-meta a{color:var(--brand-text);text-decoration:none}
 .job-detail-meta a:hover{opacity:.8}
 /* ── Mobile off-canvas drawer (Phase 6, pm7-borrowed overlay) ─────────
    Overlay backdrop: pm7.css:4668-4681 (.pm7-sidebar-overlay), re-namespaced.
@@ -856,8 +856,8 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .stat-label{font-family:var(--font-mono);font-size:.6875rem;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.375rem}
 .stat-value{font-size:1.75rem;font-weight:700;color:var(--text-primary);font-family:var(--font-mono)}
 a.stat-card-link{display:block;box-sizing:border-box;height:100%;color:inherit;text-decoration:none}
-a.stat-card-link:hover{background:var(--bg-elevated);border-color:var(--accent)}
-a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a.stat-card-link:hover{background:var(--bg-elevated);border-color:var(--brand)}
+a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* ── Delta badges (GA4-style period-over-period) ───────────────────────
    Ported from oxpulse-admin layout.html:81-86; remapped to go-panel tokens.
    Status pairs are solid canon tokens, never rgba. */
@@ -869,9 +869,9 @@ a.stat-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 /* ── Sparkline (components.Sparkline) ──────────────────────────────────
    Ported VERBATIM from oxpulse-admin internal/admin/templates/layout.html:131-133.
    Server-rendered inline SVG; no JS, no chart library, CSP/ТСПУ-safe.
-   Stroke colours use existing tokens (var(--accent)/var(--border)). */
+   Stroke colours use existing tokens (var(--brand)/var(--border)). */
 .sparkline{vertical-align:middle;display:inline-block}
-.sparkline-line{stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sparkline-line{stroke:var(--brand);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .sparkline-zero{stroke:var(--border);stroke-width:1;stroke-dasharray:2,2}
 /* ── Colour scheme + form controls ─────────────────────────────────────
    pm7.css paints .pm7-input with --pm7-input and --pm7-foreground. The
@@ -893,30 +893,30 @@ input.pm7-input,select.pm7-input,textarea.pm7-input{background-color:var(--pm7-i
 input.pm7-input::placeholder,textarea.pm7-input::placeholder{color:var(--text-secondary)}
 select.pm7-input{padding-right:2rem;background-image:linear-gradient(45deg,transparent 50%,var(--text-secondary) 50%),linear-gradient(135deg,var(--text-secondary) 50%,transparent 50%);background-position:calc(100% - 1.0625rem) 50%,calc(100% - .75rem) 50%;background-size:.3125rem .3125rem;background-repeat:no-repeat}
 select.pm7-input option{background-color:var(--bg-raised);color:var(--text-primary)}
-input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* ── Tone: one set of custom properties shared by funnel bars, stepper
    steps and timeline dots. A closed enum (components.Tone) maps to these
    class names — callers never pass a class string. */
 .tone-neutral,.tone-gray{--tone-bg:var(--neutral-bg);--tone-fg:var(--neutral);--tone-line:var(--text-faint)}
-.tone-blue,.tone-info{--tone-bg:var(--info-bg);--tone-fg:var(--info);--tone-line:var(--accent)}
+.tone-blue,.tone-info{--tone-bg:var(--info-bg);--tone-fg:var(--info);--tone-line:var(--brand)}
 .tone-green,.tone-positive{--tone-bg:var(--positive-bg);--tone-fg:var(--positive);--tone-line:var(--positive)}
 .tone-red,.tone-negative{--tone-bg:var(--negative-bg);--tone-fg:var(--negative);--tone-line:var(--negative)}
 .tone-orange,.tone-purple,.tone-special{--tone-bg:var(--special-bg);--tone-fg:var(--special);--tone-line:var(--special)}
 .tone-yellow,.tone-warning{--tone-bg:var(--warning-bg);--tone-fg:var(--warning);--tone-line:var(--warning)}
-/* ── Buttons: .btn + one variant. White text sits on --btn-primary-bg /
+/* ── Buttons: .btn + one variant. White text sits on --primary /
    --btn-danger-bg (>= 4.5:1, asserted by resource/theme_canon_test.go). */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;height:auto;opacity:1;min-height:2.25rem;padding:.375rem .875rem;border-radius:var(--radius);border:1px solid transparent;background:transparent;color:var(--text-primary);font-family:inherit;font-size:.8125rem;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
 .btn:hover{opacity:1}
 /* Basecoat's layered .btn shares this class name: pin what it would otherwise add (height, 50% opacity when disabled, press shift). */
 .btn:active{translate:none}
-.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn-primary{background:var(--btn-primary-bg);color:#fff}
+.btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.btn-primary{background:var(--primary);color:var(--primary-foreground)}
 .btn-primary:hover{background:var(--btn-primary-hover)}
 .btn-secondary{background:transparent;color:var(--text-primary);border-color:var(--border-control)}
 .btn-secondary:hover{background:var(--bg-elevated);border-color:var(--text-faint)}
-.btn-ghost{background:transparent;color:var(--accent-text)}
+.btn-ghost{background:transparent;color:var(--brand-text)}
 .btn-ghost:hover{background:var(--accent-glow)}
-.btn-danger{background:var(--btn-danger-bg);color:#fff}
+.btn-danger{background:var(--btn-danger-bg);color:var(--destructive-foreground)}
 .btn-danger:hover{background:var(--btn-danger-hover)}
 .btn-sm{min-height:1.75rem;padding:.1875rem .625rem;font-size:.75rem}
 .btn-lg{min-height:2.75rem;padding:.5rem 1.125rem;font-size:.875rem}
@@ -958,10 +958,10 @@ a.queue-title:hover{text-decoration:underline}
 .stepper-step{position:relative;display:inline-flex;align-items:center;gap:.375rem;min-height:2.25rem;padding:.375rem .875rem;border-radius:var(--radius);border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:.8125rem;line-height:1.2;white-space:nowrap}
 button.stepper-step{cursor:pointer}
 button.stepper-step:hover{border-color:var(--text-faint);color:var(--text-primary)}
-button.stepper-step:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.stepper-step:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .stepper-step.is-done{color:var(--text-secondary)}
 .stepper-step.is-current{background:var(--tone-bg);color:var(--tone-fg);border-color:var(--tone-line);font-weight:700}
-.stepper-step.is-next{border-color:var(--accent);color:var(--accent-text);font-weight:600}
+.stepper-step.is-next{border-color:var(--brand);color:var(--brand-text);font-weight:600}
 .stepper-glyph{font-size:.875rem}
 .stepper-state{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .stepper-hint{margin-top:.5rem;font-size:.8125rem;color:var(--text-secondary)}
@@ -972,7 +972,7 @@ button.stepper-step:focus-visible{outline:2px solid var(--accent);outline-offset
 .timeline-item::after{content:"";position:absolute;left:.4375rem;top:1.1875rem;bottom:-.3125rem;width:1px;background:var(--border)}
 .timeline-item:last-child{padding-bottom:0}
 .timeline-item:last-child::after{display:none}
-.timeline-event::before{background:var(--accent)}
+.timeline-event::before{background:var(--brand)}
 .timeline-body{font-size:.875rem;color:var(--text-primary);overflow-wrap:anywhere;white-space:pre-wrap}
 .timeline-change{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .timeline-arrow{color:var(--text-secondary)}
@@ -991,7 +991,7 @@ button.stepper-step:focus-visible{outline:2px solid var(--accent);outline-offset
 .kpi-note{font-weight:400;color:var(--text-secondary)}
 a.kpi-cell-link{display:block;color:inherit;text-decoration:none}
 a.kpi-cell-link:hover{background:var(--bg-elevated)}
-a.kpi-cell-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+a.kpi-cell-link:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 /* ── Emphasised list row (resource.Row.Emphasis). Weight, not colour. */
 .crm-table tbody tr.row-emphasis>td{font-weight:600;color:var(--text-primary)}
 /* ── Occupancy board (components.OccupancyBoard): positions x months.
@@ -1000,7 +1000,7 @@ a.kpi-cell-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2p
    CSS shows one. */
 .occ{display:flex;flex-direction:column;gap:.75rem}
 .occ-zoom{display:flex;gap:.375rem}
-.occ-zoom .is-current{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+.occ-zoom .is-current{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text)}
 .occ-legend{display:flex;flex-wrap:wrap;gap:.375rem 1rem;margin:0;padding:0;list-style:none;font-size:.75rem;color:var(--text-secondary)}
 .occ-swatch{display:inline-block;min-width:1.125rem;padding:0 .25rem;border-radius:var(--radius);text-align:center;background:var(--tone-bg);color:var(--tone-fg);border:1px solid var(--tone-line)}
 .occ-today-key{border:0;border-left:2px solid var(--negative);background:transparent;min-width:0;padding:0;height:.875rem;vertical-align:middle}
@@ -1018,10 +1018,10 @@ a.kpi-cell-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2p
 .occ-gap,.occ-bar{position:absolute;box-sizing:border-box;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;line-height:1.5rem;text-decoration:none}
 .occ-gap{top:0;bottom:0;padding:.1875rem .375rem;border:1px dashed var(--text-faint);border-radius:var(--radius);color:var(--text-secondary);line-height:1.25rem}
 .occ-mark{position:absolute;box-sizing:border-box;height:1.125rem;display:flex;align-items:center;justify-content:center;border:1px dashed var(--text-faint);border-radius:var(--radius);font-size:.75rem;line-height:1;text-decoration:none;color:var(--text-secondary)}
-a.occ-mark:hover,a.occ-gap:hover{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent)}
+a.occ-mark:hover,a.occ-gap:hover{background:var(--brand-soft);color:var(--brand-text);border-color:var(--brand)}
 .occ-bar{z-index:1;height:1.625rem;margin-top:.125rem;padding:0 .5rem;border-radius:var(--radius);background:var(--tone-bg);color:var(--tone-fg);border:1px solid var(--tone-line);font-weight:600}
 a.occ-bar:hover{text-decoration:underline}
-.occ-bar:focus-visible,.occ-gap:focus-visible,.occ-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px;z-index:3}
+.occ-bar:focus-visible,.occ-gap:focus-visible,.occ-mark:focus-visible{outline:2px solid var(--brand);outline-offset:2px;z-index:3}
 .occ-bar.is-clip-l{border-top-left-radius:0;border-bottom-left-radius:0;border-left-style:dotted}
 .occ-bar.is-clip-r{border-top-right-radius:0;border-bottom-right-radius:0;border-right-style:dotted}
 .occ-bar.is-overlap{box-shadow:0 0 0 2px var(--negative)}
@@ -1039,7 +1039,7 @@ a.occ-bar:hover{text-decoration:underline}
 .occ-pos ul{margin:0 0 1rem;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised)}
 .occ-item{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .625rem;padding:.625rem .875rem;border-bottom:1px solid var(--border-subtle);font-size:.875rem}
 .occ-item:last-child{border-bottom:0}
-.occ-item a{min-height:2.75rem;display:inline-flex;align-items:center;color:var(--accent-text)}
+.occ-item a{min-height:2.75rem;display:inline-flex;align-items:center;color:var(--brand-text)}
 .occ-range{font-family:var(--font-mono);font-size:.75rem;color:var(--text-secondary)}
 /* Unit strip: numbered unit tiles for a list cell. Tones reuse the status roles. */
 .unit-strip{display:flex;flex-wrap:wrap;gap:.25rem;margin:0;padding:0;list-style:none}
@@ -1047,7 +1047,7 @@ a.occ-bar:hover{text-decoration:underline}
 .unit-tile{max-width:100%}
 .unit-note{max-width:10ch;overflow:hidden;text-overflow:ellipsis;font-size:.6875rem;font-weight:500}
 a.unit-tile:hover{text-decoration:underline}
-a.unit-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a.unit-tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .unit-free{--tone-bg:var(--bg-raised);--tone-fg:var(--text-secondary);--tone-line:var(--border-control)}
 .unit-hold{--tone-bg:var(--warning-bg);--tone-fg:var(--warning);--tone-line:var(--warning);border-style:dashed}
 .unit-sale{--tone-bg:var(--positive-bg);--tone-fg:var(--positive);--tone-line:var(--positive)}

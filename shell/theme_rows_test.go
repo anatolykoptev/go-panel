@@ -90,7 +90,7 @@ func TestSkinRegistry_SwatchesMatchTheRealTokens(t *testing.T) {
 				"ground": {c.want.Ground, c.toks["--bg-deep"]},
 				"tile":   {c.want.Tile, c.toks["--bg-raised"]},
 				"ink":    {c.want.Ink, c.toks["--text-primary"]},
-				"accent": {c.want.Accent, c.toks["--accent"]},
+				"accent": {c.want.Accent, c.toks["--brand"]},
 			} {
 				if strings.ToLower(pair[0]) != pair[1] {
 					t.Errorf("%s %s %s: registry swatch %s, the skin's CSS says %q", s.Name, theme, role, pair[0], pair[1])

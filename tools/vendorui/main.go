@@ -32,6 +32,7 @@ func main() {
 		out       = fs.String("out", "", "output file")
 		class     = fs.String("class", "", "strip: class name whose selectors are removed")
 		dropBare  = fs.Bool("drop-bare", false, "strip: also remove every bare element rule (the preflight, details summary), then fail if one remains")
+		layerVars = fs.String("layer-vars", "", "strip: wrap the top-level custom-property-only rulesets (the theme defaults) in @layer NAME")
 		wantSHA   = fs.String("want-sha256", "", "fail unless the input has this sha256")
 		vendorMD  = fs.String("vendor-md", "", "VENDOR.md to refresh a row in")
 		name      = fs.String("name", "", "row: asset path")
@@ -67,7 +68,7 @@ func main() {
 	tr := *transform
 	switch cmd {
 	case "strip":
-		dst, tr, err = stripCSS(src, *class, *dropBare, tr)
+		dst, tr, err = stripCSS(src, *class, *dropBare, *layerVars, tr)
 		check(err)
 	case "keep":
 		dst, tr, err = keepCSS(src, *preset, *classes, *layer, *fbFrom, *fbBlock, extraFB, tr)
@@ -140,7 +141,7 @@ func keepCSS(src []byte, preset, classes, layer, fbFrom, fbBlock string, extra m
 // with dropBare also every bare element rule, failing when one remains. tr is
 // the caller's transform label (empty: derive it); the label actually applied
 // is returned for VENDOR.md.
-func stripCSS(src []byte, class string, dropBare bool, tr string) ([]byte, string, error) {
+func stripCSS(src []byte, class string, dropBare bool, layerVars, tr string) ([]byte, string, error) {
 	if class == "" {
 		return nil, "", errors.New("strip needs --class")
 	}
@@ -151,20 +152,26 @@ func stripCSS(src []byte, class string, dropBare bool, tr string) ([]byte, strin
 	if tr == "" {
 		tr = "strip --class " + class
 	}
-	if !dropBare {
-		return dst, tr, nil
+	if dropBare {
+		if dst, err = DropBare(dst); err != nil {
+			return nil, "", err
+		}
+		bad, err := BareElementRules(dst)
+		if err != nil {
+			return nil, "", err
+		}
+		if len(bad) > 0 {
+			return nil, "", fmt.Errorf("bare element rules remain after --drop-bare: %q", bad)
+		}
+		tr += " --drop-bare"
 	}
-	if dst, err = DropBare(dst); err != nil {
-		return nil, "", err
+	if layerVars != "" {
+		if dst, err = LayerVars(dst, layerVars); err != nil {
+			return nil, "", err
+		}
+		tr += " --layer-vars " + layerVars
 	}
-	bad, err := BareElementRules(dst)
-	if err != nil {
-		return nil, "", err
-	}
-	if len(bad) > 0 {
-		return nil, "", fmt.Errorf("bare element rules remain after --drop-bare: %q", bad)
-	}
-	return dst, tr + " --drop-bare", nil
+	return dst, tr, nil
 }
 
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }

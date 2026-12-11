@@ -176,10 +176,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
 			<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23141414'/><text x='6' y='22' font-size='18' fill='%234daafc'>⚙</text></svg>"/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.css") }/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "third_party/basecoat.css") }/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/bridge.css") }/>
 			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/tokens.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "third_party/basecoat.css") }/>
+			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.css") }/>
 			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/gp.css") }/>
 			@ChromeFromContext(ctx).skinHead(ChromeFromContext(ctx).StaticBase)
 			if ChromeFromContext(ctx).Brand.Mark != nil {
@@ -484,8 +483,8 @@ templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []L
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ s.LoginTitle }</title>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "pm7.css") }/>
 			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/tokens.css") }/>
+			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "pm7.css") }/>
 			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/login.css") }/>
 			@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
 			if ChromeFromContext(ctx).Brand.Mark != nil {

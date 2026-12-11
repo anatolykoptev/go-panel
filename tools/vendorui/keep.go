@@ -18,6 +18,9 @@ type KeepOptions struct {
 	Classes []string
 	// Layer wraps the output in `@layer <Layer>{...}` when non-empty.
 	Layer string
+	// VarLayer, instead of Layer, puts only the custom-property declarations in
+	// `@layer <VarLayer>{...}` and leaves every rule unlayered (see SplitVars).
+	VarLayer string
 	// Fallbacks maps a custom-property name (`--accent`) to the literal a bare
 	// `var(--accent)` falls back to. A bare var() whose name is neither defined
 	// in the output nor listed here fails the run.
@@ -26,6 +29,8 @@ type KeepOptions struct {
 
 // ambient class names and selectors that carry no component of their own: the
 // theme switches (`.dark`, `[data-theme=...]`) and the root element.
+var cssComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
+
 var (
 	ambientClass = map[string]bool{"dark": true, "light": true}
 	classToken   = regexp.MustCompile(`\.(-?[_a-zA-Z][_a-zA-Z0-9-]*)`)
@@ -82,6 +87,15 @@ func Keep(in []byte, o KeepOptions) ([]byte, error) {
 	out = compact(out)
 	if out, err = applyFallbacks(out, o.Fallbacks); err != nil {
 		return nil, err
+	}
+	if o.VarLayer != "" {
+		vars, rest, err := SplitVars(out)
+		if err != nil {
+			return nil, err
+		}
+		res := append([]byte("@layer "+o.VarLayer+"{\n"), vars...)
+		res = append(res, "\n}\n"...)
+		return append(res, rest...), nil
 	}
 	if o.Layer != "" {
 		out = append(append([]byte("@layer "+o.Layer+"{\n"), out...), "}\n"...)
@@ -328,7 +342,7 @@ func varBlockInto(raw map[string]string, in []byte, sel string) error {
 			}
 			return nil
 		case css.BeginRulesetGrammar:
-			if depth == 0 && !done && strings.TrimSpace(string(in[last:off-1])) == sel {
+			if depth == 0 && !done && strings.TrimSpace(cssComment.ReplaceAllString(string(in[last:off-1]), "")) == sel {
 				inside = true
 			}
 			depth++

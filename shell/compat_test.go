@@ -204,3 +204,37 @@ func TestCompat_SparkleSurvives(t *testing.T) {
 		t.Errorf("pm7.js is %d bytes or uses innerHTML: it is meant to stay a tiny, CSP-clean file", len(js))
 	}
 }
+
+// pm7.css keeps its custom properties (the --pm7-* blocks) in @layer gp-compat,
+// below the panel's tokens, and every rule unlayered: a layer would flip the
+// specificity contests pm7's class rules have with the panel's own unlayered rules
+// (a focused .pm7-input draws pm7's primary border over the panel's rule, the
+// iris and oxfoundry active sidebar item is a white pill because the skin's
+// !important beats pm7's), while unlayered variable blocks would beat the layered
+// tokens.
+//
+// Falsification: regenerate pm7.css without VarLayer -> RED.
+func TestCompat_OnlyCustomPropertiesAreLayered(t *testing.T) {
+	css := readText(t, compatCSS)
+	layer, rules, ok := strings.Cut(strings.TrimPrefix(css, "@layer gp-compat{"), "\n}\n")
+	if !strings.HasPrefix(css, "@layer gp-compat{") || !ok {
+		t.Fatal("pm7.css does not open with its @layer gp-compat block")
+	}
+	if strings.Contains(rules, "@layer") {
+		t.Error("pm7.css layers something besides its custom properties")
+	}
+	decl := regexp.MustCompile(`(?:^|[{;])\s*([a-zA-Z0-9_-]+)\s*:`)
+	for _, m := range decl.FindAllStringSubmatch(layer, -1) {
+		if !strings.HasPrefix(m[1], "--") {
+			t.Errorf("gp-compat holds the declaration %q: only custom properties belong there", m[1])
+		}
+	}
+	for _, m := range decl.FindAllStringSubmatch(rules, -1) {
+		if strings.HasPrefix(m[1], "--") {
+			t.Errorf("the unlayered rules declare %q: it would beat the panel's tokens", m[1])
+		}
+	}
+	if !strings.Contains(rules, ".pm7-button") || !strings.Contains(rules, "!important") {
+		t.Error("the unlayered part lost the class rules")
+	}
+}

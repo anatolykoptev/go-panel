@@ -225,6 +225,12 @@ var (
 
 func isColourToken(v string) bool { return hexColour.MatchString(v) || baseBlue.MatchString(v) }
 
+// skinNeutral names the tokens whose graphite value is pure white in every skin:
+// the shared --on-btn-danger text. Only these are exempt from "a skin re-values
+// it"; any other white token (--pm7-primary-foreground on iris dark) must still be
+// set by the skin.
+var skinNeutral = map[string]bool{"--on-btn-danger": true}
+
 // TestSkinIris_TokenSetIsComplete: no graphite colour can leak through. Every
 // colour token graphite defines (light block, and dark block for dark) is also
 // defined by the matching iris block — derived from the stylesheet, so a token
@@ -236,14 +242,14 @@ func TestSkinIris_TokenSetIsComplete(t *testing.T) {
 	iLight, iDark := blockTokens(t, body, ":root[data-skin=iris]{"), blockTokens(t, body, ":root.dark[data-skin=iris]{")
 	var missing []string
 	for k, v := range gLight {
-		if isColourToken(v) {
+		if isColourToken(v) && !skinNeutral[k] {
 			if _, ok := iLight[k]; !ok {
 				missing = append(missing, "light "+k)
 			}
 		}
 	}
 	for k, v := range gDark {
-		if isColourToken(v) {
+		if isColourToken(v) && !skinNeutral[k] {
 			if _, ok := iDark[k]; !ok {
 				if _, ok := iLight[k]; !ok {
 					missing = append(missing, "dark "+k)
@@ -462,11 +468,11 @@ func TestSkinIris_RowActionsAreSoftNotInk(t *testing.T) {
 				continue
 			}
 			found = true
-			if bg := decl(m[2], "background"); bg != "var(--accent-soft)" {
-				t.Errorf("%s: row action background = %q, want var(--accent-soft) (not the ink fill)", anchor, bg)
+			if bg := decl(m[2], "background"); bg != "var(--brand-soft)" {
+				t.Errorf("%s: row action background = %q, want var(--brand-soft) (not the ink fill)", anchor, bg)
 			}
-			if fg := decl(m[2], "color"); fg != "var(--accent-text)" {
-				t.Errorf("%s: row action colour = %q, want var(--accent-text)", anchor, fg)
+			if fg := decl(m[2], "color"); fg != "var(--brand-text)" {
+				t.Errorf("%s: row action colour = %q, want var(--brand-text)", anchor, fg)
 			}
 		}
 		if !found {

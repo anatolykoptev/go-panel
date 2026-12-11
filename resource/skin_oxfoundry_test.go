@@ -80,14 +80,14 @@ func TestSkinOxfoundry_OffByDefault(t *testing.T) {
 var specTokens = []struct{ light, dark map[string]string }{{
 	light: map[string]string{
 		"--bg-base": "#f2f4f7", "--bg-raised": "#ffffff", "--border": "#e4e7eb",
-		"--accent": "#0b5fd3", "--accent-soft": "#e6effc",
+		"--brand": "#0b5fd3", "--brand-soft": "#e6effc",
 		"--text-primary": "#111418", "--text-secondary": "#2b3139", "--text-muted": "#59626e",
 		"--text-faint": "#7d8794", "--track": "#e8ebef",
 		"--positive": "#1c7a4a", "--negative": "#c0282d", "--warning": "#7a4a00",
 	},
 	dark: map[string]string{
 		"--bg-base": "#111418", "--bg-raised": "#191c20", "--border": "#282c30",
-		"--accent": "#5b9bf0", "--accent-soft": "#1b2c47",
+		"--brand": "#5b9bf0", "--brand-soft": "#1b2c47",
 		"--text-primary": "#e9ecef", "--text-secondary": "#b8bbbe", "--text-muted": "#9b9fa3",
 		"--text-faint": "#6b7280", "--track": "#282c30",
 		"--positive": "#63c795", "--negative": "#f27d80", "--warning": "#e8b04f",
@@ -96,7 +96,7 @@ var specTokens = []struct{ light, dark map[string]string }{{
 
 // TestSkinOxfoundry_TokensMatchTheSpec holds the shipped tokens to the spec.
 //
-// Mutation: change the light --accent in shell/internal/assets/static/css/skins/oxfoundry*.css to #0b5fd4
+// Mutation: change the light --brand in shell/internal/assets/static/css/skins/oxfoundry*.css to #0b5fd4
 // -> RED.
 func TestSkinOxfoundry_TokensMatchTheSpec(t *testing.T) {
 	light, dark := oxfoundryThemes(t)
@@ -337,9 +337,9 @@ func TestSkinOxfoundry_AliasesReferenceTheirSource(t *testing.T) {
 	oLight := blockTokens(t, body, ":root[data-skin=oxfoundry]{")
 	oDark := blockTokens(t, body, ":root.dark[data-skin=oxfoundry]{")
 	for k, want := range map[string]string{
-		"--font-display": "var(--font-sans)", "--accent-text": "var(--accent)", "--info": "var(--accent)",
-		"--info-signal": "var(--accent)", "--info-bg": "var(--accent-soft)", "--btn-primary-bg": "var(--accent)",
-		"--pm7-primary": "var(--accent)",
+		"--font-display": "var(--font-sans)", "--brand-text": "var(--brand)", "--info": "var(--brand)",
+		"--info-signal": "var(--brand)", "--info-bg": "var(--brand-soft)",
+		"--pm7-primary": "var(--brand)",
 	} {
 		if got := oLight[k]; got != want {
 			t.Errorf("light %s = %q, want %s", k, got, want)

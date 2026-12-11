@@ -30,7 +30,7 @@ Basecoat is the component library: markup structure, behaviour (JS), accessibili
 and states. It is not the style. go-panel keeps its own visual language: the
 graphite, iris and oxfoundry tokens, spacing, radii, type, density and page
 layouts. Where a Basecoat default differs from today's look, ours wins, through the
-token bridge (`bridge.css`) or our own rule. No restyling toward the shadcn look; a
+token contract in `tokens.css` or our own rule. No restyling toward the shadcn look; a
 visible pixel change needs a reason (a defect fixed or an owner request).
 
 ## Tokens
@@ -41,6 +41,42 @@ All go-panel CSS is embedded and linked from `{basePath}/static/css/` (`tokens.c
 classes. No CDN, no external font host — deployments behind ТСПУ must work.
 Bare `:root` is the light palette, `:root.dark` the dark one; a token declared
 once as an alias (`--text-muted:var(--text-secondary)`) resolves per theme.
+
+### Cascade layers and the token contract
+
+The first rule of `tokens.css` is the cascade, and `Layout`, the login page and the
+MFA page link `tokens.css` first:
+
+```
+@layer properties, theme, base, components, utilities, gp-compat, gp-tokens;
+```
+
+Only custom properties are layered. `gp-tokens` is `tokens.css` and the skins' token
+blocks; `gp-compat` is the `--pm7-*` blocks of `pm7.css`, below the tokens (an unlayered
+variable block would beat them); `theme`, `base`, `components` and `utilities` are
+Basecoat's. Every rule stays unlayered: `gp.css`, `brand.css`, `login.css`, the skins'
+chrome and auth files and the class rules of `pm7.css`, linked in that order, compete on
+specificity and source order exactly as before, and they beat Basecoat's layers as
+before. Wrapping them in a layer was measured and rejected: a layer cannot say "wins on
+specificity, loses ties", and pm7's class rules do both against the panel's (a focused
+`.pm7-input` draws pm7's primary border over the panel's rule; the iris and oxfoundry
+active sidebar item is a white pill because the skin's `!important` beats pm7's; a
+`.pm7-card` beats the panel's `*{padding:0}`). Consumer CSS is unlayered and beats the
+tokens. Basecoat's own shadcn defaults (`:root{--background:..}`, `.dark{..}`) are moved
+into `@layer theme` when the file is vendored (`strip --layer-vars theme`); left
+unlayered they would beat the contract.
+
+The shadcn contract is declared on `:root` in `tokens.css`, because Basecoat compiles
+`--color-x: var(--x)` there: `--background --foreground --card --popover --primary
+--secondary --muted --destructive --input --ring` with their `-foreground` pairs, the
+radius scale (`--radius-sm/-md/-xl`), `--shadow-popover`, `--sidebar-w`,
+`--sidebar-rail-w` and `--hover-mix`. `--primary` is the per-skin primary-button fill
+(`--btn-primary-bg` is its alias); `--primary-foreground` is `--on-btn-primary`.
+`--brand`, `--brand-text` and `--brand-soft` are the interaction colour (what
+`--accent*` meant); `--accent*` stay as aliases for consumers until step 2 of the rename.
+`--color-accent` is `--bg-elevated`: Basecoat's hover surface, not the brand blue.
+`--sidebar-w`/`--sidebar-rail-w` are read by `.sidebar`. Not applied yet: `--hover-mix`
+(the `--btn-*-hover` hex values stay, a computed mix would change them).
 
 ### Neutrals (hue-flat, never `#000` as a ground)
 
@@ -392,7 +428,7 @@ the data lives in the consumer's store. Decision record:
   leaves it, and, when a list swap replaces the focused control (Mark read), moves focus to the same row's
   first control (or to the replacement View all when it was focused). No menu roles, no `aria-haspopup`, no Basecoat dropdown-menu: that primitive is for command
   menus (the user menu), and its arrow-key, Tab-closes and click-closes rules fought a list of links and
-  buttons. Surface, border, radius and shadow are Basecoat's popover tokens through `bridge.css`. Fixed beside
+  buttons. Surface, border, radius and shadow are Basecoat's popover tokens through the token contract in `tokens.css`. Fixed beside
   the sidebar, 24 rem wide, `max-height` capped, `overflow:clip` (`.gp-np-list` is the only scroller); a
   bottom sheet under 768 px. Level = a 16 px icon, a 2 px left stripe in the status role (`--info`,
   `--warning`, `--positive`, `--negative`) and a screen-reader word, never colour alone; no row tint, read or

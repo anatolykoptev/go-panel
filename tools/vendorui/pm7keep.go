@@ -27,7 +27,7 @@ func presetClasses(v string) []string {
 }
 
 // pm7Options is the one definition of how static/pm7.css is made: the keep
-// list, no layer (see the Makefile for why), and the var() fallbacks, which are
+// list, its custom properties in the gp-compat layer (see SplitVars) and every rule unlayered, and the var() fallbacks, which are
 // the graphite-dark values of tokens.css plus --pm7-card, undefined upstream and
 // read only by a selector go-panel's markup never matches. The Makefile reaches
 // it as `keep --preset pm7`; the test that compares the committed file reaches
@@ -38,5 +38,5 @@ func pm7Options(tokensCSS []byte) (KeepOptions, error) {
 		return KeepOptions{}, fmt.Errorf("pm7 preset: %w", err)
 	}
 	fb["--pm7-card"] = "transparent"
-	return KeepOptions{Classes: presetClasses("pm7keep"), Fallbacks: fb}, nil
+	return KeepOptions{Classes: presetClasses("pm7keep"), VarLayer: "gp-compat", Fallbacks: fb}, nil
 }

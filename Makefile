@@ -63,11 +63,13 @@ modzipcheck:
 # BASECOAT_VERSION and the three input hashes together.
 # pm7.css is generated too: the pm7 classes still in use (tools/vendorui/pm7keep.go),
 # cut from the upstream copy in pm7-upstream/, with a fallback on every var() that
-# tokens.css (graphite dark) defines. Not in a layer yet: an unlayered pm7 rule beats
-# the skins' lower-specificity rules, as it always did (the iris and oxfoundry active
-# sidebar item is a white pill because of it); wrapping it in `--layer gp-compat`
-# flips that and is a visible change, so it belongs to the layer-order task (A5). --pm7-card is
-# undefined upstream; only a selector go-panel's markup never matches reads it.
+# tokens.css (graphite dark) defines. Its custom properties go in @layer gp-compat,
+# below the panel's tokens; its rules stay unlayered, so they keep competing with
+# gp.css and the skins on specificity and source order (vendorui SplitVars). --pm7-card is undefined upstream; only a
+# selector go-panel's markup never matches reads it.
+# basecoat.css gets --layer-vars theme: Tailwind emits the shadcn defaults
+# (:root{--background..}, .dark{..}) outside any layer, where they would beat the
+# panel's own contract in gp-tokens.
 BASECOAT_VERSION := 1.4.5
 BASECOAT_CSS_SHA := 6ed435a8049f26e807b836dd5090f1ba2db58a3d2728471d9a96d7788d8a8ffd
 BASECOAT_CORE_SHA := da5bf06b4db5404c735182453625b2b92c41cf2f2075e5de025d055598b44770
@@ -84,7 +86,7 @@ vendor-ui:
 	(cd "$(VENDOR_TMP)" && npm pack --silent basecoat-css@$(BASECOAT_VERSION) >/dev/null && tar xzf basecoat-css-$(BASECOAT_VERSION).tgz); \
 	src="$(VENDOR_TMP)/package"; root="$$PWD"; cd tools/vendorui; \
 	run() { go run . "$$@" --vendor-md "$$root/$(ASSETS)/VENDOR.md" --version $(BASECOAT_VERSION); }; \
-	run strip --class sidebar --drop-bare --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
+	run strip --class sidebar --drop-bare --layer-vars theme --want-sha256 $(BASECOAT_CSS_SHA) --in "$$src/dist/basecoat.cdn.min.css" --out "$$root/$(ASSETS)/static/third_party/basecoat.css" --name third_party/basecoat.css --source "$(BASECOAT_TARBALL) \`dist/basecoat.cdn.min.css\`"; \
 	run copy --want-sha256 $(BASECOAT_CORE_SHA) --in "$$src/dist/js/basecoat.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/basecoat.min.js" --name third_party/basecoat/basecoat.min.js --source "$(BASECOAT_TARBALL) \`dist/js/basecoat.min.js\`"; \
 	run copy --want-sha256 $(BASECOAT_DROPDOWN_SHA) --in "$$src/dist/js/dropdown-menu.min.js" --out "$$root/$(ASSETS)/static/third_party/basecoat/dropdown-menu.min.js" --name third_party/basecoat/dropdown-menu.min.js --source "$(BASECOAT_TARBALL) \`dist/js/dropdown-menu.min.js\`"; \
 	run copy --in "$$src/LICENSE.md" --out "$$root/$(ASSETS)/static/third_party/BASECOAT-LICENSE.md" --name third_party/BASECOAT-LICENSE.md --source "$(BASECOAT_TARBALL) \`LICENSE.md\`"; \
