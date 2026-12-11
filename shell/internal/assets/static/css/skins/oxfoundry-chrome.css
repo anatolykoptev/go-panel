@@ -43,7 +43,7 @@
 :root[data-skin=oxfoundry] .row-sub,:root[data-skin=oxfoundry] .queue-meta,:root[data-skin=oxfoundry] .funnel-pct,:root[data-skin=oxfoundry] .occ-range,:root[data-skin=oxfoundry] .timeline-meta,:root[data-skin=oxfoundry] .job-detail-meta,:root[data-skin=oxfoundry] .market-disclaimer{font-family:var(--font-sans)}
 :root[data-skin=oxfoundry] .stat-value,:root[data-skin=oxfoundry] .kpi-value,:root[data-skin=oxfoundry] .kpi-delta,:root[data-skin=oxfoundry] .funnel-count,:root[data-skin=oxfoundry] .funnel-pct,:root[data-skin=oxfoundry] .delta,:root[data-skin=oxfoundry] .sidebar-count,:root[data-skin=oxfoundry] .occ-head,:root[data-skin=oxfoundry] .occ-range,:root[data-skin=oxfoundry] .fit-chip,:root[data-skin=oxfoundry] .suc-chip,:root[data-skin=oxfoundry] .ou-glyph{font-variant-numeric:tabular-nums}
 :root[data-skin=oxfoundry] pre,:root[data-skin=oxfoundry] code,:root[data-skin=oxfoundry] kbd,:root[data-skin=oxfoundry] samp{font-family:var(--font-code)}
-:root[data-skin=oxfoundry] textarea[style*="--font-mono"]{font-family:var(--font-code)!important}
+:root[data-skin=oxfoundry] textarea.gp-form-json{font-family:var(--font-code)!important}
 :root[data-skin=oxfoundry] .funnel-count{font-family:var(--font-sans);font-weight:600}
 :root[data-skin=oxfoundry] .queue-row{padding:1.25rem 1.5rem;gap:1.5rem}
 :root[data-skin=oxfoundry] .queue-title{font-size:.9375rem;font-weight:500}
