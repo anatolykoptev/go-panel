@@ -513,7 +513,7 @@ func occGapStyle(g occGapView) templ.SafeCSS {
 }
 
 // occLaneRem is the height of one stacked lane; keep in step with .occ-bar in
-// shell/styles.templ (lane height minus .25rem of margin).
+// shell/internal/assets/static/css/gp.css (lane height minus .25rem of margin).
 const occLaneRem = 1.875
 
 func remStr(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) + "rem" }

@@ -144,18 +144,27 @@ func TestSkin_IrisNoCookieRendersLight(t *testing.T) {
 }
 
 // TestSkin_LoginAndMFACarryTheSkin: the login and MFA pages of a skinned panel
-// are skinned: the attribute, the iris token block and the self-hosted fonts
-// under the page's own base path.
+// are skinned: the attribute, the stylesheets under the page's own base path,
+// and in them the iris token block and the self-hosted fonts.
 //
 // Falsification (F4): drop the data-skin attribute from LoginPage in
 // shell/layout.templ (and regenerate) -> RED on LoginPage.
 func TestSkin_LoginAndMFACarryTheSkin(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinIris})
 	for name, html := range map[string]string{"login": renderLogin(t, ctx), "mfa": renderMFA(t, ctx)} {
-		for _, want := range []string{`data-skin="iris"`, ":root[data-skin=iris]{", ":root.dark[data-skin=iris]{", "url(/admin/static/fonts/inter-latin-wght-normal.woff2)"} {
+		for _, want := range []string{`data-skin="iris"`, `href="/admin/static/css/skins/iris.css?v=`, `href="/admin/static/css/skins/iris-auth.css?v=`} {
 			if !strings.Contains(html, want) {
 				t.Errorf("%s page of a skinned panel lacks %q", name, want)
 			}
+		}
+		css := pageCSS(t, html)
+		for _, want := range []string{":root[data-skin=iris]{", ":root.dark[data-skin=iris]{", "url(../../fonts/inter-latin-wght-normal.woff2)"} {
+			if !strings.Contains(css, want) {
+				t.Errorf("%s page of a skinned panel lacks %q", name, want)
+			}
+		}
+		if strings.Contains(html, "iris-chrome.css") {
+			t.Errorf("%s page carries the layout chrome rules of the skin", name)
 		}
 	}
 }
@@ -164,22 +173,28 @@ func TestSkin_LoginAndMFACarryTheSkin(t *testing.T) {
 // emitted for iris and for nothing else.
 func TestSkin_LayoutEmitsSkinOnlyWhenSkinned(t *testing.T) {
 	iris := renderLayout(t, shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinIris}), nil)
-	for _, want := range []string{`data-skin="iris"`, "/admin/static/fonts/manrope-latin-wght-normal.woff2", "/admin/static/fonts/inter-cyrillic-wght-normal.woff2", ".card-focus"} {
+	irisCSS := pageCSS(t, iris)
+	for _, want := range []string{`data-skin="iris"`, `href="/admin/static/css/skins/iris.css?v=`} {
 		if !strings.Contains(iris, want) {
 			t.Errorf("iris layout lacks %q", want)
 		}
 	}
-	if !strings.Contains(iris, "U+0400-045F") {
+	for _, want := range []string{"fonts/manrope-latin-wght-normal.woff2", "fonts/inter-cyrillic-wght-normal.woff2", ".card-focus"} {
+		if !strings.Contains(irisCSS, want) {
+			t.Errorf("iris layout CSS lacks %q", want)
+		}
+	}
+	if !strings.Contains(irisCSS, "U+0400-045F") {
 		t.Error("cyrillic subset not declared")
 	}
 	plain := renderLayout(t, context.Background(), nil)
-	if strings.Contains(plain, "fonts/") || strings.Contains(plain, "data-skin") {
-		t.Error("graphite layout references skin fonts or data-skin")
+	if strings.Contains(plain, "skins/") || strings.Contains(plain, "data-skin") || strings.Contains(pageCSS(t, plain), "fonts/") {
+		t.Error("graphite layout references skin stylesheets, skin fonts or data-skin")
 	}
 }
 
-// TestSkin_FontBasePathCannotEscapeURL: the base path lands inside a CSS url();
-// a hostile one falls back to the default mount rather than closing it.
+// TestSkin_FontBasePathCannotEscapeURL: the base path lands inside a URL
+// attribute; a hostile one falls back to the default mount rather than closing it.
 func TestSkin_FontBasePathCannotEscapeURL(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinIris})
 	var b bytes.Buffer
@@ -187,7 +202,7 @@ func TestSkin_FontBasePathCannotEscapeURL(t *testing.T) {
 	if err := shell.LoginPage(`/x);}body{display:none}/*`, ident, "", nil).Render(ctx, &b); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(b.String(), "url(/x") || !strings.Contains(b.String(), "url(/admin/static/fonts/") {
-		t.Error("hostile base path reached the font url()")
+	if strings.Contains(b.String(), `href="/x`) || !strings.Contains(b.String(), `href="/admin/static/css/skins/iris.css?v=`) {
+		t.Error("hostile base path reached the skin stylesheet URL")
 	}
 }

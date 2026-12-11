@@ -2,7 +2,7 @@
 
 The design system every admin built on go-panel inherits. Written from the code,
 not from intent: every token, class and component named here was read out of
-`shell/styles.templ`, `resource/list.templ` and `components/`.
+`shell/internal/assets/static/css/` (tokens.css, gp.css), `resource/list.templ` and `components/`.
 
 Consumers (go-grad, go-job, go-nerv; oxpulse-admin and new admins to come) do not get to invent a second system.
 If a page needs something this document does not name, the change belongs
@@ -35,8 +35,9 @@ visible pixel change needs a reason (a defect fixed or an owner request).
 
 ## Tokens
 
-All CSS is inlined by `shell/styles.templ` and served with the page; `pm7.css` is
-linked separately at `{basePath}/static/pm7.css` for the `pm7-*` component
+All go-panel CSS is embedded and linked from `{basePath}/static/css/` (`tokens.css`,
+`gp.css`, then the skin's files; content-hashed, immutable URLs), never inlined;
+`pm7.css` is linked at `{basePath}/static/pm7.css` for the `pm7-*` component
 classes. No CDN, no external font host — deployments behind ТСПУ must work.
 Bare `:root` is the light palette, `:root.dark` the dark one; a token declared
 once as an alias (`--text-muted:var(--text-secondary)`) resolves per theme.
@@ -144,7 +145,7 @@ error either if the fallback happens to look plausible. **Measured 2026-08-21:**
 a period selector written with `background:var(--text);color:var(--bg)` rendered
 its selected chip identical to the unselected ones.
 
-Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/styles.templ | sort -u`.
+Before using a token, confirm it: `grep -oE '\-\-[a-z0-9-]+:' shell/internal/assets/static/css/tokens.css | sort -u`.
 
 ## Components
 
@@ -312,7 +313,7 @@ matrix data); an interactive queue with badges and several actions is still
 
 ### Cards — `.pm7-card` / `.pm7-card-content`
 
-From `pm7.css`, not from `styles.templ`. Use for a bounded block on a
+From `pm7.css`, not from `css/gp.css`. Use for a bounded block on a
 non-list page. Nested cards are always wrong. Most content does not need one
 (canon: air and 1px rules before a box).
 
@@ -601,12 +602,12 @@ sideways.
 A skin is an opt-in re-valuing of the tokens above plus structural overrides.
 **Graphite** (everything documented so far) is the default and the zero value.
 **Iris** is the second skin: light-first, drawn in pen.dev for the go-grad
-sales manager. Source: `shell/skin_iris.templ`, `shell/skin_fonts.go`.
+sales manager. Source: `shell/internal/assets/static/css/skins/iris*.css`.
 **OxFoundry** (`shell.SkinOxfoundry`) is the third, for the Ox product family:
 canvas `#F2F4F7`, borderless white groups at radius 14, Inter only (display sizes
 use Inter with -0.015em tracking; Inter Display is not shipped), sentence-case
 labels, a soft accent tint for the selected nav item. Off by default like every
-skin. Source: `shell/skin_oxfoundry.templ`.
+skin. Source: `shell/internal/assets/static/css/skins/oxfoundry*.css`.
 
 ### Opting in
 
@@ -625,12 +626,13 @@ unknown value is graphite. Theme resolution: a recognised `sb-t` cookie, else
 `DefaultTheme`, else the skin default (graphite dark, iris **light**). The theme
 toggle keeps working in both skins.
 
-**Backward compatibility is byte-for-byte.** A panel that never sets `Skin`
-renders identical HTML (layout, login, MFA: goldens in `shell/testdata/`, captured
-before the skin existed), identical inline CSS, and requests no fonts. Iris CSS,
-tokens and `@font-face` are emitted only for a skinned page, every rule under
+**Backward compatibility is pixel-for-pixel.** A panel that never sets `Skin`
+renders the same pixels as before skins existed (layout, login, MFA; the goldens in
+`shell/testdata/` pin the HTML and the stylesheet links), links no skin stylesheet
+and requests no fonts. Iris CSS, tokens and `@font-face` are linked only for a
+skinned page, every rule under
 `:root[data-skin=iris]` / `:root.dark[data-skin=iris]`. `.btn-soft` is the one
-shared addition and lives in `pm7.css` (a static asset), so the HTML stays identical.
+shared addition and lives in `css/gp.css` (a static asset), so the HTML stays identical.
 A consumer's own `LoginTempl` is its own page and is not skinned.
 
 ### Settings area and the theme choice
@@ -682,7 +684,7 @@ action naming a different role panics), plus the guard and CSRF, so a page's wri
 than its reads. Role gating happens twice for reads: the route is `guard`ed (403 for a wrong role)
 and the nav only lists pages the role may open.
 
-**Primitives** (package `components`, styled in `pm7.css` for both skins, replacing
+**Primitives** (package `components`, styled in `css/gp.css` for both skins, replacing
 hand-rolled `set-section` / `set-row` / `sw` (go-nerv's own `nerv.css` defines those names, so go-panel's classes are namespaced `gp-set-*`, `gp-sw*`, `gp-seg-*`; a consumer migrates by swapping its markup for the components, not by overriding CSS)): `SettingsSection{Title, Subtitle, Rows, Body}`
 with `SettingsSectionView`, `SettingsRow{Label, Hint, Control}` (a zero row is skipped, a
 section with nothing to show renders nothing), `Switch{Action, Token, Fields, On, Label, ...}`
@@ -925,7 +927,7 @@ phone layout the strip simply wraps within the card.
 
 The three data-viz primitives. Pure SVG/CSS, no JS, no chart library
 (CSP/ТСПУ-safe). Their classes (`gp-ring*`, `gp-barlist*`, `gp-columns`,
-`gp-col-*`) live in `pm7.css`, not in the inlined stylesheet, so the chrome
+`gp-col-*`) live in `css/gp.css`, linked rather than inlined, so the chrome
 golden files do not move when a chart does. Colours are canon tokens only:
 `--track` for the track, `--text-faint` for other people's or past data (the
 exact number is always printed or in the aria-label, so the grey is never the

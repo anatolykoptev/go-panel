@@ -11,7 +11,7 @@ import (
 
 func oxfoundryRender(t *testing.T) string {
 	t.Helper()
-	return renderSkinned(t, skinPanel(shell.SkinOxfoundry, ""))
+	return pageCSS(t, renderSkinned(t, skinPanel(shell.SkinOxfoundry, "")))
 }
 
 // oxfoundryThemes returns the effective custom properties of the oxfoundry
@@ -59,14 +59,15 @@ func TestSkinOxfoundry_OffByDefault(t *testing.T) {
 	if !ok || s.DefaultTheme != shell.ThemeLight {
 		t.Fatalf("oxfoundry skin missing or not light by default: %+v", s)
 	}
-	html := oxfoundryRender(t)
+	html := renderSkinned(t, skinPanel(shell.SkinOxfoundry, ""))
 	if !strings.Contains(html, `class="light" data-skin="oxfoundry"`) {
 		t.Errorf("oxfoundry first visit must render light + data-skin; head: %.160s", html)
 	}
-	if strings.Contains(html, "Manrope") || strings.Contains(html, "manrope") {
+	css := pageCSS(t, html)
+	if strings.Contains(css, "Manrope") || strings.Contains(css, "manrope") {
 		t.Error("oxfoundry uses Inter only and must not request Manrope")
 	}
-	if !strings.Contains(html, "inter-latin-wght-normal.woff2") {
+	if !strings.Contains(css, "inter-latin-wght-normal.woff2") {
 		t.Error("oxfoundry page does not request Inter")
 	}
 	if login := getLogin(t, skinPanel(shell.SkinOxfoundry, "")); !strings.Contains(login, `data-skin="oxfoundry"`) {
@@ -95,7 +96,7 @@ var specTokens = []struct{ light, dark map[string]string }{{
 
 // TestSkinOxfoundry_TokensMatchTheSpec holds the shipped tokens to the spec.
 //
-// Mutation: change the light --accent in shell/skin_oxfoundry.templ to #0b5fd4
+// Mutation: change the light --accent in shell/internal/assets/static/css/skins/oxfoundry*.css to #0b5fd4
 // -> RED.
 func TestSkinOxfoundry_TokensMatchTheSpec(t *testing.T) {
 	light, dark := oxfoundryThemes(t)
@@ -117,7 +118,7 @@ func TestSkinOxfoundry_TokensMatchTheSpec(t *testing.T) {
 // can form, derived from the token set by irisPairs' naming rules, clears its
 // WCAG minimum (4.5:1 text, 3:1 UI) in BOTH renditions.
 //
-// Mutation: set the light --text-muted to #9aa0b8 in shell/skin_oxfoundry.templ
+// Mutation: set the light --text-muted to #9aa0b8 in shell/internal/assets/static/css/skins/oxfoundry*.css
 // -> muted on canvas/tile/soft drops under 4.5 -> RED.
 func TestSkinOxfoundry_ContrastAA(t *testing.T) {
 	light, dark := oxfoundryThemes(t)
@@ -150,7 +151,7 @@ var oxfoundrySel = regexp.MustCompile(`^:root\[data-skin=oxfoundry\]`)
 // renditions.
 //
 // Mutation: add text-transform:uppercase to the `.badge` rule in
-// shell/skin_oxfoundry.templ -> RED.
+// shell/internal/assets/static/css/skins/oxfoundry*.css -> RED.
 func TestSkinOxfoundry_RulesAreSentenceCaseAndTokenBound(t *testing.T) {
 	body := oxfoundryRender(t)
 	light, dark := oxfoundryThemes(t)
@@ -219,7 +220,7 @@ func subjectClass(part string) string {
 // gives that element or its variants (.badge, .badge-blue, ...).
 //
 // Mutation: restore `,:root[data-skin=oxfoundry] .card-focus .badge` to the
-// `.card-focus a{color:var(--on-night)}` rule in shell/skin_oxfoundry.templ
+// `.card-focus a{color:var(--on-night)}` rule in shell/internal/assets/static/css/skins/oxfoundry*.css
 // -> on-night text on the tinted badges (1.1-1.3:1) -> RED.
 func TestSkinOxfoundry_ForegroundOnlyRulesKeepTheirBackgrounds(t *testing.T) {
 	light, dark := oxfoundryThemes(t)
@@ -285,7 +286,7 @@ func foregroundOnlyViolations(css string, base []cssRule, light, dark map[string
 // read from the base stylesheet.
 //
 // Mutation: delete the `.crm-table[data-stack] td` line in the skin's
-// max-width:767px block (shell/skin_oxfoundry.templ) -> RED.
+// max-width:767px block (shell/internal/assets/static/css/skins/oxfoundry*.css) -> RED.
 func TestSkinOxfoundry_StackedTablesKeepTheirCompactSpacing(t *testing.T) {
 	want := map[string][2]string{} // selector -> {property, base value}
 	for _, r := range styleRules(t) {
@@ -330,7 +331,7 @@ func TestSkinOxfoundry_StackedTablesKeepTheirCompactSpacing(t *testing.T) {
 // or face as a canonical token are var() references, so one edit moves both.
 //
 // Mutation: write --font-display as a literal stack in the light block of
-// shell/skin_oxfoundry.templ -> RED.
+// shell/internal/assets/static/css/skins/oxfoundry*.css -> RED.
 func TestSkinOxfoundry_AliasesReferenceTheirSource(t *testing.T) {
 	body := oxfoundryRender(t)
 	oLight := blockTokens(t, body, ":root[data-skin=oxfoundry]{")

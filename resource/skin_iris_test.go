@@ -117,7 +117,7 @@ func TestSkin_PanelIrisDefaultsLightAndHonoursCookie(t *testing.T) {
 func TestSkin_PanelLoginIsSkinned(t *testing.T) {
 	p := skinPanel(shell.SkinIris, "")
 	html := getLogin(t, p)
-	if !strings.Contains(html, `class="light" data-skin="iris"`) || !strings.Contains(html, "/admin/static/fonts/inter-latin-wght-normal.woff2") {
+	if !strings.Contains(html, `class="light" data-skin="iris"`) || !strings.Contains(pageCSS(t, html), "url(../../fonts/inter-latin-wght-normal.woff2)") {
 		t.Errorf("login of an iris panel is not skinned; head: %.200s", html)
 	}
 	if h := getLogin(t, p, &http.Cookie{Name: shell.ThemeCookie, Value: "dark"}); !strings.Contains(h, `class="dark" data-skin="iris"`) {
@@ -169,17 +169,18 @@ func TestSkin_FontsServedFromThePanel(t *testing.T) {
 	}
 }
 
-// TestSkin_FontURLsFollowThePanelBasePath: Layout's skin font URLs use the
-// panel's mount, like login/MFA do (the pm7.css link keeps its own hardcode).
+// TestSkin_FontURLsFollowThePanelBasePath: the skin stylesheets are linked under
+// the panel's mount on the layout and on login, and the fonts they name are
+// relative to them, so they follow any mount.
 func TestSkin_FontURLsFollowThePanelBasePath(t *testing.T) {
 	a := auth.NewHMACAuth(auth.HMACConfig{Username: "a", Password: "b", HMACKey: []byte("test-hmac-key-32-bytes-long-here"), BasePath: "/ops"})
 	p := resource.New(resource.Config{Title: "T", BasePath: "/ops", Auth: a, Skin: shell.SkinIris})
 	html := renderSkinned(t, p)
-	if !strings.Contains(html, "url(/ops/static/fonts/inter-latin-wght-normal.woff2)") || strings.Contains(html, "url(/admin/static/fonts/") {
-		t.Error("layout font URLs do not follow BasePath")
+	if !strings.Contains(html, `href="/ops/static/css/skins/iris.css?v=`) || strings.Contains(html, "/admin/static/") {
+		t.Error("layout skin stylesheet does not follow BasePath")
 	}
-	if l := getLoginAt(t, p, "/ops/login"); !strings.Contains(l, "url(/ops/static/fonts/") {
-		t.Error("login font URLs do not follow BasePath")
+	if l := getLoginAt(t, p, "/ops/login"); !strings.Contains(l, `href="/ops/static/css/skins/iris.css?v=`) {
+		t.Error("login skin stylesheet does not follow BasePath")
 	}
 }
 
@@ -187,7 +188,7 @@ func TestSkin_FontURLsFollowThePanelBasePath(t *testing.T) {
 
 func irisRender(t *testing.T) string {
 	t.Helper()
-	return renderSkinned(t, skinPanel(shell.SkinIris, ""))
+	return pageCSS(t, renderSkinned(t, skinPanel(shell.SkinIris, "")))
 }
 
 // irisThemes returns the effective custom properties of iris light and dark,
@@ -328,7 +329,7 @@ func irisPairs(tokens map[string]string) []irisPair {
 // status dots) >= 3.
 //
 // Falsification (F3): set the iris LIGHT --text-muted to #9AA0B8 in
-// shell/skin_iris.templ -> muted on canvas/tile/soft drops under 4.5 -> RED.
+// shell/internal/assets/static/css/skins/iris*.css -> muted on canvas/tile/soft drops under 4.5 -> RED.
 func TestSkinIris_ContrastAA(t *testing.T) {
 	light, dark := irisThemes(t)
 	total := 0
@@ -440,7 +441,7 @@ func mustFloat(s string) float64 {
 // component marks it primary, must paint the soft pair, never --btn-primary-bg.
 //
 // Falsification: delete the `.queue-actions .btn-primary,.crm-table .btn-primary`
-// rule in shell/skin_iris.templ (the line right above the .btn-secondary rule)
+// rule in shell/internal/assets/static/css/skins/iris*.css (the line right above the .btn-secondary rule)
 // -> no soft rule for the primary row action -> RED.
 func TestSkinIris_RowActionsAreSoftNotInk(t *testing.T) {
 	var row strings.Builder
@@ -486,7 +487,7 @@ var (
 // kbd, samp, textarea), which must be explicitly restored to a true mono.
 //
 // Falsification: delete `--font-mono:var(--font-sans);` from the iris light
-// block (shell/skin_iris.templ, the line above --font-code) -> every mono
+// block (shell/internal/assets/static/css/skins/iris*.css, the line above --font-code) -> every mono
 // surface (.delta, .occ-head, the filter captions (.filter-caption), ...)
 // resolves to ui-monospace under iris -> RED. Delete the
 // `textarea[style*="--font-mono"]` rule -> the JSON textarea

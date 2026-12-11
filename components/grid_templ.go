@@ -18,7 +18,7 @@ import templruntime "github.com/a-h/templ/runtime"
 //	)
 //
 // Wraps each widget in order inside a single <div class="stat-grid">.
-// The .stat-grid CSS is defined in shell/styles.templ (added in Phase 1).
+// The .stat-grid CSS is defined in shell/internal/assets/static/css/gp.css (added in Phase 1).
 // Consumer usage pattern: p.RenderPage(w, r, "Dashboard", "dashboard", components.Grid(cards...))
 func Grid(widgets ...templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

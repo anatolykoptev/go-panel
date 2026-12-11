@@ -99,7 +99,7 @@ func TestTheme_DarkCookieRendersDark(t *testing.T) {
 // for the light palette — if the dark palette were still on bare :root, the
 // two --bg-base values would be identical.
 //
-// Falsification (F3): in shell/styles.templ, change the :root.dark selector
+// Falsification (F3): in shell/internal/assets/static/css/tokens.css, change the :root.dark selector
 // back to bare :root. Both :root blocks would then have the same selector;
 // the last one wins, so --bg-base would be the dark value in both. The test
 // checks that the bare-:root --bg-base differs from the :root.dark --bg-base,
@@ -111,7 +111,7 @@ func TestTheme_StylesheetHasBothPalettes(t *testing.T) {
 	if err := p.RenderPage(rec, req, "T", "", templ.Raw("")); err != nil {
 		t.Fatal(err)
 	}
-	body := rec.Body.String()
+	body := pageCSS(t, rec.Body.String())
 
 	// Must contain :root.dark selector (dark palette).
 	if !strings.Contains(body, ":root.dark{") {
@@ -240,7 +240,7 @@ func extractToken(body, blockStart, tokenPrefix string) string {
 // in the test, so editing the stylesheet without meeting the threshold
 // fails the test.
 //
-// Falsification (F4): in shell/styles.templ, set the light --text-secondary
+// Falsification (F4): in shell/internal/assets/static/css/tokens.css, set the light --text-secondary
 // to #8a8a8a. The --text-muted (alias of --text-secondary) on --bg-elevated pair drops below 4.5:1
 // < 4.5 → RED.
 func TestTheme_ContrastAA(t *testing.T) {
@@ -250,7 +250,7 @@ func TestTheme_ContrastAA(t *testing.T) {
 	if err := p.RenderPage(rec, req, "T", "", templ.Raw("")); err != nil {
 		t.Fatal(err)
 	}
-	body := rec.Body.String()
+	body := pageCSS(t, rec.Body.String())
 
 	tokens := parseLightRootTokens(t, body)
 

@@ -61,6 +61,14 @@ func TestAssetURL_ChangesWithBytes(t *testing.T) {
 	if u := shell.AssetURL(`"><script>`, "admin.js"); !strings.HasPrefix(u, "/admin/static/") {
 		t.Errorf("unsafe base was used: %q", u)
 	}
+	// A valid mount path with a tilde is kept (the panel serves its assets there);
+	// a protocol-relative base names another host and falls back.
+	if u := shell.AssetURL("/ops~team/static", "admin.js"); !strings.HasPrefix(u, "/ops~team/static/admin.js?v=") {
+		t.Errorf("valid base with a tilde was replaced: %q", u)
+	}
+	if u := shell.AssetURL("//evil.example/static", "admin.js"); !strings.HasPrefix(u, "/admin/static/") {
+		t.Errorf("protocol-relative base was used: %q", u)
+	}
 }
 
 // Falsification: serve every request as immutable (or none) -> one of the

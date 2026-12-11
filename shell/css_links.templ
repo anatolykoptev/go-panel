@@ -1,0 +1,9 @@
+package shell
+
+// cssLinks emits one stylesheet <link> per embedded file, under the panel's
+// static mount and with the content-hashed URL (immutable, cached).
+templ cssLinks(base string, files ...string) {
+	for _, f := range files {
+		<link rel="stylesheet" href={ AssetURL(base, f) }/>
+	}
+}

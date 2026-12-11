@@ -1,9 +1,6 @@
 package shell
 
 import (
-	"context"
-	"io"
-
 	"github.com/a-h/templ"
 )
 
@@ -53,11 +50,12 @@ type Skin struct {
 	// DefaultTheme is the theme the skin renders for an operator with no sb-t
 	// cookie and no Config.DefaultTheme.
 	DefaultTheme string
-	// Head emits the skin's <head> CSS for a full page (fonts, tokens, chrome);
-	// staticBase is the panel's static mount. nil = the skin adds nothing
+	// Head emits the <link>s to the skin's stylesheets for a full page (fonts,
+	// tokens, chrome); staticBase is the panel's static mount. nil = the skin adds nothing
 	// (graphite, the canon, is the base stylesheet itself).
 	Head func(staticBase string) templ.Component
-	// AuthHead is Head for the standalone login and MFA pages.
+	// AuthHead is Head for the standalone login and MFA pages (the skin's base
+	// stylesheet plus its auth rules, never the chrome).
 	AuthHead func(staticBase string) templ.Component
 }
 
@@ -76,10 +74,10 @@ var skinRegistry = []Skin{
 		Dark:         Swatch{Ground: "#0f1120", Tile: "#171a2c", Ink: "#eceef6", Accent: "#8b84ff"},
 		DefaultTheme: ThemeLight,
 		Head: func(base string) templ.Component {
-			return concat(templ.Raw(skinFontCSS(base)), irisTokens(), irisChrome())
+			return cssLinks(base, "css/skins/iris.css", "css/skins/iris-chrome.css")
 		},
 		AuthHead: func(base string) templ.Component {
-			return concat(templ.Raw(skinFontCSS(base)), irisTokens(), irisAuth())
+			return cssLinks(base, "css/skins/iris.css", "css/skins/iris-auth.css")
 		},
 	},
 	{
@@ -89,10 +87,10 @@ var skinRegistry = []Skin{
 		Dark:         Swatch{Ground: "#111418", Tile: "#191c20", Ink: "#e9ecef", Accent: "#5b9bf0"},
 		DefaultTheme: ThemeLight,
 		Head: func(base string) templ.Component {
-			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryChrome())
+			return cssLinks(base, "css/skins/oxfoundry.css", "css/skins/oxfoundry-chrome.css")
 		},
 		AuthHead: func(base string) templ.Component {
-			return concat(templ.Raw(skinInterFontCSS(base)), oxfoundryTokens(), oxfoundryAuth())
+			return cssLinks(base, "css/skins/oxfoundry.css", "css/skins/oxfoundry-auth.css")
 		},
 	},
 }
@@ -138,16 +136,4 @@ func SkinsNamed(names []string) []Skin {
 		}
 	}
 	return out
-}
-
-// concat renders the components one after another with nothing in between.
-func concat(parts ...templ.Component) templ.Component {
-	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		for _, p := range parts {
-			if err := p.Render(ctx, w); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }

@@ -375,7 +375,7 @@ func TestSettingsGear_SingleUserUsesCustomURLAndCollapsedGearLeavesTabOrder(t *t
 	if !strings.Contains(body, `href="/admin/prefs/"`) || strings.Contains(body, `class="sidebar-item sidebar-rail-only"`) && strings.Contains(body, `href="/admin/settings/"`) {
 		t.Error("the single-user Settings item ignores ProfileConfig.SettingsURL")
 	}
-	if !strings.Contains(body, ".sidebar.collapsed .sidebar-gear{display:none}") {
+	if !strings.Contains(pageCSS(t, body), ".sidebar.collapsed .sidebar-gear{display:none}") {
 		t.Error("the collapsed sidebar leaves the profile gear focusable")
 	}
 }

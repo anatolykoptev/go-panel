@@ -135,7 +135,7 @@ func TestListScrollRegion_FocusableAndNamed(t *testing.T) {
 // The sizing rules are the fix itself: a revert of the CSS leaves the markup
 // intact and the table broken, so assert the rules.
 // Falsification: delete the .col-compact rule or its white-space:nowrap in
-// shell/styles.templ -> RED; delete min-width on .col-primary -> RED.
+// shell/internal/assets/static/css/gp.css -> RED; delete min-width on .col-primary -> RED.
 func TestColumnKinds_CSSSizing(t *testing.T) {
 	rules := map[string]string{}
 	for _, r := range styleRules(t) {

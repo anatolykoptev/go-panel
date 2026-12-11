@@ -86,7 +86,7 @@ func rowDetailHref(d listPageData, row Row) string {
 
 // chipClass returns the filter-chip class list, adding "active" when value is
 // the one currently selected for key. Without this the selected chip renders
-// identically to the others: `.filter-chip.active` has existed in styles.templ
+// identically to the others: `.filter-chip.active` has existed in css/gp.css
 // since the chips did, and nothing applied it, so no admin list has ever shown
 // which filter is on.
 func chipClass(d listPageData, key, value string) string {

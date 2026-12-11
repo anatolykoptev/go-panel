@@ -48,7 +48,7 @@ to leave the framework.
   pages), `MountAction` (CSRF-checked POST targets), `MountSettings` / `AddSettingsPage` (settings
   area, ON by default), `MountTOTPEnrollment` (2FA self-service); `RequiredRole` role gating.
 - `shell/` — layout, sidebar (groups, badges, profile, collapse), login/MFA pages,
-  `styles.templ` (all CSS, inlined), skins (graphite, iris), embedded static assets.
+  embedded static assets including all CSS (`static/css/`: tokens, gp, brand, login, skins), skins (graphite, iris, oxfoundry).
 - `components/` — pure templ blocks: `Grid`/`StatCardView`/`KPIStrip`/`Sparkline`,
   `NoticeView`, `QueueList`/`QueueRowView`, `StepperView`, `FunnelView`, `Timeline`,
   `OccupancyBoard`, `UnitStrip`, `Switch` and the `Settings*`/`Theme*` primitives,

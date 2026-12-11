@@ -28,7 +28,7 @@ func cssRuleBody(t *testing.T, body, selector string) string {
 // carries; per-letter breaking (overflow-wrap:anywhere, word-break:break-all)
 // is what made the current tables read "Ter / ms / of / Ser / vice" at 390px.
 //
-// Mutation: in shell/styles.templ, drop `overflow-wrap:break-word` from the
+// Mutation: in shell/internal/assets/static/css/gp.css, drop `overflow-wrap:break-word` from the
 // .list-title rule → RED. Add `text-overflow:ellipsis` to it → RED.
 func TestListRowCSS_TitleWrapsAtWordBoundaries(t *testing.T) {
 	rule := cssRuleBody(t, renderedStyles(t), ".list-title{")
@@ -50,7 +50,7 @@ func TestListRowCSS_TitleWrapsAtWordBoundaries(t *testing.T) {
 // grid column and stacks under the title; the group padding tightens to the
 // spec's 18px.
 //
-// Mutation: in shell/styles.templ, drop the @media(max-width:640px) block →
+// Mutation: in shell/internal/assets/static/css/gp.css, drop the @media(max-width:640px) block →
 // RED.
 func TestListRowCSS_TrailingStacksAt640(t *testing.T) {
 	body := renderedStyles(t)
@@ -74,7 +74,7 @@ func TestListRowCSS_TrailingStacksAt640(t *testing.T) {
 // TestGroupCSS_SurfaceAndRadius — the group is the one container: raised
 // surface, radius 14 (the spec's .875rem), no border, 24px padding on desktop.
 //
-// Mutation: in shell/styles.templ, add `border:1px solid var(--border)` to the
+// Mutation: in shell/internal/assets/static/css/gp.css, add `border:1px solid var(--border)` to the
 // .group rule → RED.
 func TestGroupCSS_SurfaceAndRadius(t *testing.T) {
 	rule := cssRuleBody(t, renderedStyles(t), ".group{")

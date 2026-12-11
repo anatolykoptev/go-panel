@@ -31,11 +31,11 @@ func renderLayout(t *testing.T, ctx context.Context, nav []shell.NavItem) string
 
 // TestCollapsedCSSExists confirms the .sidebar.collapsed CSS rule is present
 // in the rendered layout.
-// Falsification: remove the .sidebar.collapsed block from styles.templ →
+// Falsification: remove the .sidebar.collapsed block from css/gp.css →
 // this test fails with "no .sidebar.collapsed CSS rule rendered".
 func TestCollapsedCSSExists(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar.collapsed") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar.collapsed") {
 		t.Fatal("inert-collapse bug: no .sidebar.collapsed CSS rule rendered")
 	}
 }
@@ -220,20 +220,20 @@ func TestTooltipSpanPresent(t *testing.T) {
 
 // TestTooltipCSSHiddenByDefault confirms the rendered CSS hides .sidebar-tooltip
 // by default (expanded mode — tooltip invisible when sidebar is open).
-// Falsification: remove .sidebar-tooltip{display:none} from styles.templ → FAIL.
+// Falsification: remove .sidebar-tooltip{display:none} from css/gp.css → FAIL.
 func TestTooltipCSSHiddenByDefault(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar-tooltip{display:none}") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar-tooltip{display:none}") {
 		t.Fatal("CSS must hide .sidebar-tooltip by default (expanded mode wayfinding off)")
 	}
 }
 
 // TestTooltipCSSShowOnCollapsedHover confirms the CSS reveals .sidebar-tooltip
 // on hover in collapsed mode — pure CSS, CSP-clean, no JS required.
-// Falsification: remove the hover rule from styles.templ → FAIL.
+// Falsification: remove the hover rule from css/gp.css → FAIL.
 func TestTooltipCSSShowOnCollapsedHover(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar.collapsed .sidebar-item:hover .sidebar-tooltip") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar.collapsed .sidebar-item:hover .sidebar-tooltip") {
 		t.Fatal("CSS must reveal .sidebar-tooltip on hover when sidebar is collapsed")
 	}
 }
@@ -244,10 +244,10 @@ func TestTooltipCSSShowOnCollapsedHover(t *testing.T) {
 // overflow:hidden ancestor; position:fixed is clipped only by ancestors that
 // establish a fixed-position containing block (transform/filter/perspective),
 // none of which exist on .sidebar.
-// Falsification: revert to position:absolute in styles.templ → FAIL.
+// Falsification: revert to position:absolute in css/gp.css → FAIL.
 func TestTooltipCSSFixedPositioning(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, "position:fixed") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, "position:fixed") {
 		t.Fatal("tooltip CSS must use position:fixed to escape .sidebar{overflow:hidden} clip; position:absolute is always clipped")
 	}
 }
@@ -257,13 +257,13 @@ func TestTooltipCSSFixedPositioning(t *testing.T) {
 // to its hovered sidebar item even though position:fixed positions relative
 // to the viewport rather than the item.
 // Without anchor(), all tooltips would stack at left:56px;top:0 (wrong).
-// Falsification: remove anchor(right) from styles.templ → FAIL.
+// Falsification: remove anchor(right) from css/gp.css → FAIL.
 func TestTooltipCSSAnchorPositioning(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, "anchor(right)") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, "anchor(right)") {
 		t.Fatal("tooltip CSS must use CSS anchor positioning anchor(right) for horizontal placement adjacent to the hovered item")
 	}
-	if !strings.Contains(html, "anchor(top)") {
+	if !strings.Contains(css, "anchor(top)") {
 		t.Fatal("tooltip CSS must use CSS anchor positioning anchor(top) for vertical alignment with the hovered item")
 	}
 }
@@ -457,13 +457,13 @@ func TestGroupItemsNested(t *testing.T) {
 
 // TestGroupCollapseCSSExists confirms the CSS rules for collapsed groups are
 // rendered (max-height transition borrowed from pm7).
-// Falsification: remove the group collapse CSS from styles.templ → FAIL.
+// Falsification: remove the group collapse CSS from css/gp.css → FAIL.
 func TestGroupCollapseCSSExists(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar-group[data-collapsed") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar-group[data-collapsed") {
 		t.Fatal("group collapse CSS rule must be present (pm7-borrowed max-height transition)")
 	}
-	if !strings.Contains(html, ".sidebar-group-items") {
+	if !strings.Contains(css, ".sidebar-group-items") {
 		t.Fatal("sidebar-group-items CSS rule must be present for transition container")
 	}
 }
@@ -513,22 +513,22 @@ func paddingLeftValue(t *testing.T, shorthand string) string {
 // TestOxfoundrySidebarGroupLabelAlignsWithItems confirms the oxfoundry group
 // label uses the same left inset as a sidebar item, and that the skin removes
 // the collapse caret (oxfoundry groups do not collapse).
-// Mutation: shell/skin_oxfoundry.templ CSS line
+// Mutation: shell/internal/assets/static/css/skins/oxfoundry*.css CSS line
 // `:root[data-skin=oxfoundry] .sidebar-group-label{padding:1rem .75rem .25rem}`
 // reverted to the base `.sidebar-group-label` inset -> the equality assertion goes RED.
 func TestOxfoundrySidebarGroupLabelAlignsWithItems(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinOxfoundry})
-	html := renderLayout(t, ctx, nil)
+	css := pageCSS(t, renderLayout(t, ctx, nil))
 
-	itemPadding := cssDeclaration(t, cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-item"), "padding")
-	labelPadding := cssDeclaration(t, cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-group-label"), "padding")
+	itemPadding := cssDeclaration(t, cssBlockForSelector(t, css, ":root[data-skin=oxfoundry] .sidebar-item"), "padding")
+	labelPadding := cssDeclaration(t, cssBlockForSelector(t, css, ":root[data-skin=oxfoundry] .sidebar-group-label"), "padding")
 	itemLeft := paddingLeftValue(t, itemPadding)
 	labelLeft := paddingLeftValue(t, labelPadding)
 	if labelLeft != itemLeft {
 		t.Fatalf("oxfoundry sidebar group label left padding %q != sidebar item left padding %q (label padding %q, item padding %q)", labelLeft, itemLeft, labelPadding, itemPadding)
 	}
 
-	after := cssBlockForSelector(t, html, ":root[data-skin=oxfoundry] .sidebar-group-label::after")
+	after := cssBlockForSelector(t, css, ":root[data-skin=oxfoundry] .sidebar-group-label::after")
 	if got := cssDeclaration(t, after, "content"); got != "none" {
 		t.Fatalf("oxfoundry sidebar group caret content = %q, want none", got)
 	}
@@ -675,13 +675,13 @@ func TestChildrenUseSameNavLinkMarkup(t *testing.T) {
 
 // TestSubmenuCSSExists confirms the Phase 5 submenu CSS rules are present in
 // the rendered layout (caret, children block, collapsed transition).
-// RED: removing the Phase 5 block from styles.templ → FAIL.
+// RED: removing the Phase 5 block from css/gp.css → FAIL.
 func TestSubmenuCSSExists(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar-children") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar-children") {
 		t.Fatal("Phase 5 CSS: .sidebar-children rule must be present")
 	}
-	if !strings.Contains(html, ".sidebar-parent") {
+	if !strings.Contains(css, ".sidebar-parent") {
 		t.Fatal("Phase 5 CSS: .sidebar-parent rule must be present")
 	}
 }
@@ -719,33 +719,33 @@ func TestMobileDrawerHamburgerAriaLabel(t *testing.T) {
 
 // TestMobileDrawerCSSPresent confirms the mobile overlay and media-query CSS
 // rules are rendered (pm7-borrowed, re-namespaced).
-// Falsification: remove the Phase 6 CSS block from styles.templ → FAIL.
+// Falsification: remove the Phase 6 CSS block from css/gp.css → FAIL.
 func TestMobileDrawerCSSPresent(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
-	if !strings.Contains(html, ".sidebar-overlay{") {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	if !strings.Contains(css, ".sidebar-overlay{") {
 		t.Fatal("mobile drawer CSS: .sidebar-overlay rule must be present")
 	}
-	if !strings.Contains(html, "@media(max-width:767px)") {
+	if !strings.Contains(css, "@media(max-width:767px)") {
 		t.Fatal("mobile drawer CSS: @media(max-width:767px) responsive rule must be present")
 	}
-	if !strings.Contains(html, ".sidebar--open{") {
+	if !strings.Contains(css, ".sidebar--open{") {
 		t.Fatal("mobile drawer CSS: .sidebar--open rule must be present")
 	}
 }
 
 // TestKPIStripPhoneGridCSS confirms the narrow-phone KPI strip wraps into a
 // two-column grid with 1px rules instead of remaining a horizontal scroller.
-// Mutation: shell/styles.templ CSS line
+// Mutation: shell/internal/assets/static/css/gp.css CSS line
 // `.kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}`
 // reverted to horizontal scrolling inside @media(max-width:640px) -> RED.
 func TestKPIStripPhoneGridCSS(t *testing.T) {
-	html := renderLayout(t, context.Background(), nil)
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
 	media := "@media(max-width:640px){"
-	start := strings.Index(html, media)
+	start := strings.Index(css, media)
 	if start < 0 {
 		t.Fatal("phone CSS: @media(max-width:640px) rule must be present")
 	}
-	phoneCSS := html[start:]
+	phoneCSS := css[start:]
 	for _, want := range []string{
 		".kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}",
 		".kpi-cell{border-left:0}",
@@ -852,13 +852,13 @@ func TestChrome_ZeroFields_GoldenStable(t *testing.T) {
 // dropping `container-type:inline-size` from `.kpi-strip` -> FAIL.
 func TestKPIValueScalesToItsCell(t *testing.T) {
 	ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: shell.SkinOxfoundry})
-	html := renderLayout(t, ctx, nil)
-	if got := cssDeclaration(t, cssBlockForSelector(t, html, ".kpi-strip"), "container-type"); got != "inline-size" {
+	css := pageCSS(t, renderLayout(t, ctx, nil))
+	if got := cssDeclaration(t, cssBlockForSelector(t, css, ".kpi-strip"), "container-type"); got != "inline-size" {
 		t.Fatalf(".kpi-strip container-type = %q, want inline-size (values size from the strip's width)", got)
 	}
 	for _, sel := range []string{".kpi-value", ":root[data-skin=oxfoundry] .kpi-value"} {
 		size := ""
-		for rest := html; ; {
+		for rest := css; ; {
 			i := strings.Index(rest, sel+"{")
 			if i < 0 {
 				break

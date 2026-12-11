@@ -29,6 +29,11 @@ func canonThemes(t *testing.T) map[string]map[string]string {
 	t.Helper()
 	body := renderedStyles(t)
 	light := blockTokens(t, body, ":root{")
+	// The token bridge maps Basecoat's names onto these tokens at :root; they
+	// resolve per theme like any alias, so they belong to the effective set.
+	for k, v := range blockTokens(t, cssText(t, "css/bridge.css"), ":root{") {
+		light[k] = v
+	}
 	dark := map[string]string{}
 	for k, v := range light {
 		dark[k] = v
@@ -93,7 +98,7 @@ func tokRef(name string) string {
 
 // G1 — every declared text/background pair clears 4.5:1 in BOTH themes.
 //
-// Falsification: set the dark --text-secondary to #5a5a5a in shell/styles.templ
+// Falsification: set the dark --text-secondary to #5a5a5a in shell/internal/assets/static/css/tokens.css
 // (:root.dark block) -> secondary text on every ground drops below 4.5 -> RED.
 func TestCanon_G1_DeclaredPairsAA(t *testing.T) {
 	grounds := []string{"--bg-deep", "--bg-base", "--bg-raised", "--bg-elevated"}
@@ -140,12 +145,7 @@ var ruleRe = regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`)
 // excluding the two theme token blocks.
 func styleRules(t *testing.T) []cssRule {
 	t.Helper()
-	body := renderedStyles(t)
-	i, j := strings.Index(body, "<style>"), strings.Index(body, "</style>")
-	if i < 0 || j < i {
-		t.Fatal("no inline <style> in rendered page")
-	}
-	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(body[i+len("<style>"):j], "")
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(renderedStyles(t), "")
 	var out []cssRule
 	for _, m := range ruleRe.FindAllStringSubmatch(css, -1) {
 		sel := strings.TrimSpace(m[1])
@@ -172,7 +172,7 @@ func decl(body, prop string) string {
 // both a background and a text colour (token or hex literal) is checked, so a
 // new component cannot ship a pair the hand-written list above never heard of.
 //
-// Falsification: in shell/styles.templ change .badge-red to
+// Falsification: in shell/internal/assets/static/css/gp.css change .badge-red to
 // color:var(--text-faint) -> faint on --negative-bg is ~2.4:1 -> RED.
 func TestCanon_G1b_RuleDerivedPairsAA(t *testing.T) {
 	rules := styleRules(t)
@@ -238,7 +238,7 @@ var varUse = regexp.MustCompile(`var\((--[a-zA-Z0-9_-]+)`)
 // a rule cannot reference a token nobody defined).
 //
 // Falsification: delete `--text-label:var(--text-secondary);` from the light
-// block in shell/styles.templ -> light AND dark lose it -> RED.
+// block in shell/internal/assets/static/css/gp.css -> light AND dark lose it -> RED.
 func TestCanon_G2_TokensResolveBothThemes(t *testing.T) {
 	themes := canonThemes(t)
 	used := map[string]bool{}
@@ -255,8 +255,11 @@ func TestCanon_G2_TokensResolveBothThemes(t *testing.T) {
 		want[n] = true
 	}
 	for n := range used {
-		if strings.HasPrefix(n, "--tone-") {
-			continue // set per-element by the .tone-* classes, not by the theme
+		if strings.HasPrefix(n, "--tone") || strings.HasPrefix(n, "--sw-") {
+			continue // set per-element (.tone-* classes, the notification level, the theme swatch), not by the theme
+		}
+		if n == "--font-display" {
+			continue // the skins' display face; graphite has none and the rules that read it fall back
 		}
 		if strings.HasPrefix(n, "--pm7-") {
 			continue // pm7.css owns the tail of its own vocabulary and its fallbacks
@@ -321,7 +324,7 @@ var (
 // G3 — no translucent background on a badge-like surface, and no violet
 // anywhere in the stylesheet.
 //
-// Falsification: give .badge-red an rgba(...) background in shell/styles.templ
+// Falsification: give .badge-red an rgba(...) background in shell/internal/assets/static/css/gp.css
 // -> the badge rule matches alphaFn -> RED. Change dark --special to #a78bfa
 // (hue 255 / sat 92%) -> the violet scan -> RED.
 func TestCanon_G3_NoRGBABadgesNoViolet(t *testing.T) {
@@ -354,9 +357,7 @@ func TestCanon_G3_NoRGBABadgesNoViolet(t *testing.T) {
 		}
 	}
 
-	body := renderedStyles(t)
-	i, j := strings.Index(body, "<style>"), strings.Index(body, "</style>")
-	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(body[i:j], "")
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(renderedStyles(t), "")
 	seen := 0
 	check := func(h, ctx string) {
 		seen++
@@ -411,7 +412,7 @@ func TestCanon_TypeFloor11px(t *testing.T) {
 // A disabled button states itself with an explicit colour pair, not with
 // opacity alone: opacity .5 on a light ground reads as a hover state.
 //
-// Falsification: in shell/styles.templ replace the .btn:disabled declarations
+// Falsification: in shell/internal/assets/static/css/gp.css replace the .btn:disabled declarations
 // with `opacity:.5;cursor:not-allowed;pointer-events:none` -> RED.
 func TestCanon_DisabledIsAnExplicitPair(t *testing.T) {
 	found := false
@@ -507,7 +508,7 @@ func TestCanon_Pm7HasNoStaleBlues(t *testing.T) {
 	}
 }
 
-// skinTokenBlocks renders a skin's <head> CSS and returns the light and dark
+// skinTokenBlocks renders a skin's <head> links and reads the CSS they name and returns the light and dark
 // token blocks it declares.
 func skinTokenBlocks(t *testing.T, sk shell.Skin) (light, dark map[string]string) {
 	t.Helper()
@@ -515,7 +516,7 @@ func skinTokenBlocks(t *testing.T, sk shell.Skin) (light, dark map[string]string
 	if err := sk.Head("/admin/static").Render(context.Background(), &b); err != nil {
 		t.Fatal(err)
 	}
-	css := b.String()
+	css := pageCSS(t, b.String())
 	return blockTokens(t, css, ":root[data-skin="+sk.Name+"]{"), blockTokens(t, css, ":root.dark[data-skin="+sk.Name+"]{")
 }
 
@@ -594,12 +595,12 @@ func TestCanon_DestructiveBadgeAA(t *testing.T) {
 // and that pair must clear 4.5:1 in every skin and theme.
 //
 // Falsification: delete `background-color:var(--negative-bg);color:var(--negative)`
-// from .gp-bell-badge in shell/notifications.templ -> the style assertion goes RED;
+// from .gp-bell-badge in css/gp.css -> the style assertion goes RED;
 // set iris --negative-bg to #ffdada -> the contrast assertion goes RED.
 func TestCanon_BellBadgeAA(t *testing.T) {
 	g := newNotifRig(t, twoUserSource(), nil)
 	body := g.get("u1", "/admin/things").Body.String()
-	if !strings.Contains(body, ".gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);") {
+	if !strings.Contains(pageCSS(t, body), ".gp-bell-badge{background-color:var(--negative-bg);color:var(--negative);") {
 		t.Fatal("the bell badge does not set the --negative on --negative-bg pair")
 	}
 	base := canonThemes(t)
