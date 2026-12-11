@@ -483,7 +483,7 @@ func TestCanon_ControlBordersAndTrackVisible(t *testing.T) {
 		}
 	}
 	// The three control families actually use the token (a token nobody reads guards nothing).
-	want := map[string]bool{"input.pm7-input": false, ".filter-chip{": false, ".btn-secondary{": false, ".funnel-track": false}
+	want := map[string]bool{"input.pm7-input": false, ".filter-chip{": false, ".btn-secondary{": false, ".btn[data-variant=secondary]": false, ".funnel-track": false}
 	for _, r := range styleRules(t) {
 		for k := range want {
 			if selListHas(r.sel, k) {
