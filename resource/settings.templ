@@ -31,7 +31,9 @@ templ passwordForm(d passwordFormData) {
 			<input class="pm7-input" id="pw-repeat" name="repeat_password" type="password" autocomplete="new-password" required maxlength="256"/>
 		</div>
 		<div>
-			<button type="submit" class="btn btn-primary">{ s.ChangePassword }</button>
+			@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+				{ s.ChangePassword }
+			}
 		</div>
 	</form>
 }
@@ -44,12 +46,12 @@ type settingsFlash struct {
 
 templ flashView(f settingsFlash) {
 	if f.Err != "" {
-		<div role="alert" style="margin-bottom:1rem">
+		<div class="gp-set-flash" role="alert">
 			@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: f.Err})
 		</div>
 	}
 	if f.OK != "" {
-		<div role="status" style="margin-bottom:1rem">
+		<div class="gp-set-flash" role="status">
 			@components.NoticeView(components.Notice{Level: components.NoticeInfo, Text: f.OK})
 		</div>
 	}
@@ -63,7 +65,9 @@ templ securityBody(flash settingsFlash, sections []components.SettingsSection) {
 }
 
 templ linkButton(href, label string) {
-	<a class="btn btn-secondary" href={ templ.SafeURL(href) }>{ label }</a>
+	@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: href}) {
+		{ label }
+	}
 }
 
 templ statusWord(text string) {
@@ -72,8 +76,12 @@ templ statusWord(text string) {
 
 templ linkPair(href1, label1, href2, label2 string) {
 	<span class="gp-set-actions">
-		<a class="btn btn-secondary" href={ templ.SafeURL(href1) }>{ label1 }</a>
-		<a class="btn btn-secondary" href={ templ.SafeURL(href2) }>{ label2 }</a>
+		@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: href1}) {
+			{ label1 }
+		}
+		@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: href2}) {
+			{ label2 }
+		}
 	</span>
 }
 
@@ -88,7 +96,9 @@ templ sessionsForm(d passwordFormData) {
 			<input class="pm7-input" id="ses-current" name="current_password" type="password" autocomplete="current-password" required maxlength="256"/>
 		</div>
 		<div>
-			<button type="submit" class="btn btn-secondary">{ s.SignOutOthersBtn }</button>
+			@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Type: "submit"}) {
+				{ s.SignOutOthersBtn }
+			}
 		</div>
 	</form>
 }
@@ -96,7 +106,7 @@ templ sessionsForm(d passwordFormData) {
 // signInAgain is the page after a change that could not keep this browser
 // signed in: it must not look like a success.
 templ signInAgain(msg, loginURL, label string) {
-	<div role="status" style="margin-bottom:1rem">
+	<div class="gp-set-flash" role="status">
 		@components.NoticeView(components.Notice{Level: components.NoticeWarn, Text: msg})
 	</div>
 	@linkButton(loginURL, label)

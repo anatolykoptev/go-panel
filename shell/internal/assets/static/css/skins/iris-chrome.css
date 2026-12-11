@@ -53,15 +53,15 @@
 :root[data-skin=iris] .filter-chip:hover{color:var(--text-primary);border-color:var(--border-control)}
 :root[data-skin=iris] .filter-chip.active{color:var(--brand-text);background:var(--brand-soft);border-color:var(--brand-soft);font-weight:600}
 :root[data-skin=iris] .btn{min-height:2.5rem;padding:.4375rem 1rem;border-radius:var(--radius);font-weight:600}
-:root[data-skin=iris] .btn-sm{min-height:2rem;padding:.25rem .75rem}
-:root[data-skin=iris] .btn-lg{min-height:3rem}
-:root[data-skin=iris] .queue-actions .btn-primary,:root[data-skin=iris] .crm-table .btn-primary{background:var(--brand-soft);color:var(--brand-text)}
-:root[data-skin=iris] .queue-actions .btn-primary:hover,:root[data-skin=iris] .crm-table .btn-primary:hover{background:var(--brand-soft);filter:brightness(.96)}
-:root[data-skin=iris] .btn-secondary{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
-:root[data-skin=iris] .btn-secondary:hover{background:var(--bg-elevated);border-color:var(--border-control)}
+:root[data-skin=iris] .btn-sm,:root[data-skin=iris] .btn[data-size=sm]{min-height:2rem;padding:.25rem .75rem}
+:root[data-skin=iris] .btn-lg,:root[data-skin=iris] .btn[data-size=lg]{min-height:3rem}
+:root[data-skin=iris] .queue-actions .btn-primary,:root[data-skin=iris] .queue-actions .btn[data-variant=primary],:root[data-skin=iris] .crm-table .btn-primary,:root[data-skin=iris] .crm-table .btn[data-variant=primary]{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=iris] .queue-actions .btn-primary:hover,:root[data-skin=iris] .queue-actions .btn[data-variant=primary]:hover,:root[data-skin=iris] .crm-table .btn-primary:hover,:root[data-skin=iris] .crm-table .btn[data-variant=primary]:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=iris] .btn-secondary,:root[data-skin=iris] .btn[data-variant=secondary]{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
+:root[data-skin=iris] .btn-secondary:hover,:root[data-skin=iris] .btn[data-variant=secondary]:hover{background:var(--bg-elevated);border-color:var(--border-control)}
 :root[data-skin=iris] .btn.btn-soft{background:var(--brand-soft);color:var(--brand-text)}
 :root[data-skin=iris] .btn.btn-soft:hover{background:var(--brand-soft);filter:brightness(.96)}
-:root[data-skin=iris] .btn-ghost{color:var(--brand-text)}
+:root[data-skin=iris] .btn-ghost,:root[data-skin=iris] .btn[data-variant=ghost]{color:var(--brand-text)}
 :root[data-skin=iris] .btn:disabled,:root[data-skin=iris] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=iris] input.pm7-input,:root[data-skin=iris] select.pm7-input,:root[data-skin=iris] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
 :root[data-skin=iris] .badge:not(:where([data-variant])){gap:.4375rem;padding:0;border:0;border-radius:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:600;letter-spacing:0;color:var(--neutral)}
@@ -83,13 +83,13 @@
 :root[data-skin=iris] .card-focus h2{font-size:1.875rem;line-height:1.15}
 :root[data-skin=iris] .card-focus .stat-label,:root[data-skin=iris] .card-focus .card-focus-sub{color:var(--on-night-2)}
 :root[data-skin=iris] .card-focus a,:root[data-skin=iris] .card-focus .badge{color:var(--on-night)}
-:root[data-skin=iris] .card-focus .btn-primary{background:var(--on-night);color:var(--night)}
-:root[data-skin=iris] .card-focus .btn-primary:hover{background:var(--on-night-2)}
+:root[data-skin=iris] .card-focus .btn-primary,:root[data-skin=iris] .card-focus .btn[data-variant=primary]{background:var(--on-night);color:var(--night)}
+:root[data-skin=iris] .card-focus .btn-primary:hover,:root[data-skin=iris] .card-focus .btn[data-variant=primary]:hover{background:var(--on-night-2)}
 @media(max-width:767px){
 	:root[data-skin=iris] .sidebar{background:var(--bg-deep);padding:0 .75rem}
 	:root[data-skin=iris] #content{padding:1.25rem 1rem 2rem}
 	:root[data-skin=iris] .page-header h2{font-size:1.5rem}
 	:root[data-skin=iris] .btn{min-height:2.75rem}
-	:root[data-skin=iris] .btn-sm{min-height:2.25rem}
+	:root[data-skin=iris] .btn-sm,:root[data-skin=iris] .btn[data-size=sm]{min-height:2.25rem}
 	:root[data-skin=iris] .queue-row{padding:1rem 1.25rem}
 }

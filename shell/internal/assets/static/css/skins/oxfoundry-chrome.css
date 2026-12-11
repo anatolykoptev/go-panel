@@ -52,15 +52,15 @@
 :root[data-skin=oxfoundry] .filter-chip:hover{color:var(--text-primary);background:var(--bg-elevated)}
 :root[data-skin=oxfoundry] .filter-chip.active{color:var(--brand-text);background:var(--brand-soft);font-weight:500}
 :root[data-skin=oxfoundry] .btn{min-height:2.5rem;padding:.4375rem 1rem;border-radius:var(--radius);font-weight:500}
-:root[data-skin=oxfoundry] .btn-sm{min-height:2rem;padding:.25rem .75rem}
-:root[data-skin=oxfoundry] .btn-lg{min-height:3rem}
-:root[data-skin=oxfoundry] .queue-actions .btn-primary,:root[data-skin=oxfoundry] .crm-table .btn-primary{background:var(--brand-soft);color:var(--brand-text)}
-:root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover{background:var(--brand-soft);filter:brightness(.96)}
-:root[data-skin=oxfoundry] .btn-secondary{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
-:root[data-skin=oxfoundry] .btn-secondary:hover{background:var(--bg-elevated);border-color:var(--border-control)}
+:root[data-skin=oxfoundry] .btn-sm,:root[data-skin=oxfoundry] .btn[data-size=sm]{min-height:2rem;padding:.25rem .75rem}
+:root[data-skin=oxfoundry] .btn-lg,:root[data-skin=oxfoundry] .btn[data-size=lg]{min-height:3rem}
+:root[data-skin=oxfoundry] .queue-actions .btn-primary,:root[data-skin=oxfoundry] .queue-actions .btn[data-variant=primary],:root[data-skin=oxfoundry] .crm-table .btn-primary,:root[data-skin=oxfoundry] .crm-table .btn[data-variant=primary]{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .queue-actions .btn[data-variant=primary]:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn[data-variant=primary]:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=oxfoundry] .btn-secondary,:root[data-skin=oxfoundry] .btn[data-variant=secondary]{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
+:root[data-skin=oxfoundry] .btn-secondary:hover,:root[data-skin=oxfoundry] .btn[data-variant=secondary]:hover{background:var(--bg-elevated);border-color:var(--border-control)}
 :root[data-skin=oxfoundry] .btn.btn-soft{background:var(--brand-soft);color:var(--brand-text)}
 :root[data-skin=oxfoundry] .btn.btn-soft:hover{background:var(--brand-soft);filter:brightness(.96)}
-:root[data-skin=oxfoundry] .btn-ghost{color:var(--brand-text)}
+:root[data-skin=oxfoundry] .btn-ghost,:root[data-skin=oxfoundry] .btn[data-variant=ghost]{color:var(--brand-text)}
 :root[data-skin=oxfoundry] .btn:disabled,:root[data-skin=oxfoundry] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=oxfoundry] input.pm7-input,:root[data-skin=oxfoundry] select.pm7-input,:root[data-skin=oxfoundry] textarea.pm7-input{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
 :root[data-skin=oxfoundry] .badge:not(:where([data-variant])){font-family:var(--font-sans);font-size:.8125rem;font-weight:500;letter-spacing:0}
@@ -69,8 +69,8 @@
 :root[data-skin=oxfoundry] .card-focus h2{font-size:1.75rem;line-height:1.15}
 :root[data-skin=oxfoundry] .card-focus .stat-label,:root[data-skin=oxfoundry] .card-focus .card-focus-sub{color:var(--on-night-2)}
 :root[data-skin=oxfoundry] .card-focus a{color:var(--on-night)}
-:root[data-skin=oxfoundry] .card-focus .btn-primary{background:var(--on-night);color:var(--night)}
-:root[data-skin=oxfoundry] .card-focus .btn-primary:hover{background:var(--on-night-2)}
+:root[data-skin=oxfoundry] .card-focus .btn-primary,:root[data-skin=oxfoundry] .card-focus .btn[data-variant=primary]{background:var(--on-night);color:var(--night)}
+:root[data-skin=oxfoundry] .card-focus .btn-primary:hover,:root[data-skin=oxfoundry] .card-focus .btn[data-variant=primary]:hover{background:var(--on-night-2)}
 @media(max-width:767px){
 	:root[data-skin=oxfoundry] .crm-table[data-stack] thead th,:root[data-skin=oxfoundry] .crm-table[data-stack] thead th:first-child{padding:0;border:0;background:transparent}
 	:root[data-skin=oxfoundry] .crm-table[data-stack] td,:root[data-skin=oxfoundry] .crm-table[data-stack] td:first-child{padding:.3125rem 1rem;border-bottom:0}
@@ -79,6 +79,6 @@
 	:root[data-skin=oxfoundry] #content{padding:1.25rem 1rem 2rem}
 	:root[data-skin=oxfoundry] .page-header h2{font-size:1.5rem}
 	:root[data-skin=oxfoundry] .btn{min-height:2.75rem}
-	:root[data-skin=oxfoundry] .btn-sm{min-height:2.25rem}
+	:root[data-skin=oxfoundry] .btn-sm,:root[data-skin=oxfoundry] .btn[data-size=sm]{min-height:2.25rem}
 	:root[data-skin=oxfoundry] .queue-row{padding:1rem 1.25rem}
 }

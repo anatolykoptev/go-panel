@@ -278,6 +278,11 @@
 .gp-set-body {
   margin-top: 1rem;
 }
+/* A one-shot flash above a sub-page: the margin used to be an inline style on
+   the wrapper in resource/settings.templ. */
+.gp-set-flash {
+  margin-bottom: 1rem;
+}
 @media (max-width: 767px) {
   .gp-set-layout {
     grid-template-columns: minmax(0, 1fr);
