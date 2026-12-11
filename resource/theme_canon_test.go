@@ -747,7 +747,7 @@ func skinActiveBadgeDecl(t *testing.T, skin string) (activeSel, activeColor, fal
 	}
 	for _, m := range ruleRe.FindAllStringSubmatch(string(b), -1) {
 		sel, body := strings.TrimSpace(m[1]), m[2]
-		if strings.Contains(sel, "[data-skin="+skin+"]") && strings.Contains(sel, ".pm7-sidebar-item--active") && strings.Contains(sel, ".sidebar-count") {
+		if strings.Contains(sel, "[data-skin="+skin+"]") && strings.HasSuffix(sel, ".pm7-sidebar-item--active .sidebar-count") {
 			activeSel = sel
 			activeColor = cleanDeclValue(decl(body, "color"))
 		}
@@ -789,7 +789,7 @@ func TestCanon_PmPrimaryLabelAA(t *testing.T) {
 //
 // Falsification: delete the active .sidebar-count rule from iris-chrome.css / oxfoundry-chrome.css -> the badge falls back to --text-muted on --pm7-primary at ~1.1:1 -> RED.
 func TestCanon_ActiveSidebarBadgeAA(t *testing.T) {
-	_, pmFGDecl := pm7ActiveRuleValues(t)
+	pmBGDecl, pmFGDecl := pm7ActiveRuleValues(t)
 	all := combos(t)
 	for _, skin := range []string{"iris", "oxfoundry"} {
 		sel, activeColor, fallbackColor := skinActiveBadgeDecl(t, skin)
@@ -806,7 +806,7 @@ func TestCanon_ActiveSidebarBadgeAA(t *testing.T) {
 			if !ok {
 				t.Fatalf("no %q combination", combo)
 			}
-			bg := mustHex(t, combo, tokens, "var(--pm7-primary)")
+			bg := mustHex(t, combo, tokens, pmBGDecl)
 			fgDecl := badgeDecl
 			if strings.EqualFold(fgDecl, "inherit") {
 				fgDecl = pmFGDecl
@@ -816,7 +816,7 @@ func TestCanon_ActiveSidebarBadgeAA(t *testing.T) {
 				continue
 			}
 			if r := wcagContrastRatio(fg, bg); r < 4.5 {
-				t.Errorf("%s: active badge colour %s (%s, from %q) on --pm7-primary (%s) = %.2f:1 < 4.5", combo, badgeDecl, fg, sel, bg, r)
+				t.Errorf("%s: active badge colour %s (%s, from %q) on the active fill %s (%s) = %.2f:1 < 4.5", combo, badgeDecl, fg, sel, pmBGDecl, bg, r)
 			}
 		}
 	}
