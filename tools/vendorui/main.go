@@ -41,7 +41,7 @@ func main() {
 		classes   = fs.String("classes", "", "keep: `pm7keep` or a comma-separated class list (no dots)")
 		layer     = fs.String("layer", "", "keep: wrap the output in @layer NAME")
 		fbFrom    = fs.String("fallbacks-from", "", "keep: CSS file whose --fallbacks-block ruleset supplies var() fallback literals")
-		fbBlock   = fs.String("fallbacks-block", ":root.dark", "keep: selector of the ruleset in --fallbacks-from that overrides its bare :root")
+		fbBlock   = fs.String("fallbacks-block", "", "keep: selector of the ruleset in --fallbacks-from that overrides its bare :root (default :root.dark)")
 		transform = fs.String("transform", "", "row: transform applied (default: verbatim / strip --class X)")
 	)
 	extraFB := map[string]string{}
@@ -98,8 +98,8 @@ func keepCSS(src []byte, preset, classes, layer, fbFrom, fbBlock string, extra m
 		if preset != "pm7" {
 			return nil, "", fmt.Errorf("unknown --preset %q", preset)
 		}
-		if classes != "" || layer != "" || len(extra) > 0 || fbFrom == "" {
-			return nil, "", errors.New("--preset pm7 takes --fallbacks-from and nothing else of --classes/--layer/--fallback")
+		if classes != "" || layer != "" || fbBlock != "" || len(extra) > 0 || fbFrom == "" {
+			return nil, "", errors.New("--preset pm7 takes --fallbacks-from and nothing else of --classes/--layer/--fallback/--fallbacks-block")
 		}
 		tok, err := os.ReadFile(fbFrom)
 		if err != nil {
@@ -117,6 +117,9 @@ func keepCSS(src []byte, preset, classes, layer, fbFrom, fbBlock string, extra m
 			b, err := os.ReadFile(fbFrom)
 			if err != nil {
 				return nil, "", err
+			}
+			if fbBlock == "" {
+				fbBlock = ":root.dark"
 			}
 			if opts.Fallbacks, err = VarBlock(b, ":root", fbBlock); err != nil {
 				return nil, "", err
