@@ -695,3 +695,22 @@ func TestCanon_PrimaryForegroundAA(t *testing.T) {
 		}
 	}
 }
+
+// TestCanon_PmPrimaryLabelAA: the active sidebar item is the pm7 primary fill with
+// the skin's --pm7-primary-foreground as its label; the pair clears 4.5:1 in every
+// skin and theme (iris dark and oxfoundry dark are pale fills with dark text).
+//
+// Falsification: set iris dark --pm7-primary-foreground to #ffffff -> white on
+// #8b84ff is under 4.5:1 -> RED.
+func TestCanon_PmPrimaryLabelAA(t *testing.T) {
+	for combo, tokens := range combos(t) {
+		fg, bg := mustHex(t, combo, tokens, "var(--pm7-primary-foreground)"), mustHex(t, combo, tokens, "var(--pm7-primary)")
+		if fg == "" || bg == "" {
+			t.Errorf("%s: --pm7-primary/-foreground do not resolve", combo)
+			continue
+		}
+		if r := wcagContrastRatio(fg, bg); r < 4.5 {
+			t.Errorf("%s: --pm7-primary-foreground %s on --pm7-primary %s = %.2f:1 < 4.5", combo, fg, bg, r)
+		}
+	}
+}

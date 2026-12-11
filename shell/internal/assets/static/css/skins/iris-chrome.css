@@ -11,9 +11,6 @@
 :root[data-skin=iris] .sidebar-item{padding:.5rem .75rem;margin-bottom:.125rem;border-left:0;border-radius:var(--radius);font-size:.875rem;font-weight:500;color:var(--text-secondary)}
 :root[data-skin=iris] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 :root[data-skin=iris] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
-:root[data-skin=iris] .sidebar-item.active{background:var(--bg-raised);color:var(--text-primary);font-weight:600;box-shadow:var(--shadow-pop)}
-:root[data-skin=iris] .sidebar-item.active .sidebar-icon{color:var(--brand)}
-:root[data-skin=iris] .sidebar a.pm7-sidebar-item--active{background-color:var(--bg-raised)!important;color:var(--text-primary)!important;font-weight:600}
 :root[data-skin=iris] .sidebar-count{padding:0;border:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:500;color:var(--text-muted)}
 :root[data-skin=iris] .sidebar-bottom{border-top:1px solid var(--border)}
 :root[data-skin=iris] .sidebar-profile{padding:.5rem .75rem .25rem}

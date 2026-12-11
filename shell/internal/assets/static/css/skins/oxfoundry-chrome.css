@@ -10,9 +10,6 @@
 :root[data-skin=oxfoundry] .sidebar-item{padding:.5rem .75rem;margin-bottom:.125rem;border-left:0;border-radius:8px;font-size:.875rem;font-weight:500;color:var(--text-secondary)}
 :root[data-skin=oxfoundry] .sidebar.collapsed .sidebar-item{padding-left:0;padding-right:0}
 :root[data-skin=oxfoundry] .sidebar-item:hover{color:var(--text-primary);background:var(--accent-glow)}
-:root[data-skin=oxfoundry] .sidebar-item.active{background:var(--brand-soft);color:var(--brand-text);border-radius:8px;font-weight:500;box-shadow:none}
-:root[data-skin=oxfoundry] .sidebar-item.active .sidebar-icon{color:var(--brand)}
-:root[data-skin=oxfoundry] .sidebar a.pm7-sidebar-item--active{background-color:var(--brand-soft)!important;color:var(--brand-text)!important;border-radius:8px;font-weight:500}
 :root[data-skin=oxfoundry] .sidebar-count{padding:0;border:0;background:transparent;font-family:var(--font-sans);font-size:.8125rem;font-weight:500;color:var(--text-muted)}
 :root[data-skin=oxfoundry] .sidebar-bottom{border-top:1px solid var(--border)}
 :root[data-skin=oxfoundry] .sidebar-profile{padding:.5rem .75rem .25rem}

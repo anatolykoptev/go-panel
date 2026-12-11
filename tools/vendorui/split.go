@@ -27,7 +27,7 @@ func SplitVars(in []byte) (vars, rest []byte, err error) {
 		head      string
 		raw       int // offset where the at-rule began, for @keyframes
 		keyframes bool
-		v, n     bytes.Buffer
+		v, n      bytes.Buffer
 	}
 	var (
 		stack    = []*frame{{}}
