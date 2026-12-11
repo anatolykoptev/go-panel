@@ -202,12 +202,26 @@ func TestSkinOxfoundry_RulesAreSentenceCaseAndTokenBound(t *testing.T) {
 	}
 }
 
-var lastCompound = regexp.MustCompile(`[^\s>+~]+$`)
+var (
+	lastCompound = regexp.MustCompile(`[^\s>+~]+$`)
+	buttonAttr   = regexp.MustCompile(`^\.btn\[data-(variant|size)=([a-z]+)\]`)
+)
 
 // subjectClass is the first class of a selector's subject (its last compound),
-// "" when the subject is a bare element.
+// "" when the subject is a bare element. components.Button's attribute form
+// names the same look as a legacy modifier, so `.btn[data-variant=primary]`
+// answers "btn-primary" and `.btn[data-size=sm]` answers "btn-sm"; otherwise a
+// twin would look like the bare `.btn` and every variant would match it.
 func subjectClass(part string) string {
-	m := regexp.MustCompile(`\.([a-zA-Z][\w-]*)`).FindStringSubmatch(lastCompound.FindString(strings.TrimSpace(part)))
+	subject := lastCompound.FindString(strings.TrimSpace(part))
+	if a := buttonAttr.FindStringSubmatch(subject); a != nil {
+		name := a[2]
+		if a[1] == "variant" && name == "destructive" {
+			name = "danger"
+		}
+		return "btn-" + name
+	}
+	m := regexp.MustCompile(`\.([a-zA-Z][\w-]*)`).FindStringSubmatch(subject)
 	if m == nil {
 		return ""
 	}
