@@ -72,11 +72,13 @@ func TestChrome_LinkedStylesheetsAreServed(t *testing.T) {
 					got = append(got, m[1][i+1:])
 				}
 			}
-			// go-panel's own files, in cascade order: tokens, the page's rules, the
-			// skin (base then chrome or auth), then brand (only for a branded panel).
+			// go-panel's own files, in cascade order: tokens, gp.css (the components:
+			// .btn variants and .notice, used by the auth pages too), the auth pages'
+			// own rules, the skin (base then chrome or auth), then brand (only for a
+			// branded panel).
 			want := []string{"css/tokens.css", "css/gp.css"}
 			if page != "layout" {
-				want = []string{"css/tokens.css", "css/login.css"}
+				want = append(want, "css/login.css")
 			}
 			if skin != "" {
 				kind := "-chrome"
