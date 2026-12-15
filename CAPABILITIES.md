@@ -32,6 +32,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Custom detail section body | opt-in | `resource.DetailSection{Content: c}` | - | The consumer supplies the section component. | `TestDetailSectionContent` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
+| Multipart uploads on POST actions | opt-in | `ActionSpec.Upload = &resource.UploadPolicy{MaxBytes: 8 << 20, Fields: []string{"file"}}` | - | The app chooses the body limit and file fields, validates files and owns storage. | `TestMountAction_Upload` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
 | Trash page and undo toast | opt-in | `Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)` | - | Needs the consumer's soft-delete data; a hard delete has nothing to restore. | - |
 
