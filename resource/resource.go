@@ -73,16 +73,18 @@ const (
 	tenantAuthzDefaultWarning = "panel: tenant authorization not configured, defaulting to GlobalOnlyAuthorizer"
 )
 
-// Cell is one table cell value.
+// Cell is one table cell. Content wins over trusted HTML, then plain Value.
+// Only plain text in the first column receives the automatic detail link.
 type Cell struct {
 	Value string
 	HTML  bool // when true, Value is rendered as raw HTML (must be trusted/escaped by caller)
 	// Sub is an optional second line under Value, muted and one line (a label's
-	// operator, a name's e-mail). Always escaped text; ignored when HTML is set.
+	// operator, a name's e-mail). Escaped text, ignored for raw HTML.
 	Sub string
 	// Title is the tooltip. Empty falls back to Value for text long enough to be
 	// clipped (see TimeCell, which puts the ISO instant here).
-	Title string
+	Title   string
+	Content templ.Component // rendered in the request context
 }
 
 // Row is one table row in a list response.
@@ -146,18 +148,14 @@ type DetailTable struct {
 }
 
 // DetailSection is one logical card / group on the Detail page.
-// A section has an optional title and any of: a list of Items, a Table, or a
-// RawHTML block. RawHTML takes precedence: when non-empty it wins and NEITHER
-// Items nor Table render. Otherwise Items render first (the existing
-// label/value summary) and then the Table — a summary line above its table is
-// the intended shape. RawHTML is for consumer-supplied pre-rendered HTML panels
-// (e.g. a two-column fit-card); it must never contain raw DB/user text — escape
-// before embedding.
+// Content replaces the section body. Otherwise trusted RawHTML wins over
+// Items followed by Table. Title is independent of the body.
 type DetailSection struct {
 	Title   string
 	Items   []DetailItem
 	Table   DetailTable
 	RawHTML string // consumer-supplied HTML; must be safe (XSS-free) before use
+	Content templ.Component
 }
 
 // ListQuery is the safe, resolved query handed to the Lister closure.

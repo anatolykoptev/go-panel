@@ -71,16 +71,6 @@ func rowDetailHref(d listPageData, row Row) string {
 	return rowPath(d, row.ID, "")
 }
 
-// colLabel is the column header text for the cell at index i; it feeds the
-// data-label attribute the narrow-screen stacked-card CSS prints before the
-// value. Out-of-range (extra cells) returns "" and the CSS prints no label.
-func colLabel(d listPageData, i int) string {
-	if i < len(d.Resource.Sort.Columns) {
-		return d.Resource.Sort.Columns[i].Label
-	}
-	return ""
-}
-
 // listPageContent renders the full list page content (page header + filter bar + table + pagination).
 // Wrapped by Layout for non-htmx requests; used directly for htmx fragment swap.
 templ listPageContent(d listPageData) {
@@ -124,10 +114,7 @@ templ listPageContent(d listPageData) {
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
 		@filterBar(d)
-		<div class="crm-table-scroll" role="region" tabindex="0" aria-label={ d.Resource.Title }>
-			@listTable(d)
-		</div>
-		@pagination(d)
+		@TableView(listSpec(d))
 	</div>
 }
 
@@ -135,137 +122,61 @@ templ listRowsFragment(d listPageData) {
 // plus an out-of-band replacement of the pagination block so the page
 // counter and the Load-more link advance with the appended page.
 templ listRowsAppend(d listPageData) {
-	@listRows(d)
+	@tableRows(listSpec(d))
 	<div id={ d.Resource.Name + "-pagination" } hx-swap-oob="outerHTML">
 		@paginationInner(d)
 	</div>
 }
 
-// listTable renders the sortable table with headers and rows.
-templ listTable(d listPageData) {
+// listSortLink keeps the full-page fallback and fragment target together.
+templ listSortLink(d listPageData, col admintable.Column) {
 	{{ nav := d.navigation() }}
-	{{ s := i18n.From(ctx) }}
-	<table class="crm-table" data-stack="cards" id={ d.Resource.Name + "-table" }>
-		<thead>
-			<tr>
-				for i, col := range d.Resource.Sort.Columns {
-					<th class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colHeaderStyle(col) }>
-						if col.Sortable {
-							{{ query := sortQuery(d, col.Key) }}
-							<a
-								class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
-								href={ nav.path + query }
-								hx-get={ nav.fragment + query }
-								hx-target={ nav.target }
-								hx-swap="outerHTML"
-								hx-push-url="true"
-							>
-								{ col.Label }
-								<span class="crm-th-arrow" aria-hidden="true">{ sortArrow(d.SortState, col.Key) }</span>
-							</a>
-						} else {
-							{ col.Label }
-						}
-					</th>
-				}
-				if d.Resource.Writer != nil {
-					<th class="col-actions"></th>
-				}
-				if len(d.Resource.RowActions) > 0 {
-					<th style="width:1%"></th>
-				}
-			</tr>
-		</thead>
-		<tbody>
-			if len(d.Rows) == 0 {
-				<tr>
-					<td
-						colspan={ listColspan(d) }
-						class="crm-table-empty"
-					>
-						{ s.NoResults }
-					</td>
-				</tr>
-			}
-			@listRows(d)
-		</tbody>
-	</table>
+	{{ query := sortQuery(d, col.Key) }}
+	<a
+		class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
+		href={ nav.path + query }
+		hx-get={ nav.fragment + query }
+		hx-target={ nav.target }
+		hx-swap="outerHTML"
+		hx-push-url="true"
+	>
+		{ col.Label }
+		<span class="crm-th-arrow" aria-hidden="true">{ sortArrow(d.SortState, col.Key) }</span>
+	</a>
 }
 
-// listRows renders the data <tr> rows shared by the full table body and the
-// Load-more append fragment (parity by construction, edit column included).
-templ listRows(d listPageData) {
-	for _, row := range d.Rows {
-		@listRow(d, row)
+templ listActions(d listPageData, row Row) {
+	{{ s := i18n.From(ctx) }}
+	if d.Resource.Writer != nil {
+		<td class="col-actions">
+			<a class="row-edit" href={ rowPath(d, row.ID, "/edit") }>{ s.Edit }</a>
+			if d.Resource.Writer.Restore != nil && d.CSRFToken != "" {
+				<button
+					type="button"
+					class="row-delete"
+					hx-post={ rowPath(d, row.ID, "/delete") }
+					hx-vals={ csrfVals(d.CSRFToken) }
+					hx-target="closest tr"
+					hx-swap="outerHTML"
+					aria-label={ s.DeleteRowLabel(row.ID) }
+				>{ s.Delete }</button>
+			}
+		</td>
 	}
-}
-
-// listRow renders ONE data row.
-//
-// Extracted from listRows so the delete handler can swap a single <tr> and get
-// markup identical to the full-page render. Two templates that "look the same"
-// drift, and the drift shows only in the swapped row — next to its unswapped
-// neighbours, which is the one place nobody has a baseline for.
-templ listRow(d listPageData, row Row) {
-	{{ s := i18n.From(ctx) }}
-	{{ detailHref := rowDetailHref(d, row) }}
-	<tr class={ templ.KV("row-emphasis", row.Emphasis) }>
-		for i, cell := range row.Cells {
-			if i == 0 && detailHref != "" {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
-					// Plain string, never templ.SafeURL: SafeURL is the opt-OUT
-					// of templ's URL sanitiser, so casting a consumer-supplied
-					// Row.Href to it renders javascript: verbatim in the href.
-					<span class="cell-text" title={ cellTitle(cell) }><a class="row-name" href={ detailHref }>{ cell.Value }</a></span>
-					@cellSub(cell)
-				</td>
-			} else if cell.HTML {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>@templ.Raw(cell.Value)</td>
-			} else {
-				<td class={ colClass(d.Resource.Sort.Columns, d.Resource.ColumnKinds, i) } style={ colCellStyle(d, i) } data-label={ colLabel(d, i) }>
-					<span class="cell-text" title={ cellTitle(cell) }>{ cell.Value }</span>
-					@cellSub(cell)
-				</td>
-			}
-		}
-		if d.Resource.Writer != nil {
-			<td class="col-actions">
-				<a class="row-edit" href={ rowPath(d, row.ID, "/edit") }>{ s.Edit }</a>
-				if d.Resource.Writer.Restore != nil && d.CSRFToken != "" {
-					<button
-						type="button"
-						class="row-delete"
-						hx-post={ rowPath(d, row.ID, "/delete") }
-						hx-vals={ csrfVals(d.CSRFToken) }
-						hx-target="closest tr"
-						hx-swap="outerHTML"
-						aria-label={ s.DeleteRowLabel(row.ID) }
-					>{ s.Delete }</button>
-				}
-			</td>
-		}
-		if len(d.Resource.RowActions) > 0 {
-			<td class="row-actions" style="text-align:right;white-space:nowrap">
-				if d.ActionToken != "" {
-					for _, a := range rowActionsFor(d.Resource, row) {
-						{{ target := rowActionTarget(d, a, row) }}
-						if target != "" {
-							<form method="post" action={ target } style="display:inline" { rowActionConfirm(a, row)... }>
-								<input type="hidden" name={ csrfFormField } value={ d.ActionToken }/>
-								<button type="submit" class={ rowActionClass(a.Tone) }>{ a.Label }</button>
-							</form>
-						}
+	if len(d.Resource.RowActions) > 0 {
+		<td class="row-actions" style="text-align:right;white-space:nowrap">
+			if d.ActionToken != "" {
+				for _, a := range rowActionsFor(d.Resource, row) {
+					{{ target := rowActionTarget(d, a, row) }}
+					if target != "" {
+						<form method="post" action={ target } style="display:inline" { rowActionConfirm(a, row)... }>
+							<input type="hidden" name={ csrfFormField } value={ d.ActionToken }/>
+							<button type="submit" class={ rowActionClass(a.Tone) }>{ a.Label }</button>
+						</form>
 					}
 				}
-			</td>
-		}
-	</tr>
-}
-
-// cellSub is the muted second line of a cell, when it has one.
-templ cellSub(c Cell) {
-	if c.Sub != "" {
-		<span class="cell-sub" title={ c.Sub }>{ c.Sub }</span>
+			}
+		</td>
 	}
 }
 
@@ -372,40 +283,4 @@ func sortArrow(st admintable.State, key string) string {
 		return "▲"
 	}
 	return "▼"
-}
-
-// colHeaderStyle builds the inline style for a <th> element from Column.Width and Column.Align.
-// Returns an empty string when neither is set (no style attribute rendered).
-func colHeaderStyle(col admintable.Column) string {
-	s := ""
-	if col.Width != "" {
-		s += "width:" + col.Width + ";"
-	}
-	if col.Align != "" {
-		s += "text-align:" + col.Align + ";"
-	}
-	return s
-}
-
-// colCellStyle builds the inline style for a <td> element using the column at index i.
-// Out-of-bounds index (extra cells) returns an empty string safely.
-func colCellStyle(d listPageData, i int) string {
-	return colCellStyleAt(d.Resource.Sort.Columns, i)
-}
-
-// colCellStyleAt is colCellStyle over a bare column slice, so the Trash table —
-// which renders another resource's columns without that resource's
-// listPageData — styles its cells through the SAME code the list uses. Two
-// functions drawing "the same" cell drift, and the drift shows only on the page
-// nobody has a baseline for.
-func colCellStyleAt(cols []admintable.Column, i int) string {
-	if i >= len(cols) {
-		return ""
-	}
-	col := cols[i]
-	s := ""
-	if col.Align != "" {
-		s += "text-align:" + col.Align + ";"
-	}
-	return s
 }
