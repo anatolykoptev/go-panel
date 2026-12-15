@@ -34,6 +34,7 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -2131,10 +2132,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		// Combine WHERE conditions.
 		finalConds := combineConds(whereConds, tenantCond)
 
-		// Paging.
-		page := max(1, parseIntParam(q.Get("page"), 1))
-		pageSize := clampInt(parseIntParam(q.Get("per_page"), defaultPageSize), 1, maxPageSize)
-		offset := (page - 1) * pageSize
+		paging := normalizePagination(q.Get("page"), q.Get("per_page"), defaultPageSize, 0)
 
 		view := r.resolveView(q.Get("view"))
 
@@ -2143,8 +2141,8 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			WhereConds: finalConds,
 			WhereArgs:  whereArgs,
 			Tenant:     t,
-			Limit:      pageSize,
-			Offset:     offset,
+			Limit:      paging.limit,
+			Offset:     paging.offset,
 			View:       view,
 			Filters:    structuredFilters(r.Filter, q),
 		}
@@ -2168,14 +2166,15 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			}
 		}
 
-		totalPages := max(1, (total+pageSize-1)/pageSize)
+		// Round up without adding to a potentially MaxInt total.
+		totalPages := min(paging.maxPage, 1+(max(1, total)-1)/paging.size)
 
 		data := listPageData{
 			Resource:    r,
 			Rows:        rows,
 			SortState:   sortState,
-			Page:        page,
-			PageSize:    pageSize,
+			Page:        paging.page,
+			PageSize:    paging.size,
 			Total:       total,
 			TotalPages:  totalPages,
 			BasePath:    p.basePath,
@@ -2241,25 +2240,35 @@ func combineConds(a, b string) string {
 	}
 }
 
-func parseIntParam(s string, def int) int {
-	if s == "" {
-		return def
-	}
-	v, err := strconv.Atoi(s)
-	if err != nil || v < 1 {
-		return def
-	}
-	return v
+type paginationWindow struct {
+	page, maxPage       int
+	size, limit, offset int
 }
 
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
+// normalizePagination bounds the entire fetch before multiplying, so even
+// offset+limit fits in int. Lookahead rows count toward the fetch but never
+// advance the page stride. An empty perPage keeps the configured size.
+func normalizePagination(rawPage, perPage string, size, lookahead int) paginationWindow {
+	if perPage != "" {
+		size = min(parseIntParam(perPage, size), maxPageSize)
 	}
-	if v > hi {
-		return hi
+	size = min(size, math.MaxInt-lookahead)
+	maxPage := (math.MaxInt - lookahead) / size
+	page := min(parseIntParam(rawPage, 1), maxPage)
+	return paginationWindow{
+		page: page, maxPage: maxPage, size: size,
+		limit: size + lookahead, offset: (page - 1) * size,
 	}
-	return v
+}
+
+func parseIntParam(s string, def int) int {
+	// ParseInt saturates on range errors. Keep that bound for huge positive
+	// inputs so the caller can clamp them like any other oversized value.
+	v, err := strconv.ParseInt(s, 10, 0)
+	if v < 1 || (err != nil && !errors.Is(err, strconv.ErrRange)) {
+		return def
+	}
+	return int(v)
 }
 
 func max(a, b int) int {
