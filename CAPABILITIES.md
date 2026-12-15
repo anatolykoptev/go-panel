@@ -26,6 +26,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
+| Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |

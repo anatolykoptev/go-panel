@@ -243,7 +243,7 @@ func validateFields(s Strings, fields []Field, values map[string]string) formErr
 	errs := make(formErrors)
 	for _, fld := range fields {
 		val := values[fld.Key]
-		if fld.Required && val == "" {
+		if fld.Required && (val == "" || (fld.Kind == FieldCheckbox && !checkboxChecked(val))) {
 			errs[fld.Key] = s.FieldRequired(fld.Label)
 			continue
 		}
@@ -337,9 +337,12 @@ func validateJSON(s Strings, fld Field, val string) string {
 	return ""
 }
 
+func checkboxChecked(val string) bool {
+	return val == checkboxTrue || val == "on" || val == "1"
+}
+
 func validateCheckbox(fld Field, val string) string {
-	switch val {
-	case checkboxTrue, "false", "on", "1", "0":
+	if checkboxChecked(val) || val == "false" || val == "0" {
 		return ""
 	}
 	return fld.Label + " must be a boolean"

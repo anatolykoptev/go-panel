@@ -33,6 +33,7 @@ const (
 
 const (
 	colName     = "name"
+	labelName   = "Name"
 	colCategory = "category"
 	colStatus   = "status"
 )
@@ -207,7 +208,7 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 		Group: "Content",
 		Sort: admintable.Spec{
 			Columns: []admintable.Column{
-				{Key: colName, Label: "Name", Sortable: true, SQLExpr: "p.name"},
+				{Key: colName, Label: labelName, Sortable: true, SQLExpr: "p.name"},
 				{Key: colCategory, Label: "Category", Sortable: true, SQLExpr: "p.category_slug"},
 				{Key: colStatus, Label: "Status", Sortable: false, SQLExpr: "p.status"},
 			},

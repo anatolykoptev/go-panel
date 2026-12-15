@@ -1,0 +1,97 @@
+package components
+
+// PageHeaderOpts supplies the page heading and optional supporting text.
+// Children are trailing actions, typically a Toolbar.
+type PageHeaderOpts struct {
+	Title    string
+	Subtitle string
+	Attrs    templ.Attributes
+}
+
+// ToolbarOpts configures a wrapping group of controls. Set aria-label in
+// Attrs to distinguish groups. Each control retains its native tab stop.
+type ToolbarOpts struct {
+	Attrs templ.Attributes
+}
+
+// EmptyStateOpts describes an empty view. Children offer a next step.
+type EmptyStateOpts struct {
+	Title       string
+	Description string
+	Attrs       templ.Attributes
+}
+
+// StackOpts arranges children vertically. Gap defaults to group spacing.
+// Narrow limits the stack to a readable line length for forms and prose.
+type StackOpts struct {
+	Gap    Size
+	Narrow bool
+	Attrs  templ.Attributes
+}
+
+// Layout owns its geometry. Keep htmx, accessibility and targeting attributes.
+func layoutOwned(keys ...string) map[string]bool {
+	owned := map[string]bool{"class": true, "style": true}
+	for _, key := range keys {
+		owned[key] = true
+	}
+	return owned
+}
+
+var blockOwned = layoutOwned()
+var toolbarOwned = layoutOwned("role")
+var stackOwned = layoutOwned("data-gap", "data-narrow")
+
+templ PageHeader(o PageHeaderOpts) {
+	<header class="page-header gp-page-header" { mergeAttrs(nil, o.Attrs, blockOwned)... }>
+		<div>
+			if o.Title != "" {
+				<h2>{ o.Title }</h2>
+			}
+			if o.Subtitle != "" {
+				<p>{ o.Subtitle }</p>
+			}
+		</div>
+		{ children... }
+	</header>
+}
+
+// Toolbar groups independent controls without requiring arrow-key navigation.
+templ Toolbar(o ToolbarOpts) {
+	<div class="gp-toolbar" role="group" { mergeAttrs(nil, o.Attrs, toolbarOwned)... }>
+		{ children... }
+	</div>
+}
+
+templ EmptyState(o EmptyStateOpts) {
+	<div class="empty gp-empty" { mergeAttrs(nil, o.Attrs, blockOwned)... }>
+		if o.Title != "" || o.Description != "" {
+			<header>
+				if o.Title != "" {
+					<h3>{ o.Title }</h3>
+				}
+				if o.Description != "" {
+					<p>{ o.Description }</p>
+				}
+			</header>
+		}
+		{ children... }
+	</div>
+}
+
+func stackAttrs(o StackOpts) templ.Attributes {
+	attrs := mergeAttrs(nil, o.Attrs, stackOwned)
+	if knownSizes[o.Gap] {
+		attrs["data-gap"] = string(o.Gap)
+	}
+	if o.Narrow {
+		attrs["data-narrow"] = "true"
+	}
+	return attrs
+}
+
+templ Stack(o StackOpts) {
+	<div class="gp-stack" { stackAttrs(o)... }>
+		{ children... }
+	</div>
+}
