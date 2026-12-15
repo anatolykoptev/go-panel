@@ -1142,11 +1142,8 @@ func rowsHandler(listPath string, listHandler func(http.ResponseWriter, *http.Re
 		w.Header().Add("Vary", "HX-Request")
 		vals := req.URL.Query()
 		appendMode := vals.Get("append") == "1"
-		vals.Del("append")
-		// restorable re-shows the undo toast; a page URL must not carry it.
-		vals.Del("restorable")
 		pageURL := listPath
-		if enc := vals.Encode(); enc != "" {
+		if enc := bookmarkValues(vals).Encode(); enc != "" {
 			pageURL += "?" + enc
 		}
 		if !isFragmentRequest(req) {

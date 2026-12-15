@@ -16,7 +16,7 @@ templ PagerView(p Pager) {
 }
 
 templ pager(nav listNavigation, w paginationWindow, total int, appendTarget string) {
-	if nav.path != "" && total > w.size {
+	if nav.path != "" && (total > w.size || (w.page > 1 && total > 0)) {
 		{{ pages := min(w.maxPage, 1+(total-1)/w.size) }}
 		<nav class="pagination">
 			if w.page > 1 {
@@ -28,7 +28,7 @@ templ pager(nav listNavigation, w paginationWindow, total int, appendTarget stri
 				{{ next := nav.pageQuery(w.page + 1) }}
 				@pagerLink(nav.path+next, nav.fragment+next, nav.target, false)
 				if appendTarget != "" {
-					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=1" } hx-target={ appendTarget } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
+					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=1" } hx-target={ appendTarget } hx-sync={ nav.target + ":drop" } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
 				}
 			}
 		</nav>
@@ -41,6 +41,7 @@ templ pagerLink(href, fragment, target string, previous bool) {
 		if target != "" {
 			hx-get={ fragment }
 			hx-target={ target }
+			hx-sync={ target + ":replace" }
 			hx-swap="outerHTML"
 			hx-push-url="true"
 		}
@@ -67,8 +68,7 @@ type FilterBarOptions struct {
 	Groups          []FilterGroup
 }
 
-// FilterBar renders independent GET forms. Each replaces only its own key,
-// preserves other selections (including repeated values) and resets paging.
+// FilterBar submits all live selections together and resets paging.
 templ FilterBar(o FilterBarOptions) {
 	@filterGroups(localNavigation(o.BaseURL, o.Target), o.Groups)
 }
@@ -107,41 +107,50 @@ func firstLabel(label, fallback string) string {
 templ filterGroups(nav listNavigation, groups []FilterGroup) {
 	if nav.path != "" && len(groups) > 0 {
 		{{ values := listValues(nav.values) }}
-		{{ keys := slices.Sorted(maps.Keys(values)) }}
-		<div class="filter-bar">
+		for _, g := range groups {
+			{{ values.Del(g.Key) }}
+		}
+		<form method="get" action={ nav.path } class="filter-bar"
+			if nav.target != "" {
+				hx-get={ nav.fragment }
+				hx-target={ nav.target }
+				hx-sync={ nav.target + ":replace" }
+				hx-push-url="true"
+				hx-swap="outerHTML"
+				hx-trigger="change, submit"
+			}
+		>
+			for _, key := range slices.Sorted(maps.Keys(values)) {
+				for _, v := range values[key] {
+					<input type="hidden" name={ key } value={ v }/>
+				}
+			}
 			for _, g := range groups {
 				{{ caption := firstLabel(g.Label, g.Key) }}
-				<form
-					method="get"
-					action={ nav.path }
-					class="filter-group"
-					aria-label={ caption }
-					if nav.target != "" {
-						hx-get={ nav.fragment }
-						hx-target={ nav.target }
-						hx-push-url="true"
-						hx-swap="outerHTML"
-						hx-trigger="change, submit"
-					}
-				>
-					for _, key := range keys {
-						if key != g.Key {
-							for _, v := range values[key] {
-								<input type="hidden" name={ key } value={ v }/>
-							}
-						}
-					}
+				<div class="filter-group" role="group" aria-label={ caption }>
 					if len(g.Options) > 0 {
 						<span class="filter-caption">{ caption }</span>
 						for _, opt := range g.Options {
-							{{ active := slices.Contains(values[g.Key], opt.Key) }}
-							<button type="submit" name={ g.Key } value={ opt.Key } class={ "filter-chip", templ.KV("active", active) } aria-pressed={ fmt.Sprint(active) }>{ firstLabel(opt.Label,opt.Key) }</button>
+							{{ active := slices.Contains(nav.values[g.Key], opt.Key) }}
+							<label>
+								<input type={ chipType(nav.values[g.Key]) } name={ g.Key } value={ opt.Key } checked?={ active }/>
+								<span class={ "filter-chip", templ.KV("active", active) }>{ firstLabel(opt.Label,opt.Key) }</span>
+							</label>
 						}
 					} else {
-						<input type="search" class="filter-search" name={ g.Key } value={ values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
+						<input type="search" class="filter-search" name={ g.Key } value={ nav.values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
 					}
-				</form>
+				</div>
 			}
-		</div>
+			<input type="submit" class="btn-secondary"/>
+		</form>
 	}
+}
+
+// Preserve repeated selections when opening a multi-value URL.
+func chipType(values []string) string {
+	if len(values) > 1 {
+		return "checkbox"
+	}
+	return "radio"
 }

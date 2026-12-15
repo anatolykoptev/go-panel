@@ -65,17 +65,17 @@ func renderList(t *testing.T, res resource.Resource, query string) string {
 // `{ filterChipLabel(...) }` -> RED (label absent).
 func TestFilterLabels_ChipShowsLabelSubmitsValue(t *testing.T) {
 	body := renderList(t, statusResource(nil, map[string]map[string]string{"status": {"new": "Новая"}}), "?status=new")
-	if !regexp.MustCompile(`name="status"\s+value="new"[^>]*class="filter-chip active"[^>]*>Новая</button>`).MatchString(body) {
+	if !regexp.MustCompile(`name="status"\s+value="new"[^>]*checked[^>]*>\s*<span class="filter-chip active">Новая</span>`).MatchString(body) {
 		t.Errorf("labelled chip missing / not active / value changed:\n%s", chipSnippet(body))
 	}
-	if !regexp.MustCompile(`value="won"[^>]*>won</button>`).MatchString(body) {
+	if !regexp.MustCompile(`value="won"[^>]*>\s*<span[^>]*>won</span>`).MatchString(body) {
 		t.Errorf("unlabelled chip must fall back to its value:\n%s", chipSnippet(body))
 	}
 }
 
 func TestFilterLabels_AbsentIsBackwardCompatible(t *testing.T) {
 	body := renderList(t, statusResource(nil, nil), "")
-	if !regexp.MustCompile(`value="new"[^>]*>new</button>`).MatchString(body) {
+	if !regexp.MustCompile(`value="new"[^>]*>\s*<span[^>]*>new</span>`).MatchString(body) {
 		t.Errorf("no FilterLabels: chip must show value:\n%s", chipSnippet(body))
 	}
 }

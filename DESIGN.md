@@ -359,10 +359,14 @@ Resource lists build their filter bar from two declarations.
   `ListQuery.View`. Use it for a mode a `WHERE` clause cannot express; the
   motivating case is an aggregate whose `GROUP BY` grain the operator picks.
 
-The selected chip carries `.active` and `aria-pressed="true"`. Each group
-submits a GET form that replaces its key, resets the page and retains the
-other query values, including repeated keys. The bar lives inside the swapped
-region so the next submission uses the latest selections.
+One GET form holds the search fields and chip groups. The selected chip
+has a checked input and an active label. Repeated chip values use checkboxes.
+Only keys outside those groups travel as hidden fields, including sort and
+page size. Submitting resets the page. Without htmx, use the submit button.
+
+The form, sort links and pager share the swap target as their htmx sync
+scope. A later request replaces an in-flight request. Sort and page clicks
+read live filter inputs before the swap. The bar belongs inside the region.
 
 ### Computed rows
 
@@ -392,7 +396,8 @@ bar := resource.FilterBarOptions{
 Render `@resource.FilterBar(bar)` above the content for `page` and
 `@resource.PagerView(pager)` below. Groups without options render search
 inputs. Positive `Page` and `PageSize` override URL values. Navigation drops
-`append` and `restorable`. Both controls require a root-relative local URL.
+`append` and `restorable`. A stale page links back to the last available
+page whenever rows remain. Both controls require a root-relative local URL.
 
 Leave `Target` empty for ordinary navigation. For htmx set the same selector
 on both controls and return the entire matching region, including its wrapper

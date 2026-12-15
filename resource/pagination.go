@@ -98,13 +98,19 @@ func localNavigation(raw, target string) listNavigation {
 // listValues starts a new navigation without carrying a transient render mode,
 // undo toast or page number. Never mutate the request's query.
 func listValues(q url.Values) url.Values {
+	vals := bookmarkValues(q)
+	vals.Del("page")
+	return vals
+}
+
+// bookmarkValues strips request-only render modes while keeping the current page.
+func bookmarkValues(q url.Values) url.Values {
 	if q == nil {
 		return make(url.Values)
 	}
 	vals := maps.Clone(q)
 	vals.Del("append")
 	vals.Del("restorable")
-	vals.Del("page")
 	return vals
 }
 

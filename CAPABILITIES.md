@@ -28,8 +28,8 @@ Read this before building a page in a consumer. **on** = works with no call from
 |---|---|---|---|---|---|
 | Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
-| Pagination for computed rows | opt-in | `resource.PageSlice(rows, q) in a Lister, or resource.Pager{BaseURL, Target}, pager.ListQuery() and resource.PagerView(pager)` | - | Filter and order rows first. Set pager.Total to the count returned by PageSlice. | `TestComputedPager` |
-| URL-backed filters for computed rows | opt-in | `resource.FilterBar(resource.FilterBarOptions{BaseURL, Target, Groups})` | - | Each group replaces its query key and resets the page. The application interprets the filters. | `TestComputedFilterBar` |
+| Pagination for computed rows | opt-in | `resource.PageSlice(rows, q) in a Lister, or resource.Pager{BaseURL, Target}, pager.ListQuery() and resource.PagerView(pager)` | - | Filter and order rows first. Set pager.Total from PageSlice so stale pages can link back. | `TestComputedPager` |
+| URL-backed filters for computed rows | opt-in | `resource.FilterBar(resource.FilterBarOptions{BaseURL, Target, Groups})` | - | One GET form submits all live filters and resets the page. The application interprets the filters. | `TestComputedFilterBar` |
 | Embedded responsive table | opt-in | `resource.TableView(resource.TableSpec{Columns: cols, Rows: rows, Caption: title})` | - | The host page supplies the rows and columns. | `TestTableView` |
 | Typed cell content | opt-in | `resource.LinkCell(text, href), resource.CodeCell(text), resource.ComponentCell(c) or Cell.Content` | - | The consumer supplies the component or link. | `TestCellContentPrecedence` |
 | Custom detail section body | opt-in | `resource.DetailSection{Content: c}` | - | The consumer supplies the section component. | `TestDetailSectionContent` |

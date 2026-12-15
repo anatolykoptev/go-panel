@@ -137,6 +137,7 @@ templ listSortLink(d listPageData, col admintable.Column) {
 		href={ nav.path + query }
 		hx-get={ nav.fragment + query }
 		hx-target={ nav.target }
+		hx-sync={ nav.target + ":replace" }
 		hx-swap="outerHTML"
 		hx-push-url="true"
 	>

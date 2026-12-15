@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -270,40 +271,89 @@ func TestComputedPagerLimits(t *testing.T) {
 	}
 }
 
-// Falsification: copying the current group's key submits two values. Omitting
-// hidden fields loses the other filters when a new chip is submitted.
+func TestStalePageCanReturnToOnlyPage(t *testing.T) {
+	p := resource.Pager{BaseURL: "/report?page=9&per_page=50", Total: 50}
+	body := renderControl(t, resource.PagerView(p))
+	if strings.Count(body, "href=") != 1 || !strings.Contains(body, `href="/report?page=1&amp;per_page=50"`) {
+		t.Fatal("missing route to remaining rows:", body)
+	}
+	p.Total = 0
+	if body := renderControl(t, resource.PagerView(p)); body != "" {
+		t.Fatal(body)
+	}
+}
+
+// Identical copies produce identical URLs until the next render mode is
+// added. Check ownership too, so restoring both old copies fails immediately.
+func TestListRenderModesHaveOneOwner(t *testing.T) {
+	var sources strings.Builder
+	for _, file := range []string{"pagination.go", "resource.go"} {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sources.Write(src)
+	}
+	for _, key := range []string{"append", "restorable"} {
+		if n := strings.Count(sources.String(), `.Del("`+key+`")`); n != 1 {
+			t.Errorf("%s removal defined %d times, want once", key, n)
+		}
+	}
+}
+
+func TestListBookmarkAndNavigationDropRenderModes(t *testing.T) {
+	const query = "?append=0&restorable=7&page=2&per_page=5&tag=a&tag=b"
+	rec := pushURLGet(t, "/admin/leads/rows"+query, true)
+	if got := rec.Header().Get("HX-Push-Url"); got != "/admin/leads?page=2&per_page=5&tag=a&tag=b" {
+		t.Errorf("history URL %q", got)
+	}
+	body := renderControl(t, resource.PagerView(resource.Pager{BaseURL: "/r" + query, Total: 10}))
+	if !strings.Contains(body, `href="/r?page=1&amp;per_page=5&amp;tag=a&amp;tag=b"`) {
+		t.Fatal(body)
+	}
+}
+
 func TestComputedFilterBar(t *testing.T) {
 	o := resource.FilterBarOptions{BaseURL: "/report?status=new&q=a%26b&tag=a&tag=b&page=9&sort=name&per_page=5&append=1&restorable=1",
 		Groups: []resource.FilterGroup{{Key: "status", Label: "State", Options: []resource.View{{Key: "new", Label: "<New>"}, {Key: "done"}}}, {Key: "q"}}}
-	body := renderControl(t, resource.FilterBar(o))
-	if strings.Contains(body, "hx-") || !strings.Contains(body, `class="filter-chip active" aria-pressed="true">&lt;New&gt;`) {
-		t.Fatal(body)
-	}
-	forms := elements(parseHTML(t, body), func(n *html.Node) bool { return n.Data == "form" })
-	if len(forms) != 2 {
-		t.Fatal(body)
-	}
-	for i, want := range []string{"per_page=5&q=a%26b&sort=name&tag=a&tag=b", "per_page=5&sort=name&status=new&tag=a&tag=b"} {
-		form := forms[i]
-		if action, _ := attr(form, "action"); action != "/report" {
+	for _, target := range []string{"", "#report"} {
+		o.Target = target
+		body := renderControl(t, resource.FilterBar(o))
+		forms := elements(parseHTML(t, body), func(n *html.Node) bool { return n.Data == "form" })
+		if len(forms) != 1 || !strings.Contains(body, `action="/report"`) || !strings.Contains(body, `class="filter-chip active">&lt;New&gt;`) {
 			t.Fatal(body)
 		}
-		hidden := url.Values{}
-		walk(form, func(n *html.Node) {
-			if kind, _ := attr(n, "type"); kind == "hidden" {
-				k, _ := attr(n, "name")
-				v, _ := attr(n, "value")
-				hidden.Add(k, v)
+		if target == "" && strings.Contains(body, "hx-") {
+			t.Fatal(body)
+		}
+		if target != "" && (!strings.Contains(body, `hx-sync="#report:replace"`) || !strings.Contains(body, `hx-trigger="change, submit"`)) {
+			t.Fatal(body)
+		}
+		// Edit search and choose another chip before the first response.
+		values := url.Values{}
+		walk(forms[0], func(n *html.Node) {
+			k, _ := attr(n, "name")
+			v, _ := attr(n, "value")
+			switch kind, _ := attr(n, "type"); kind {
+			case "hidden":
+				values.Add(k, v)
+			case "search":
+				if v != "a&b" {
+					t.Errorf("search value %q", v)
+				}
+				values.Add(k, "live")
+			case "radio":
+				if _, checked := attr(n, "checked"); checked != (v == "new") {
+					t.Error(body)
+				}
+				if v == "done" {
+					values.Add(k, v)
+				}
 			}
 		})
-		if got := hidden.Encode(); got != want {
-			t.Errorf("group %d: %s, want %s", i, got, want)
+		if got := values.Encode(); got != "per_page=5&q=live&sort=name&status=done&tag=a&tag=b" {
+			t.Errorf("combined submission %q", got)
 		}
-	}
-	o.Target = "#report"
-	body = renderControl(t, resource.FilterBar(o))
-	if !strings.Contains(body, `hx-get="/report" hx-target="#report"`) {
-		t.Fatal(body)
 	}
 }
 
@@ -311,7 +361,7 @@ func TestComputedFilterBar(t *testing.T) {
 // inputs and active chips after the first htmx swap.
 func TestResourceFilterBarRefreshes(t *testing.T) {
 	body := pushURLGet(t, "/admin/leads/rows?view=all&q=zed&page=2", true).Body.String()
-	for _, want := range []string{`action="/admin/leads"`, `hx-get="/admin/leads/rows"`, `hx-target="#leads-region"`, `hx-swap="outerHTML"`, `type="hidden" name="view" value="all"`, `type="hidden" name="q" value="zed"`, `value="all" class="filter-chip active"`} {
+	for _, want := range []string{`action="/admin/leads"`, `hx-get="/admin/leads/rows"`, `hx-target="#leads-region"`, `hx-swap="outerHTML"`, `name="view" value="all" checked`, `name="q" value="zed"`, `hx-sync="#leads-region:replace"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s in %s", want, body)
 		}
