@@ -281,7 +281,7 @@ func TestControls_FieldState(t *testing.T) {
 	}
 }
 
-// Falsification: accept the normalized "false" for a required checkbox in validateFields.
+// Falsification: accept a required unchecked box or invert the "0" comparison in validateCheckbox.
 func TestControls_RequiredCheckbox(t *testing.T) {
 	fields := []Field{{Kind: FieldCheckbox, Key: "flag", Label: "Flag", Required: true}}
 	for value, checked := range map[string]bool{"": false, "false": false, "0": false, "on": true, "1": true, "true": true} {
@@ -300,6 +300,13 @@ func TestControls_RequiredCheckbox(t *testing.T) {
 		errs := validateFields(DefaultStrings(), fields, values)
 		if (values["flag"] == "true") != checked || (errs["flag"] == "") != checked {
 			t.Errorf("flag=%q: values %v, errors %v", value, values, errs)
+		}
+	}
+	fields[0].Required = false
+	for _, value := range []string{"false", "0", "invalid"} {
+		errs := validateFields(DefaultStrings(), fields, map[string]string{"flag": value})
+		if (errs["flag"] != "") != (value == "invalid") {
+			t.Errorf("optional flag=%q: errors %v", value, errs)
 		}
 	}
 }

@@ -112,10 +112,9 @@ func TestCompat_CoversConsumerVars(t *testing.T) {
 }
 
 // Cover both framework markup and consumer classes retained by the vendor preset.
-// Falsification: remove the .pm7-input rules from the generated CSS.
+// Falsification: restore pm7-input in form.templ or remove its rules from pm7.css.
 func TestCompat_CoversUsedClasses(t *testing.T) {
 	used := map[string]bool{}
-	var templates int
 	err := filepath.WalkDir("..", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -132,9 +131,7 @@ func TestCompat_CoversUsedClasses(t *testing.T) {
 			return nil
 		}
 		switch filepath.Ext(name) {
-		case ".templ":
-			templates++
-		case ".go", ".js":
+		case ".templ", ".go", ".js":
 		default:
 			return nil
 		}
@@ -150,6 +147,12 @@ func TestCompat_CoversUsedClasses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !used["pm7-card"] {
+		t.Fatal("markup scan missed pm7-card")
+	}
+	if used["pm7-input"] || used["pm7-button"] {
+		t.Error("legacy inputs and buttons should only remain in consumer CSS")
+	}
 	upstream := readText(t, upstreamCSS)
 	up, out := selectorClasses(upstream), selectorClasses(readText(t, compatCSS))
 	// Some preset classes occur only in widget selectors the vendor tool
@@ -159,9 +162,6 @@ func TestCompat_CoversUsedClasses(t *testing.T) {
 		if keep[m[1]] {
 			used[m[1]] = true
 		}
-	}
-	if templates == 0 {
-		t.Fatal("markup scan found no templates")
 	}
 	var names []string
 	for c := range used {
