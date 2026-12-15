@@ -111,8 +111,8 @@ func TestCompat_CoversConsumerVars(t *testing.T) {
 	}
 }
 
-// Every pm7 class the markup uses keeps the rules upstream has for it.
-// Falsification: drop pm7-checkbox from pm7keep.go and regenerate -> RED.
+// Cover both framework markup and consumer classes retained by the vendor preset.
+// Falsification: restore pm7-input in form.templ or remove its rules from pm7.css.
 func TestCompat_CoversUsedClasses(t *testing.T) {
 	used := map[string]bool{}
 	err := filepath.WalkDir("..", func(p string, d fs.DirEntry, err error) error {
@@ -147,9 +147,21 @@ func TestCompat_CoversUsedClasses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	up, out := selectorClasses(readText(t, upstreamCSS)), selectorClasses(readText(t, compatCSS))
-	if !used["pm7-button"] || !used["pm7-input"] {
-		t.Fatalf("the markup scan found %d classes and misses pm7-button/pm7-input: the oracle is broken", len(used))
+	if !used["pm7-card"] {
+		t.Fatal("markup scan missed pm7-card")
+	}
+	if used["pm7-input"] || used["pm7-button"] {
+		t.Error("legacy inputs and buttons should only remain in consumer CSS")
+	}
+	upstream := readText(t, upstreamCSS)
+	up, out := selectorClasses(upstream), selectorClasses(readText(t, compatCSS))
+	// Some preset classes occur only in widget selectors the vendor tool
+	// deliberately strips. Standalone consumer rules must always survive.
+	keep := keepList(t)
+	for _, m := range regexp.MustCompile(`(?m)^\s*\.([\w-]+)\s*\{`).FindAllStringSubmatch(upstream, -1) {
+		if keep[m[1]] {
+			used[m[1]] = true
+		}
 	}
 	var names []string
 	for c := range used {
@@ -158,7 +170,7 @@ func TestCompat_CoversUsedClasses(t *testing.T) {
 	sort.Strings(names)
 	for _, c := range names {
 		if up[c] && !out[c] {
-			t.Errorf("markup uses .%s, upstream has rules for it, pm7.css does not", c)
+			t.Errorf(".%s is used or retained and has upstream rules missing from pm7.css", c)
 		}
 	}
 }

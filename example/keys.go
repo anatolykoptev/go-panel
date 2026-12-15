@@ -81,7 +81,7 @@ func archiveResource() resource.Resource {
 		Icon:  "🗄",
 		Sort: admintable.Spec{
 			Columns: []admintable.Column{
-				{Key: "name", Label: "Name", Sortable: true, SQLExpr: "a.name"},
+				{Key: "name", Label: labelName, Sortable: true, SQLExpr: "a.name"},
 				{Key: "closed", Label: "Closed", SQLExpr: "a.closed_at"},
 			},
 			DefaultKey: "name",
