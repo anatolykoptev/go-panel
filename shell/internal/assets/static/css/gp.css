@@ -790,7 +790,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 /* List chrome (resource/list.templ): head row, filter bar, pager. */
 .list-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .list-head .btn{text-decoration:none;white-space:nowrap}
-.filter-group{display:flex;gap:.25rem;align-items:center}
+.filter-group{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}
 .filter-caption{font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em}
 .filter-search{padding:.375rem .625rem;background:var(--pm7-input);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-primary);font-family:var(--font-sans);font-size:.8125rem}
 .page-link{padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none}
@@ -871,9 +871,12 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .page-header p{color:var(--text-secondary);font-size:.8125rem;line-height:1.45}
 .filter-bar{display:flex;gap:.5rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;padding:.5rem .75rem;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius);font-size:.75rem}
 .filter-chip{padding:.1875rem .625rem;border:1px solid var(--border-control);border-radius:9999px;font-size:.75rem;font-weight:500;color:var(--text-secondary);background:transparent;cursor:pointer;transition:color .12s,background-color .12s,border-color .12s;text-decoration:none;display:inline-block}
+.filter-group label{display:inline-flex;position:relative}
+.filter-group label input{position:absolute;opacity:0;width:1px;height:1px}
+.filter-group input:focus-visible + .filter-chip{outline:2px solid var(--brand);outline-offset:2px}
 .filter-chip:hover{color:var(--text-primary);border-color:var(--text-faint)}
-.filter-chip.active{color:var(--brand-text);background:var(--brand-soft);border-color:var(--brand)}
-.pagination{display:flex;gap:.5rem;justify-content:center;margin-top:1.25rem}
+:is(.filter-chip.active:not(input + *),input:checked + .filter-chip){color:var(--brand-text);background:var(--brand-soft);border-color:var(--brand)}
+.pagination{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:1.25rem}
 .sidebar .pm7-sidebar-item--active{border-left-color:var(--brand);background:var(--accent-glow)}
 /* ── Nav parent-item submenu (Phase 5, one level) ─────────────────────
    Caret mirrors Phase 4 group collapse pattern (re-namespaced).

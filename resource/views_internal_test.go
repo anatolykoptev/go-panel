@@ -67,13 +67,13 @@ func TestValidateViewsConfig_RejectsEmptyAndDuplicateKeys(t *testing.T) {
 	validateViewsConfig(Resource{Name: "revenue", Views: []View{{Key: "week"}, {Key: "month"}}})
 }
 
-// chipClassOf extracts the class attribute of the <button name=… value=…> chip,
+// chipClassOf extracts the class attribute of the <input name=… value=…> chip,
 // so an assertion names the chip it means instead of counting substrings across
 // the whole document.
 func chipClassOf(t *testing.T, body, name, value string) string {
 	t.Helper()
-	re := regexp.MustCompile(`(?s)<button[^>]*?name="` + regexp.QuoteMeta(name) +
-		`"[^>]*?value="` + regexp.QuoteMeta(value) + `"[^>]*?class="([^"]*)"`)
+	re := regexp.MustCompile(`(?s)<input[^>]*?name="` + regexp.QuoteMeta(name) +
+		`"[^>]*?value="` + regexp.QuoteMeta(value) + `"[^>]*>\s*<span class="([^"]*)"`)
 	m := re.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatalf("no chip %s=%s in:\n%s", name, value, body)
@@ -152,8 +152,8 @@ func TestFilterBar_RendersViewChipsAndMarksTheActiveOne(t *testing.T) {
 	}
 }
 
-// TestFilterBar_KeepsTheSearchValueAcrossAChipSubmit — the chips are submit
-// buttons on the same form as the search box. Without value= the input renders
+// TestFilterBar_KeepsTheSearchValueAcrossAChipSubmit — the chips are
+// inputs on the same form as the search box. Without value= the input renders
 // empty, so switching view silently discards a search the operator just typed
 // and the table quietly widens.
 //

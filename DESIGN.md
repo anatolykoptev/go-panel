@@ -194,6 +194,7 @@ on the left, use the right; do not rebuild it.
 | You need | Use | Described in |
 |---|---|---|
 | A list of rows: sort, filter, page, links, badges | `resource.Resource` + `resource.Register` | [The reuse rule](#the-reuse-rule) |
+| Paging and filters for computed rows | `resource.PageSlice`, `resource.PagerView`, `resource.FilterBar` | [Computed rows](#computed-rows) |
 | A table within a dashboard or preview | `resource.TableView(resource.TableSpec{...})` | [Embedded tables](#embedded-tables) |
 | A link, inline code or custom cell | `resource.LinkCell`, `CodeCell`, `ComponentCell` | [Embedded tables](#embedded-tables) |
 | Mode / period / status selector | `Filter.Filters` with `Allowed`, `Resource.Views`; labels via `FilterLabels`, `FilterGroupLabels`, `ViewsLabel` | Filter chips |
@@ -351,16 +352,56 @@ Quiet pill, `9999px` radius, 1px `--border`, transparent background,
 `--accent` border (solid-accent chips shout; retired). This is the selector affordance: period
 pickers, status filters, mode switches. Do not hand-roll a pill.
 
-Rendered by `filterBar` from two sources, both declarative:
+Resource lists build their filter bar from two declarations.
 
 - **`Filter.Filters` with an `Allowed` set** — one chip per allowed value.
 - **`Resource.Views`** — one chip per named mode, delivered to the `Lister` as
   `ListQuery.View`. Use it for a mode a `WHERE` clause cannot express; the
   motivating case is an aggregate whose `GROUP BY` grain the operator picks.
 
-The selected chip carries `.active`. That was dead CSS until 2026-08-21 — the
-class existed from the start and nothing applied it, so no admin list had ever
-shown which filter was on.
+One GET form holds the search fields and chip groups. The selected chip
+has a checked input and an active label. Repeated chip values use checkboxes.
+Only keys outside those groups travel as hidden fields, including sort and
+page size. Submitting resets the page. Without htmx, use the submit button.
+
+The form, sort links and pager share the swap target as their htmx sync
+scope. A later request replaces an in-flight request. Sort and page clicks
+read live filter inputs before the swap. The bar belongs inside the region.
+
+### Computed rows
+
+In a Resource Lister, apply `q.Filters`, `q.View` and `q.Sort` to scoped rows,
+then call `page, total := resource.PageSlice(rows, q)`. The total counts all
+matching rows before slicing. An offset past the end returns an empty page.
+
+For a custom region on a mounted page, pass the local request path and query
+to both controls. The application validates filters and orders its data.
+`Pager.ListQuery()` fills only Limit and Offset using Resource paging bounds.
+
+```go
+pager := resource.Pager{BaseURL: r.URL.RequestURI()}
+page, total := resource.PageSlice(matches, pager.ListQuery())
+pager.Total = total
+bar := resource.FilterBarOptions{
+    BaseURL: pager.BaseURL,
+    Groups: []resource.FilterGroup{
+        {Key: "q", Label: "Name"},
+        {Key: "status", Label: "Status", Options: []resource.View{
+            {Key: "open", Label: "Open"}, {Key: "done", Label: "Done"},
+        }},
+    },
+}
+```
+
+Render `@resource.FilterBar(bar)` above the content for `page` and
+`@resource.PagerView(pager)` below. Groups without options render search
+inputs. Positive `Page` and `PageSize` override URL values. Navigation drops
+`append` and `restorable`. A stale page links back to the last available
+page whenever rows remain. Both controls require a root-relative local URL.
+
+Leave `Target` empty for ordinary navigation. For htmx set the same selector
+on both controls and return the entire matching region, including its wrapper
+and both controls, on a fragment request. Plain GETs still return the full page.
 
 ### Badges — `.badge` + `.badge-blue` / `-green` / `-red` / `-gray` / `-orange` / `-purple` / `-yellow`
 

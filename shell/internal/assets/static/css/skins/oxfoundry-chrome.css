@@ -50,7 +50,7 @@
 :root[data-skin=oxfoundry] .filter-bar{padding:0;background:transparent;border:0}
 :root[data-skin=oxfoundry] .filter-chip{padding:.3125rem .875rem;border:0;background:var(--bg-raised);font-size:.8125rem;color:var(--text-secondary)}
 :root[data-skin=oxfoundry] .filter-chip:hover{color:var(--text-primary);background:var(--bg-elevated)}
-:root[data-skin=oxfoundry] .filter-chip.active{color:var(--brand-text);background:var(--brand-soft);font-weight:500}
+:root[data-skin=oxfoundry] :is(.filter-chip.active:not(input + *),input:checked + .filter-chip){color:var(--brand-text);background:var(--brand-soft);font-weight:500}
 :root[data-skin=oxfoundry] .btn{min-height:2.5rem;padding:.4375rem 1rem;border-radius:var(--radius);font-weight:500}
 :root[data-skin=oxfoundry] .btn-sm,:root[data-skin=oxfoundry] .btn[data-size=sm]{min-height:2rem;padding:.25rem .75rem}
 :root[data-skin=oxfoundry] .btn-lg,:root[data-skin=oxfoundry] .btn[data-size=lg]{min-height:3rem}

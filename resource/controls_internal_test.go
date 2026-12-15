@@ -17,6 +17,14 @@ import (
 	"golang.org/x/net/html"
 )
 
+// Falsification: omitting either deletion carries stale sort parameters into the next page.
+func TestUnsortedPageNavigation(t *testing.T) {
+	d := listPageData{Selected: url.Values{"sort": {"name"}, "dir": {"desc"}}}
+	if got := d.navigation().pageQuery(2); got != "?page=2" {
+		t.Errorf("unsorted page link retained sort parameters: %s", got)
+	}
+}
+
 // Falsification: put class="pm7-input" or class="pm7-button pm7-button--primary" back on a form, settings or list ("New") control -> RED.
 func TestControls_NoPM7Classes(t *testing.T) {
 	render := func(name string, comp templ.Component) string {
@@ -51,12 +59,14 @@ func TestControls_NoPM7Classes(t *testing.T) {
 	// The settings security parts include the change-password page.
 	settingsBody := renderSecurityParts(t)
 	listBody := render("list page", listPageContent(listPageData{
-		Resource:   Resource{Name: "items", Title: "Items", Writer: &Writer{}},
-		BasePath:   "/admin",
-		Page:       1,
-		PageSize:   20,
-		TotalPages: 1,
+		Resource: Resource{Name: "items", Title: "Items", Writer: &Writer{}},
+		BasePath: "/admin",
+		Paging:   listPagination(url.Values{"per_page": {"1"}}),
+		Total:    2,
 	}))
+	if !strings.Contains(listBody, `class="page-link"`) {
+		t.Error("missing list pagination controls")
+	}
 
 	for name, body := range map[string]string{
 		"create": createBody, "edit": editErrBody, "list": listBody, "settings": settingsBody,

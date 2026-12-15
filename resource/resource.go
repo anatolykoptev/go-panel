@@ -34,7 +34,6 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
-	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -1143,11 +1142,8 @@ func rowsHandler(listPath string, listHandler func(http.ResponseWriter, *http.Re
 		w.Header().Add("Vary", "HX-Request")
 		vals := req.URL.Query()
 		appendMode := vals.Get("append") == "1"
-		vals.Del("append")
-		// restorable re-shows the undo toast; a page URL must not carry it.
-		vals.Del("restorable")
 		pageURL := listPath
-		if enc := vals.Encode(); enc != "" {
+		if enc := bookmarkValues(vals).Encode(); enc != "" {
 			pageURL += "?" + enc
 		}
 		if !isFragmentRequest(req) {
@@ -2130,7 +2126,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		// Combine WHERE conditions.
 		finalConds := combineConds(whereConds, tenantCond)
 
-		paging := normalizePagination(q.Get("page"), q.Get("per_page"), defaultPageSize, 0)
+		paging := listPagination(q)
 
 		view := r.resolveView(q.Get("view"))
 
@@ -2164,21 +2160,15 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 			}
 		}
 
-		// Round up without adding to a potentially MaxInt total.
-		totalPages := min(paging.maxPage, 1+(max(1, total)-1)/paging.size)
-
 		data := listPageData{
-			Resource:    r,
-			Rows:        rows,
-			SortState:   sortState,
-			Page:        paging.page,
-			PageSize:    paging.size,
-			Total:       total,
-			TotalPages:  totalPages,
-			BasePath:    p.basePath,
-			QueryString: req.URL.RawQuery,
-			ActiveView:  view,
-			Selected:    q,
+			Resource:   r,
+			Rows:       rows,
+			SortState:  sortState,
+			Paging:     paging,
+			Total:      total,
+			BasePath:   p.basePath,
+			ActiveView: view,
+			Selected:   q,
 		}
 		// The row-level Delete and the undo toast exist only where a delete can
 		// be taken back. Issuing the token is what enables them: the templates
@@ -2236,37 +2226,6 @@ func combineConds(a, b string) string {
 	default:
 		return a + " AND " + b
 	}
-}
-
-type paginationWindow struct {
-	page, maxPage       int
-	size, limit, offset int
-}
-
-// normalizePagination bounds the entire fetch before multiplying, so even
-// offset+limit fits in int. Lookahead rows count toward the fetch but never
-// advance the page stride. An empty perPage keeps the configured size.
-func normalizePagination(rawPage, perPage string, size, lookahead int) paginationWindow {
-	if perPage != "" {
-		size = min(parseIntParam(perPage, size), maxPageSize)
-	}
-	size = min(size, math.MaxInt-lookahead)
-	maxPage := (math.MaxInt - lookahead) / size
-	page := min(parseIntParam(rawPage, 1), maxPage)
-	return paginationWindow{
-		page: page, maxPage: maxPage, size: size,
-		limit: size + lookahead, offset: (page - 1) * size,
-	}
-}
-
-func parseIntParam(s string, def int) int {
-	// ParseInt saturates on range errors. Keep that bound for huge positive
-	// inputs so the caller can clamp them like any other oversized value.
-	v, err := strconv.ParseInt(s, 10, 0)
-	if v < 1 || (err != nil && !errors.Is(err, strconv.ErrRange)) {
-		return def
-	}
-	return int(v)
 }
 
 func max(a, b int) int {

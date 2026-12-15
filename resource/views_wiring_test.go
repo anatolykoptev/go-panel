@@ -86,7 +86,7 @@ func TestListHandler_MarksTheSelectedViewChip(t *testing.T) {
 	resource.Register(p, viewsResource(&got))
 
 	body := getAuthed(t, p, a, "/admin/revenue?view=quarter").Body.String()
-	re := regexp.MustCompile(`(?s)<button[^>]*?name="view"[^>]*?value="quarter"[^>]*?class="([^"]*)"`)
+	re := regexp.MustCompile(`(?s)<input[^>]*?name="view"[^>]*?value="quarter"[^>]*>\s*<span class="([^"]*)"`)
 	m := re.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatalf("no view chip for quarter in the rendered page")
@@ -95,7 +95,7 @@ func TestListHandler_MarksTheSelectedViewChip(t *testing.T) {
 		t.Errorf("the selected view chip has class %q, want \"filter-chip active\"", m[1])
 	}
 	// And a different one must NOT be active.
-	re2 := regexp.MustCompile(`(?s)<button[^>]*?name="view"[^>]*?value="week"[^>]*?class="([^"]*)"`)
+	re2 := regexp.MustCompile(`(?s)<input[^>]*?name="view"[^>]*?value="week"[^>]*>\s*<span class="([^"]*)"`)
 	if m2 := re2.FindStringSubmatch(body); m2 == nil || m2[1] != "filter-chip" {
 		t.Errorf("the unselected view chip has class %v, want \"filter-chip\"", m2)
 	}

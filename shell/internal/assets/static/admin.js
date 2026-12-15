@@ -1,4 +1,24 @@
 (function(){
+  // A sort or page click can beat the filter swap. Keep the link's sort
+  // and page, but read editable keys from the same form as a chip change.
+  document.addEventListener('htmx:configRequest',function(e){
+    var req=e.detail;
+    if(!req.elt.matches('a.crm-th-sort, a.page-link') || !req.target) return;
+    var form=req.target.querySelector('form.filter-bar');
+    if(!form) return;
+    var url=new URL(req.path,document.baseURI);
+    var live=new FormData(form);
+    var keys=new Set();
+    form.querySelectorAll('.filter-group input').forEach(function(input){
+      keys.add(input.name);
+    });
+    keys.forEach(function(key){
+      url.searchParams.delete(key);
+      live.getAll(key).forEach(function(value){url.searchParams.append(key,value);});
+    });
+    req.path=url.pathname+url.search;
+  });
+
   // Sidebar toggle — persists to a server-readable cookie (sb-c) so the
   // server can SSR the collapsed class directly, killing the FOUC.
   // The server already applies the collapsed class; JS only handles toggling.

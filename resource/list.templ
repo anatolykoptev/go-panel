@@ -2,10 +2,8 @@ package resource
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/components"
@@ -14,15 +12,12 @@ import (
 
 // listPageData holds all data needed to render a resource list page.
 type listPageData struct {
-	Resource    Resource
-	Rows        []Row
-	SortState   admintable.State
-	Page        int
-	PageSize    int
-	Total       int
-	TotalPages  int
-	BasePath    string
-	QueryString string // raw query string for sort link base URL
+	Resource  Resource
+	Rows      []Row
+	SortState admintable.State
+	Paging    paginationWindow
+	Total     int
+	BasePath  string
 	// CSRFToken is issued only when the resource can undo a delete
 	// (Writer.Restore != nil). It is what the row-level Delete and Вернуть
 	// buttons post, and its emptiness is what hides them — so a resource that
@@ -40,8 +35,7 @@ type listPageData struct {
 	RestorableID string
 	// ActiveView is the resolved Resource.Views key ("" when none declared).
 	ActiveView string
-	// Selected is the request's raw query values, used ONLY to mark which chip
-	// is currently active. Never a source of SQL — see ListQuery's doc.
+	// Selected is the request's raw query values, used for navigation and chip state. Never a source of SQL — see ListQuery's doc.
 	Selected url.Values
 }
 
@@ -77,63 +71,6 @@ func rowDetailHref(d listPageData, row Row) string {
 	return rowPath(d, row.ID, "")
 }
 
-// chipClass returns the filter-chip class list, adding "active" when value is
-// the one currently selected for key. Without this the selected chip renders
-// identically to the others: `.filter-chip.active` has existed in css/gp.css
-// since the chips did, and nothing applied it, so no admin list has ever shown
-// which filter is on.
-func chipClass(d listPageData, key, value string) string {
-	for _, v := range d.Selected[key] {
-		if v == value {
-			return "filter-chip active"
-		}
-	}
-	return "filter-chip"
-}
-
-// viewChipClass returns the chip class for a view key.
-func viewChipClass(d listPageData, key string) string {
-	if d.ActiveView == key {
-		return "filter-chip active"
-	}
-	return "filter-chip"
-}
-
-// viewsLabel is the caption beside the view chips: the resource's own, else
-// the panel Strings'.
-func viewsLabel(s i18n.Strings, r Resource) string {
-	if r.ViewsLabel != "" {
-		return r.ViewsLabel
-	}
-	return s.ViewsLabel
-}
-
-// filterCaption is the caption of one filter: Resource.FilterGroupLabels when
-// declared, otherwise the raw Filter.Key, as before the labels existed.
-func filterCaption(r Resource, key string) string {
-	if c, ok := r.FilterGroupLabels[key]; ok && c != "" {
-		return c
-	}
-	return key
-}
-
-// filterChipLabel is the chip text for an Allowed filter value: the label from
-// Resource.FilterLabels when declared, otherwise the submitted value itself.
-func filterChipLabel(r Resource, key, value string) string {
-	if l, ok := r.FilterLabels[key][value]; ok && l != "" {
-		return l
-	}
-	return value
-}
-
-// viewLabel is the chip text for one view, falling back to its key.
-func viewLabel(v View) string {
-	if v.Label != "" {
-		return v.Label
-	}
-	return v.Key
-}
-
 // listPageContent renders the full list page content (page header + filter bar + table + pagination).
 // Wrapped by Layout for non-htmx requests; used directly for htmx fragment swap.
 templ listPageContent(d listPageData) {
@@ -167,7 +104,6 @@ templ listPageContent(d listPageData) {
 	if d.HeaderComp != nil {
 		@d.HeaderComp
 	}
-	@filterBar(d)
 	@listRowsFragment(d)
 }
 
@@ -177,6 +113,7 @@ templ listPageContent(d listPageData) {
 // sort/filter/pagination click has no target and htmx silently does nothing.
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
+		@filterBar(d)
 		@TableView(listSpec(d))
 	</div>
 }
@@ -191,64 +128,16 @@ templ listRowsAppend(d listPageData) {
 	</div>
 }
 
-// filterBar renders the filter chips for ILike text search and Eq/AnyOf chip selectors.
-templ filterBar(d listPageData) {
-	{{ s := i18n.From(ctx) }}
-	if len(d.Resource.Filter.Filters) > 0 || len(d.Resource.Views) > 0 {
-		<form
-			class="filter-bar"
-			hx-get={ d.BasePath + "/" + d.Resource.Name + "/rows" }
-			hx-target={ "#" + d.Resource.Name + "-region" }
-			hx-push-url="true"
-			hx-trigger="change, submit"
-		>
-			if len(d.Resource.Views) > 0 {
-				<div class="filter-group">
-					<span class="filter-caption">{ viewsLabel(s, d.Resource) }</span>
-					for _, v := range d.Resource.Views {
-						<button
-							type="submit"
-							name="view"
-							value={ v.Key }
-							class={ viewChipClass(d, v.Key) }
-						>{ viewLabel(v) }</button>
-					}
-				</div>
-			}
-			for _, f := range d.Resource.Filter.Filters {
-				if len(f.Allowed) > 0 {
-					<div class="filter-group">
-						<span class="filter-caption">{ filterCaption(d.Resource, f.Key) }</span>
-						for _, a := range f.Allowed {
-							<button
-								type="submit"
-								name={ f.Key }
-								value={ a }
-								class={ chipClass(d, f.Key, a) }
-							>{ filterChipLabel(d.Resource, f.Key, a) }</button>
-						}
-					</div>
-				} else {
-					<input
-						type="search"
-						class="filter-search"
-						name={ f.Key }
-						value={ d.Selected.Get(f.Key) }
-						placeholder={ s.SearchPlaceholder(filterCaption(d.Resource, f.Key)) }
-					/>
-				}
-			}
-		</form>
-	}
-}
-
 // listSortLink keeps the full-page fallback and fragment target together.
 templ listSortLink(d listPageData, col admintable.Column) {
+	{{ nav := d.navigation() }}
+	{{ query := sortQuery(d, col.Key) }}
 	<a
 		class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
-		href={ templ.SafeURL(sortHref(d, col.Key)) }
-		hx-get={ sortURL(d, col.Key) }
-		hx-target={ "#" + d.Resource.Name + "-region" }
+		href={ nav.path + query }
+		hx-get={ nav.fragment + query }
+		hx-target={ nav.target }
+		hx-sync={ nav.target + ":replace" }
 		hx-swap="outerHTML"
 		hx-push-url="true"
 	>
@@ -332,41 +221,7 @@ templ pagination(d listPageData) {
 // paginationInner renders the page links + Load-more; shared by the normal
 // render and the OOB replacement in listRowsAppend.
 templ paginationInner(d listPageData) {
-	{{ s := i18n.From(ctx) }}
-	if d.TotalPages > 1 {
-		<div class="pagination">
-			if d.Page > 1 {
-				<a
-					href={ templ.SafeURL(pageHref(d, d.Page-1)) }
-					hx-get={ pageURL(d, d.Page-1) }
-					hx-target={ "#" + d.Resource.Name + "-region" }
-					hx-swap="outerHTML"
-					hx-push-url="true"
-					class="page-link"
-				>&larr; { s.Prev }</a>
-			}
-			<span class="page-status">
-				{ fmt.Sprintf("%d / %d", d.Page, d.TotalPages) }
-			</span>
-			if d.Page < d.TotalPages {
-				<a
-					href={ templ.SafeURL(pageHref(d, d.Page+1)) }
-					hx-get={ pageURL(d, d.Page+1) }
-					hx-target={ "#" + d.Resource.Name + "-region" }
-					hx-swap="outerHTML"
-					hx-push-url="true"
-					class="page-link"
-				>{ s.Next } &rarr;</a>
-				<a
-					href={ templ.SafeURL(pageHref(d, d.Page+1)) }
-					hx-get={ appendURL(d) }
-					hx-target={ "#" + d.Resource.Name + "-table tbody" }
-					hx-swap="beforeend"
-					class="page-link"
-				>{ s.LoadMore } &darr;</a>
-			}
-		</div>
-	}
+	@pager(d.navigation(), d.Paging, d.Total, "#"+d.Resource.Name+"-table tbody")
 }
 
 // --- helper functions (not components) ---
@@ -407,7 +262,7 @@ func listColspan(d listPageData) string {
 	return strconv.Itoa(n)
 }
 
-func sortURL(d listPageData, colKey string) string {
+func sortQuery(d listPageData, colKey string) string {
 	dir := "asc"
 	if colKey == d.SortState.Key && d.SortState.Dir == admintable.Asc {
 		dir = "desc"
@@ -415,26 +270,10 @@ func sortURL(d listPageData, colKey string) string {
 	// Keep every other incoming param (filters, search, view, per_page) so a
 	// sort click does not silently drop them; only sort/dir change and the
 	// page resets to 1. append is a per-request render mode, never a link param.
-	vals, _ := url.ParseQuery(d.QueryString)
-	vals.Del("append")
-	vals.Del("restorable") // would re-show the undo toast on every sort/page click
-	vals.Del("page")
+	vals := listValues(d.Selected)
 	vals.Set("sort", colKey)
 	vals.Set("dir", dir)
-	return fmt.Sprintf("%s/%s/rows?%s", d.BasePath, d.Resource.Name, vals.Encode())
-}
-
-// sortHref is sortURL addressed at the list PAGE rather than the /rows
-// fragment: the plain href for no-JS clicks, middle-click and new tabs, where
-// the bare fragment would render with no layout.
-func sortHref(d listPageData, colKey string) string {
-	return rowsToPage(d, sortURL(d, colKey))
-}
-
-// rowsToPage rewrites a /rows fragment URL built by sortURL/pageURL to the
-// list page URL with the same query string.
-func rowsToPage(d listPageData, rowsURL string) string {
-	return d.BasePath + "/" + d.Resource.Name + strings.TrimPrefix(rowsURL, d.BasePath+"/"+d.Resource.Name+"/rows")
+	return "?" + vals.Encode()
 }
 
 func sortArrow(st admintable.State, key string) string {
@@ -445,37 +284,4 @@ func sortArrow(st admintable.State, key string) string {
 		return "▲"
 	}
 	return "▼"
-}
-
-func pageURL(d listPageData, page int) string {
-	// Preserve ALL incoming query params (filters, search, etc.) and only
-	// override page + sort/dir so clicking Prev/Next on a filtered list
-	// does not silently drop the filter.
-	vals, _ := url.ParseQuery(d.QueryString)
-	// append is a per-request render mode, never a persistent link param:
-	// carrying it into Prev/Next region-swap links would make them return
-	// bare rows into the region target.
-	vals.Del("append")
-	vals.Del("restorable") // would re-show the undo toast on every sort/page click
-	vals.Set("page", strconv.Itoa(page))
-	if d.SortState.Key != "" {
-		vals.Set("sort", d.SortState.Key)
-		vals.Set("dir", string(d.SortState.Dir))
-	} else {
-		// No active sort — remove any stale sort params from the query string.
-		vals.Del("sort")
-		vals.Del("dir")
-	}
-	return fmt.Sprintf("%s/%s/rows?%s", d.BasePath, d.Resource.Name, vals.Encode())
-}
-
-// pageHref is pageURL addressed at the list page (see sortHref).
-func pageHref(d listPageData, page int) string {
-	return rowsToPage(d, pageURL(d, page))
-}
-
-// appendURL is pageURL for the NEXT page in append render mode (bare rows +
-// OOB pagination), used only by the Load-more control.
-func appendURL(d listPageData) string {
-	return pageURL(d, d.Page+1) + "&append=1"
 }

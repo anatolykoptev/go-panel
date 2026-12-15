@@ -176,7 +176,6 @@ templ notifText(it notifItem) {
 
 // notifPage is the full notifications page: the list, "Mark all read" and a pager.
 templ notifPage(d notifView, title string) {
-	{{ s := i18n.From(ctx) }}
 	<div class="gp-np-page">
 		<div class="page-header">
 			<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem">
@@ -190,12 +189,12 @@ templ notifPage(d notifView, title string) {
 		if d.Prev != "" || d.More != "" {
 			<nav class="gp-np-pager" aria-label={ title }>
 				if d.Prev != "" {
-					<a href={ templ.SafeURL(d.Prev) } style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none">&larr; { s.Prev }</a>
+					@pagerLink(d.Prev, "", "", true)
 				} else {
 					<span></span>
 				}
 				if d.More != "" {
-					<a href={ templ.SafeURL(d.More) } style="padding:.375rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--text-secondary);text-decoration:none">{ s.Next } &rarr;</a>
+					@pagerLink(d.More, "", "", false)
 				}
 			</nav>
 		}
