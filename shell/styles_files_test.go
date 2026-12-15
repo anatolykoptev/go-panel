@@ -64,7 +64,12 @@ func TestChrome_LinkedStylesheetsAreServed(t *testing.T) {
 	bell := shell.NotificationsChrome{URL: "/admin/notifications/", MenuURL: "/admin/notifications/menu/", BadgeURL: "/admin/notifications/badge/"}
 	for _, skin := range []string{"", shell.SkinIris, shell.SkinOxfoundry} {
 		ctx := shell.ContextWithChrome(context.Background(), shell.ChromeState{Skin: skin, Brand: shell.Brand{Mark: testMark(), Name: "Acme"}, Notifications: bell})
-		for page, html := range map[string]string{"layout": renderLayout(t, ctx, nil), "login": renderLogin(t, ctx), "mfa": renderMFA(t, ctx)} {
+		for page, html := range map[string]string{
+			"layout":     renderLayout(t, ctx, nil),
+			"login":      renderLogin(t, ctx),
+			"mfa":        renderMFA(t, ctx),
+			"standalone": renderStandalone(t, ctx, shell.StandaloneOptions{Skin: skin, Brand: shell.ChromeFromContext(ctx).Brand}),
+		} {
 			links := stylesheetLink.FindAllStringSubmatch(html, -1)
 			var got []string
 			for _, m := range links {

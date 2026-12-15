@@ -61,6 +61,9 @@ var Areas = []string{AreaAccount, AreaLists, AreaComponents, AreaAccess, AreaInt
 
 // Features is the registry. Keep rows in Area order; the doc follows this order.
 var Features = []Feature{
+	{ID: "standalone-page", Area: AreaAccount, Name: "Public page with the login card and optional brand", Default: OptIn,
+		Call: "shell.StandalonePage(shell.StandaloneOptions{Title, StaticBase, Brand, Skin, Theme})", OptOut: "-",
+		Why: "The application supplies the route, form and access policy as needed.", Proof: "TestStandalonePage_PublicForm"},
 	{ID: "settings-area", Area: AreaAccount, Name: "Settings area (Profile, Security, Appearance, consumer pages)", Default: On,
 		Call: "resource.New(...) then Handler(); add pages with Panel.AddSettingsPage / MountSettings(SettingsConfig{Pages})", OptOut: "MountSettings(SettingsConfig{Disabled: true})",
 		Why: "Account rows need an auth.AccountStore (BcryptTOTPAuth supplies its own); HMACAuth gets Appearance only.", Proof: "TestSettingsDefault_MountedWithoutAnyCall"},

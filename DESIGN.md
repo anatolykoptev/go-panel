@@ -44,8 +44,8 @@ once as an alias (`--text-muted:var(--text-secondary)`) resolves per theme.
 
 ### Cascade layers and the token contract
 
-The first rule of `tokens.css` is the cascade, and `Layout`, the login page and the
-MFA page link `tokens.css` first:
+The first rule of `tokens.css` is the cascade, and `Layout`, `StandalonePage`,
+login and MFA link `tokens.css` first:
 
 ```
 @layer properties, theme, base, components, utilities, gp-compat, gp-tokens;
@@ -224,6 +224,7 @@ on the left, use the right; do not rebuild it.
 | A settings area (profile, security, appearance, your own pages) | `Panel.MountSettings`, `MountSettingsAction`; primitives `components.SettingsSection`, `SettingsRow`, `Switch`, `SettingsLayout`; `shell.ThemeRows` | Settings area |
 | A bell with unread count and a list of things waiting for the operator | `Config.Notifications` with a `resource.NotificationSource` (the bell, the dropdown and `{base}/notifications/` appear on their own) | [Notifications bell](#notifications-bell) |
 | Two-factor sign-in for operators | `auth.BcryptTOTPAuth` + `resource.MountTOTPEnrollment` | `auth/doc.go` |
+| A public registration, invite or magic-link form | `shell.StandalonePage` with templ children | [Public pages](#public-pages) |
 | The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
 | A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
 | Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
@@ -474,6 +475,32 @@ checkbox must be checked. Basecoat owns its checked colours.
 Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
+
+### Public pages
+
+`shell.StandalonePage` renders a complete document with the login page's
+stylesheets, typography, brand row and centered card. Put the form or confirmation
+inside the card as templ children.
+
+```templ
+@shell.StandalonePage(shell.StandaloneOptions{
+	Title: "Accept invitation",
+	StaticBase: "/public/static",
+	Brand: brand,
+	Skin: shell.SkinIris,
+}) {
+	@inviteForm()
+}
+```
+
+`Title` sets the document title and, when present, the card heading. The brand
+row appears when `Brand.Mark` is set. Mount `shell.StaticHandler()` under
+`StaticBase` (default `/admin/static`) with the prefix stripped. The skin defaults
+to graphite. Set `Theme` to `shell.ThemeLight` or `shell.ThemeDark` to override the
+skin default. The document language comes from the i18n context.
+
+The page loads no scripts. The application owns routing, form submission,
+CSRF protection and decisions about who may register or accept an invitation.
 
 ### Sidebar and chrome
 
