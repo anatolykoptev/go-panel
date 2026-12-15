@@ -54,6 +54,49 @@ func TestRenderPage_ContainsChrome(t *testing.T) {
 	}
 }
 
+type pageRecorder struct {
+	*httptest.ResponseRecorder
+	statuses []int
+}
+
+func (w *pageRecorder) WriteHeader(status int) {
+	w.statuses = append(w.statuses, status)
+	w.ResponseRecorder.WriteHeader(status)
+}
+
+// Falsification: rendering straight to w commits partial HTML with status 200.
+// Reapplying the settings status on the error body sends a second WriteHeader.
+func TestRenderPage_ComponentFailure(t *testing.T) {
+	p := newTestPanel()
+	_ = p.Handler() // Mount the default settings area.
+	wantErr := errors.New("private component detail")
+	content := templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, _ = io.WriteString(w, "<p>partial content</p>")
+		return wantErr
+	})
+	for _, name := range []string{"page", "settings"} {
+		t.Run(name, func(t *testing.T) {
+			w := &pageRecorder{ResponseRecorder: httptest.NewRecorder()}
+			r := httptest.NewRequest(http.MethodGet, "/admin/", nil)
+			var err error
+			if name == "settings" {
+				err = p.RenderSettings(w, r, "", http.StatusUnprocessableEntity, "Settings", "", content)
+			} else {
+				err = p.RenderPage(w, r, "Admin", "", content)
+			}
+			if !errors.Is(err, wantErr) {
+				t.Fatalf("expected component error, got %v", err)
+			}
+			if w.Code != http.StatusInternalServerError || len(w.statuses) != 1 {
+				t.Errorf("expected a single 500, got status %d, WriteHeader calls %v", w.Code, w.statuses)
+			}
+			if w.Body.String() != "Internal Server Error\n" {
+				t.Errorf("expected only the generic error, got %d bytes", w.Body.Len())
+			}
+		})
+	}
+}
+
 // TestRenderPage_ActiveNav verifies that when activeID matches a registered nav
 // item, that item's anchor element contains the active CSS classes. The layout
 // renders active items as: class="sidebar-item pm7-sidebar-item active pm7-sidebar-item--active"

@@ -1878,7 +1878,7 @@ func collectFormValues(req *http.Request, fields []Field) map[string]string {
 	for _, fld := range fields {
 		if fld.Kind == FieldCheckbox {
 			val := req.FormValue(fld.Key)
-			if val == checkboxTrue || val == "on" || val == "1" {
+			if checkboxChecked(val) {
 				values[fld.Key] = checkboxTrue
 			} else {
 				values[fld.Key] = "false"

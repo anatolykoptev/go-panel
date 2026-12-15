@@ -145,7 +145,7 @@ func showcaseListRows(d showcaseData) []components.ListRow {
 }
 
 templ section(title string) {
-	<section style="margin-bottom:2rem">
+	<section>
 		<h3 class="detail-section-title">{ title }</h3>
 		{ children... }
 	</section>
@@ -154,12 +154,23 @@ templ section(title string) {
 // Showcase renders every redesign component so a reviewer can look at them in
 // both themes and at phone width: /admin/showcase/.
 templ Showcase(d showcaseData) {
-	<div class="page-header">
-		<h2>Component showcase</h2>
-		<p>buttons · chips · charts · definition list · form controls · stat cards · KPI strip · queue · funnel · stepper · timeline · occupancy board · unit strip · group + list rows</p>
-	</div>
+	@components.Stack(components.StackOpts{Gap: components.SizeLg}) {
+		@components.PageHeader(components.PageHeaderOpts{Title: "Component showcase", Subtitle: "Layout, controls, charts and work queues"}) {
+			@components.Toolbar(components.ToolbarOpts{Attrs: templ.Attributes{"aria-label": "Jump to examples"}}) {
+				@components.Button(components.ButtonOpts{Href: "#controls"}) { Buttons }
+				@components.Button(components.ButtonOpts{Href: "#sc-status"}) { Form controls }
+			}
+		}
+		@components.EmptyState(components.EmptyStateOpts{Title: "No saved reports", Description: "Choose a chart to start your first report."}) {
+			@components.Button(components.ButtonOpts{Href: "#charts", Variant: components.VariantPrimary}) { Browse charts }
+		}
+		@showcaseSections(d)
+	}
+}
+
+templ showcaseSections(d showcaseData) {
 	@section("Buttons") {
-		<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+		@components.Toolbar(components.ToolbarOpts{Attrs: templ.Attributes{"id": "controls"}}) {
 			<button type="button" class="btn btn-primary">Primary</button>
 			<button type="button" class="btn btn-secondary">Secondary</button>
 			<button type="button" class="btn btn-ghost">Ghost</button>
@@ -168,7 +179,7 @@ templ Showcase(d showcaseData) {
 			<button type="button" class="btn btn-primary btn-lg">Large</button>
 			<button type="button" class="btn btn-primary" disabled>Disabled</button>
 			<a class="btn btn-secondary" href={ showcasePath }>As link</a>
-		</div>
+		}
 	}
 	@section("Chips") {
 		<div style="display:flex;gap:.5rem;flex-wrap:wrap">
@@ -201,7 +212,7 @@ templ Showcase(d showcaseData) {
 		}
 	}
 	@section("Charts — ring, bar list, columns") {
-		<div class="detail-section" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
+		<div id="charts" class="detail-section" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
 			@components.RingView(showcaseRing())
 			<div style="display:flex;gap:1rem;align-items:flex-end">
 				for _, r := range showcaseSmallRings() {
@@ -250,20 +261,50 @@ templ Showcase(d showcaseData) {
 			</dl>
 		</div>
 	}
+	@section("Lead follow-up") {
+		@components.TabsNav(components.TabsNavOpts{
+			Label: "Example pages",
+			Tabs: []components.Tab{
+				{Label: "Showcase", Href: showcasePath, Current: true},
+				{Label: "Today", Href: "/admin/today/"},
+			},
+		})
+		@components.Card(components.CardOpts{Title: "Next contact", Subtitle: "Plan a follow-up for the sales team.", Size: components.SizeSm}) {
+			<fieldset class="fieldset">
+				@components.Field(components.FieldOpts{ID: "sc-stage", Label: "Stage"}) {
+					@components.Select(components.SelectOpts{
+						ID: "sc-stage", Name: "stage",
+						Options: []components.Option{{Label: "Unassigned"}},
+						Groups: []components.OptionGroup{
+							{Label: "Active", Options: []components.Option{{Value: "new", Label: "New"}, {Value: "proposal", Label: "Proposal", Selected: true}}},
+							{Label: "Closed", Options: []components.Option{{Value: "won", Label: "Won"}, {Value: "lost", Label: "Lost"}}},
+						},
+					})
+				}
+				@components.Field(components.FieldOpts{ID: "sc-message", Label: "Team note"}) {
+					@components.Textarea(components.TextareaOpts{ID: "sc-message", Name: "message", Rows: 3, Value: "Send the proposal on Friday."})
+				}
+				@components.Checkbox(components.CheckboxOpts{Name: "remind", Label: "Remind me tomorrow", Checked: true})
+				@components.Alert(components.AlertOpts{Title: "Preview"}) {
+					Changes here stay on this page.
+				}
+			</fieldset>
+		}
+	}
 	@section("Form controls") {
 		<div class="detail-section" style="max-width:32rem">
 			<div style="margin-bottom:1rem"><label for="sc-status" style="display:block;margin-bottom:.375rem">Status</label>
-				<select id="sc-status" class="pm7-input">
+				<select id="sc-status" class="select">
 					<option>New</option>
 					<option selected>Working</option>
 					<option>Negotiating</option>
 				</select></div>
 			<div style="margin-bottom:1rem"><label for="sc-name" style="display:block;margin-bottom:.375rem">Name</label>
-				<input id="sc-name" class="pm7-input" type="text" value="Anna Belova" placeholder="Name"/></div>
+				@components.Input(components.InputOpts{ID: "sc-name", Type: "text", Value: "Anna Belova", Placeholder: "Name"})</div>
 			<div style="margin-bottom:1rem"><label for="sc-when" style="display:block;margin-bottom:.375rem">Follow up by</label>
-				<input id="sc-when" class="pm7-input" type="datetime-local" value="2026-10-15T12:00"/></div>
+				@components.Input(components.InputOpts{ID: "sc-when", Type: "datetime-local", Value: "2026-10-15T12:00"})</div>
 			<div><label for="sc-note" style="display:block;margin-bottom:.375rem">Note</label>
-				<textarea id="sc-note" class="pm7-input" rows="3" placeholder="Note for the team">Called, asked for a proposal.</textarea></div>
+				<textarea id="sc-note" class="textarea" rows="3" placeholder="Note for the team">Called, asked for a proposal.</textarea></div>
 		</div>
 	}
 }

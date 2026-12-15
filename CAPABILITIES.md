@@ -25,6 +25,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
+| Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
 | Pagination for computed rows | opt-in | `resource.PageSlice(rows, q) in a Lister, or resource.Pager{BaseURL, Target}, pager.ListQuery() and resource.PagerView(pager)` | - | Filter and order rows first. Set pager.Total to the count returned by PageSlice. | `TestComputedPager` |
 | URL-backed filters for computed rows | opt-in | `resource.FilterBar(resource.FilterBarOptions{BaseURL, Target, Groups})` | - | Each group replaces its query key and resets the page. The application interprets the filters. | `TestComputedFilterBar` |
@@ -32,6 +33,17 @@ Read this before building a page in a consumer. **on** = works with no call from
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
 | Trash page and undo toast | opt-in | `Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)` | - | Needs the consumer's soft-delete data; a hard delete has nothing to restore. | - |
+
+## Page components
+
+| Capability | Default | Call or field | Opt out | Notes | Proof |
+|---|---|---|---|---|---|
+| Panel with header and footer | opt-in | `components.Card(components.CardOpts{...})` | - | Supply body content as children. | `TestCard_Slots` |
+| Native select with option groups | opt-in | `components.Select(components.SelectOpts{...})` | - | Supply options and optional groups. | `TestSelect_OptionGroups` |
+| Native checkbox | opt-in | `components.Checkbox(components.CheckboxOpts{...})` | - | Choose a field name and label. | `TestCheckbox_LabelAndState` |
+| Multiline text field | opt-in | `components.Textarea(components.TextareaOpts{...})` | - | Supply the field name and initial text. | `TestTextarea_EscapedBody` |
+| Rich status or urgent message | opt-in | `components.Alert(components.AlertOpts{...})` | - | Supply the message as children. | `TestAlert_Announcement` |
+| Page navigation links | opt-in | `components.TabsNav(components.TabsNavOpts{...})` | - | Supply a landmark label and destinations. | `TestTabsNav_PageLinks` |
 
 ## Access and scope
 

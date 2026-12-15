@@ -270,6 +270,12 @@ var inputOwned = map[string]bool{
 // does not own - required, autofocus, placeholder, autocomplete - overrides the
 // option.
 func inputAttrs(o InputOpts) templ.Attributes {
+	return mergeAttrs(inputDefaults(o), o.Attrs, inputOwned)
+}
+
+// inputDefaults supplies the shared native attributes before control-specific
+// defaults and caller overrides are applied.
+func inputDefaults(o InputOpts) templ.Attributes {
 	own := make(templ.Attributes, 7)
 	if o.ID != "" {
 		own["id"] = o.ID
@@ -292,7 +298,7 @@ func inputAttrs(o InputOpts) templ.Attributes {
 	if o.Autofocus {
 		own["autofocus"] = true
 	}
-	return mergeAttrs(own, o.Attrs, inputOwned)
+	return own
 }
 
 // inputType defaults an unset field to a text input.

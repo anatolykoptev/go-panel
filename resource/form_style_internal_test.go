@@ -83,7 +83,7 @@ func TestForm_NoStaticInlineStyle(t *testing.T) {
 	// under its gp-form-* class — otherwise the assertion above passes
 	// vacuously on a branch that stopped rendering.
 	for _, want := range []string{
-		`class="gp-form"`, "gp-form-back", "gp-form-actions", "gp-form-cancel",
+		`class="gp-form"`, "gp-form-back", "gp-form-actions", `<a class="btn" href="/admin/items" data-variant="secondary">Cancel</a>`,
 		"gp-form-locale-tabs", `class="gp-form-locale-tab--current"`, `class="gp-form-locale-tab"`,
 		"gp-form-locale-hint", "gp-form-field", "gp-form-label", "gp-form-required",
 		"gp-form-locale-badge", "gp-form-textarea", "gp-form-json",

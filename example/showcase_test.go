@@ -31,6 +31,7 @@ func loginCookie(t *testing.T, h http.Handler) *http.Cookie {
 // TestShowcase_RendersEveryComponentWithLiveTokens is the reviewer-facing
 // golden check: the page carries a marker for each new component, and the
 // CSRF token on its POST controls is one the panel will actually accept.
+// Falsification: restore pm7-input on any showcase control.
 func TestShowcase_RendersEveryComponentWithLiveTokens(t *testing.T) {
 	h := buildPanel([]byte(testHMACKey), "admin", "demo").Handler()
 	ck := loginCookie(t, h)
@@ -44,9 +45,16 @@ func TestShowcase_RendersEveryComponentWithLiveTokens(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, marker := range []string{
+		// Falsification: remove the follow-up section and its native controls disappear.
+		`class="tabs gp-tabs-nav"`, `class="card"`, `<optgroup label="Active"`,
+		`class="textarea"`, `name="remind"`, `class="alert"`,
+		// Falsification: remove a layout component from Showcase and its marker disappears.
+		`class="gp-stack"`, `class="page-header gp-page-header"`, `aria-label="Jump to examples"`, `class="empty gp-empty"`,
 		`class="btn btn-primary"`, `class="btn btn-danger"`, `class="badge badge-orange"`, `class="badge badge-purple"`,
 		`class="kpi-strip"`, `class="queue-row"`, `class="funnel"`, `class="gp-ring"`, `class="gp-barlist"`, `class="gp-columns"`, `class="stepper"`, `class="timeline"`, `class="occ-board"`,
-		`class="dl-compact"`, `class="group"`, `class="list-row"`, `class="list-row-value"`, `<select id="sc-status" class="pm7-input">`, `type="datetime-local"`,
+		`<input class="input" type="text" id="sc-name"`, `<input class="input" type="datetime-local" id="sc-when"`,
+		`<textarea id="sc-note" class="textarea"`,
+		`class="dl-compact"`, `class="group"`, `class="list-row"`, `class="list-row-value"`, `<select id="sc-status" class="select">`,
 	} {
 		if !strings.Contains(body, marker) {
 			t.Errorf("showcase lacks %s", marker)
