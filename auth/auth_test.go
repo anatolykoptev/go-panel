@@ -284,16 +284,16 @@ func extractCookieValue(setCookie, name string) string {
 // TestLoginHandler_DefaultRendersPm7Page verifies that with no LoginTempl override,
 // GET /admin/login renders the pm7 design-system login page (shell.LoginPage), not
 // the old inline-CSS fallback. This is the framework default wired in renderLogin.
-func TestLoginHandler_DefaultRendersPm7Page(t *testing.T) {
+func TestLoginHandler_DefaultRendersShellPage(t *testing.T) {
 	a := newTestAuth()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/login", nil)
 	w := httptest.NewRecorder()
 	a.LoginHandler().ServeHTTP(w, r)
 
 	body := w.Body.String()
-	for _, want := range []string{"pm7-card", "pm7-input", "pm7-button", `name="username"`, `name="password"`, `action="/admin/login"`} {
+	for _, want := range []string{"login-card", `class="input"`, `data-variant="primary"`, `name="username"`, `name="password"`, `action="/admin/login"`} {
 		if !strings.Contains(body, want) {
-			t.Errorf("login page missing %q; pm7 default not rendered", want)
+			t.Errorf("login page missing %q; the shell default not rendered", want)
 		}
 	}
 	// The old inline-CSS fallback used this exact background; it must be gone.
