@@ -22,15 +22,16 @@ import (
 // pass "" for no active highlight.
 //
 // The sidebar is context-filtered (navItemsFor): role-gated and Visible-hidden
-// items are excluded for the current session.
+// items are excluded for the current session. If rendering fails, RenderPage
+// sends a generic 500 and returns the error for logging. Callers should not
+// write another response.
 func (p *Panel) RenderPage(w http.ResponseWriter, r *http.Request, title, activeID string, content templ.Component) error {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	shell.SecurityHeaders(w)
 	// Strings are also set here, not only by Handler: a consumer's own route
 	// that calls RenderPage may never have passed through the panel's mux, and
 	// its sidebar must not fall back to English.
-	ctx := i18n.WithMerged(shell.ContextWithChrome(r.Context(), p.pageChrome(r)), p.strings)
-	return shell.Layout(title, p.navItemsFor(r.Context(), activeID), content).Render(ctx, w)
+	ctx := shell.ContextWithChrome(r.Context(), p.pageChrome(r))
+	return p.renderLayout(ctx, w, title, p.navItemsFor(r.Context(), activeID), content, http.StatusText(http.StatusInternalServerError))
 }
 
 // pageChrome is chromeStateFrom plus the notifications bell, for a page behind
@@ -254,14 +255,20 @@ func (p *Panel) RenderPageHTML(w http.ResponseWriter, r *http.Request, title, ac
 // RenderError, passing the same title/nav/content/label and its own
 // (currently Russian) message string verbatim.
 func (p *Panel) RenderError(ctx context.Context, w http.ResponseWriter, title string, nav []shell.NavItem, content templ.Component, label, message string) {
-	var buf bytes.Buffer
-	if err := shell.Layout(title, nav, content).Render(i18n.WithMerged(p.chromeSkinned(ctx), p.strings), &buf); err != nil {
+	if err := p.renderLayout(p.chromeSkinned(ctx), w, title, nav, content, message); err != nil {
 		slog.ErrorContext(ctx, "resource: render failed", "label", label, "err", err)
+	}
+}
+
+func (p *Panel) renderLayout(ctx context.Context, w http.ResponseWriter, title string, nav []shell.NavItem, content templ.Component, message string) error {
+	var buf bytes.Buffer
+	if err := shell.Layout(title, nav, content).Render(i18n.WithMerged(ctx, p.strings), &buf); err != nil {
 		http.Error(w, message, http.StatusInternalServerError)
-		return
+		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write(buf.Bytes())
+	_, err := w.Write(buf.Bytes())
+	return err
 }
 
 // chromeSkinned makes sure a context handed to RenderError (which has no

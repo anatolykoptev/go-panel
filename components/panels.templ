@@ -1,0 +1,105 @@
+package components
+
+// CardOpts frames a child component with optional header content and footer.
+// SizeSm selects Basecoat's compact spacing. Other sizes use normal spacing.
+type CardOpts struct {
+	Title, Subtitle string
+	Action, Footer  templ.Component
+	Size            Size
+	Attrs           templ.Attributes
+}
+
+var cardOwned = map[string]bool{"class": true, "data-size": true}
+
+// Card renders its children in the body, even when the header is omitted.
+templ Card(o CardOpts) {
+	<div
+		class="card"
+		if o.Size == SizeSm {
+			data-size={ string(SizeSm) }
+		}
+		{ mergeAttrs(nil, o.Attrs, cardOwned)... }
+	>
+		if o.Title != "" || o.Subtitle != "" || o.Action != nil {
+			<header>
+				if o.Title != "" {
+					<h3>{ o.Title }</h3>
+				}
+				if o.Subtitle != "" {
+					<p>{ o.Subtitle }</p>
+				}
+				if o.Action != nil {
+					<div class="card-action">@o.Action</div>
+				}
+			</header>
+		}
+		<section>
+			{ children... }
+		</section>
+		if o.Footer != nil {
+			<footer>@o.Footer</footer>
+		}
+	</div>
+}
+
+// AlertOpts selects a polite status by default. Only VariantDestructive
+// has a distinct Basecoat alert style and requests immediate announcement.
+type AlertOpts struct {
+	Title   string
+	Variant Variant
+	Attrs   templ.Attributes
+}
+
+var alertOwned = map[string]bool{"class": true, "role": true, "data-variant": true}
+
+// Alert renders a rich message supplied as children.
+templ Alert(o AlertOpts) {
+	<div
+		class="alert"
+		if o.Variant == VariantDestructive {
+			role="alert"
+			data-variant={ variantAttr[o.Variant] }
+		} else {
+			role="status"
+		}
+		{ mergeAttrs(nil, o.Attrs, alertOwned)... }
+	>
+		if o.Title != "" {
+			<strong>{ o.Title }</strong>
+		}
+		<div>
+			{ children... }
+		</div>
+	</div>
+}
+
+// Tab links to a page. Mark the active destination Current.
+type Tab struct {
+	Label, Href string
+	Current     bool
+}
+
+// TabsNavOpts names a navigation landmark and supplies its links in order.
+type TabsNavOpts struct {
+	Label string
+	Tabs  []Tab
+	Attrs templ.Attributes
+}
+
+var tabsNavOwned = map[string]bool{"class": true, "role": true, "aria-label": true}
+
+// TabsNav uses page links with native keyboard and history behaviour.
+templ TabsNav(o TabsNavOpts) {
+	if len(o.Tabs) > 0 {
+		<nav class="tabs gp-tabs-nav" aria-label={ o.Label } { mergeAttrs(nil, o.Attrs, tabsNavOwned)... }>
+			for _, tab := range o.Tabs {
+				<a
+					href={ tab.Href }
+					if tab.Current {
+						aria-current="page"
+					}
+				>{ tab.Label }</a>
+			}
+		</nav>
+	}
+}

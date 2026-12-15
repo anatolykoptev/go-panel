@@ -489,17 +489,21 @@ func (a *settingsArea) pageHandler(e settingsEntry) http.HandlerFunc {
 	}
 }
 
-// statusOnWrite makes the first body write carry status, after RenderPage has
-// set its headers.
+// statusOnWrite applies the requested status on the first body write unless
+// RenderPage has already sent an explicit error status.
 type statusOnWrite struct {
 	http.ResponseWriter
 	status int
 	sent   bool
 }
 
+func (w *statusOnWrite) WriteHeader(status int) {
+	w.sent = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
 func (w *statusOnWrite) Write(b []byte) (int, error) {
 	if !w.sent {
-		w.sent = true
 		w.WriteHeader(w.status)
 	}
 	return w.ResponseWriter.Write(b)
