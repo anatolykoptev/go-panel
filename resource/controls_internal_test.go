@@ -17,6 +17,14 @@ import (
 	"golang.org/x/net/html"
 )
 
+// Falsification: omitting either deletion carries stale sort parameters into the next page.
+func TestUnsortedPageNavigation(t *testing.T) {
+	d := listPageData{Selected: url.Values{"sort": {"name"}, "dir": {"desc"}}}
+	if got := d.navigation().pageQuery(2); got != "?page=2" {
+		t.Errorf("unsorted page link retained sort parameters: %s", got)
+	}
+}
+
 // Falsification: put class="pm7-input" or class="pm7-button pm7-button--primary" back on a form, settings or list ("New") control -> RED.
 func TestControls_NoPM7Classes(t *testing.T) {
 	render := func(name string, comp templ.Component) string {
