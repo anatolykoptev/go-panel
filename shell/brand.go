@@ -24,6 +24,8 @@ type Brand struct {
 	Name string
 }
 
+func (b Brand) enabled() bool { return b.Mark != nil }
+
 // brandName returns the brand's display name, falling back to title.
 func brandName(b Brand, title string) string {
 	if b.Name != "" {

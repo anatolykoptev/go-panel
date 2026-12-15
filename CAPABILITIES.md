@@ -8,6 +8,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
+| Public page with the login card and optional brand | opt-in | `shell.StandalonePage(shell.StandaloneOptions{Title, StaticBase, Brand, Skin, Theme})` | - | The application supplies the route, form and access policy as needed. | `TestStandalonePage_PublicForm` |
 | Settings area (Profile, Security, Appearance, consumer pages) | on | `resource.New(...) then Handler(); add pages with Panel.AddSettingsPage / MountSettings(SettingsConfig{Pages})` | `MountSettings(SettingsConfig{Disabled: true})` | Account rows need an auth.AccountStore (BcryptTOTPAuth supplies its own); HMACAuth gets Appearance only. | `TestSettingsDefault_MountedWithoutAnyCall` |
 | Settings gear beside the operator's name (SVG, active state, optional count badge, rail fallback) | on | `ProfileConfig.SettingsBadge func(ctx) string for a count` | `ProfileConfig.LegacySettingsRow` | Shown wherever the settings area is. | `TestSettingsGear_BesideTheNameWithBadge` |
 | Notifications bell, dropdown and /notifications page (unread pip, mark read, mark all read, polling) | opt-in | `resource.Config{Notifications: resource.NotificationsConfig{Source: yourSource}}; Source is a resource.NotificationSource (Unread, List, MarkRead, MarkAllRead)` | `NotificationsConfig.Disabled` | Needs the consumer's notification store (go-panel keeps none), so there is nothing to show by default; once a Source is set the bell is on with no further call (ADR-007). | `TestNotifications_BadgeCountRendered` |
@@ -34,6 +35,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Custom detail section body | opt-in | `resource.DetailSection{Content: c}` | - | The consumer supplies the section component. | `TestDetailSectionContent` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
+| Multipart uploads on POST actions | opt-in | `ActionSpec.Upload = &resource.UploadPolicy{MaxBytes: 8 << 20, Fields: []string{"file"}}` | - | The app chooses the body limit and file fields, validates files and owns storage. | `TestMountAction_Upload` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
 | Trash page and undo toast | opt-in | `Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)` | - | Needs the consumer's soft-delete data; a hard delete has nothing to restore. | - |
 
