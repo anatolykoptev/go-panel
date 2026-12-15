@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -27,7 +28,7 @@ func mountShowcase(p *resource.Panel) {
 		Path: "today",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			if err := p.RenderPage(w, r, "Today", "today", Today(showcaseData{Token: p.CSRFToken(r)})); err != nil {
-				http.Error(w, "internal error", http.StatusInternalServerError)
+				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
 		},
 	})
@@ -39,7 +40,7 @@ func mountShowcase(p *resource.Panel) {
 			months, _ := strconv.Atoi(r.URL.Query().Get("months")) // the component falls back to 12 on anything else
 			d := showcaseData{Token: p.CSRFToken(r), Months: months}
 			if err := p.RenderPage(w, r, "Showcase", showcaseID, Showcase(d)); err != nil {
-				http.Error(w, "internal error", http.StatusInternalServerError)
+				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
 		},
 	})
@@ -49,7 +50,7 @@ func mountShowcase(p *resource.Panel) {
 		Path: "prose",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			if err := p.RenderPage(w, r, "Prose", "prose", Prose()); err != nil {
-				http.Error(w, "internal error", http.StatusInternalServerError)
+				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
 		},
 	})
