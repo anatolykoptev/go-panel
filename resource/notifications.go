@@ -358,13 +358,13 @@ func (a *notifArea) fragment(w http.ResponseWriter, r *http.Request, c templ.Com
 }
 
 func (a *notifArea) pageHandler(w http.ResponseWriter, r *http.Request) {
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	page = max(page, 1)
 	// One extra row tells whether a next page exists without a count call.
-	items, ok := a.list(r, NotificationPage{Limit: a.pageSize + 1, Offset: (page - 1) * a.pageSize})
-	more := len(items) > a.pageSize
+	paging := normalizePagination(r.URL.Query().Get("page"), "", a.pageSize, 1)
+	page := paging.page
+	items, ok := a.list(r, NotificationPage{Limit: paging.limit, Offset: paging.offset})
+	more := len(items) > paging.size
 	if more {
-		items = items[:a.pageSize]
+		items = items[:paging.size]
 	}
 	self := a.url
 	if page > 1 {
@@ -379,7 +379,7 @@ func (a *notifArea) pageHandler(w http.ResponseWriter, r *http.Request) {
 			d.Prev = a.url + "?page=" + strconv.Itoa(page-1)
 		}
 	}
-	if more {
+	if more && page < paging.maxPage {
 		d.More = a.url + "?page=" + strconv.Itoa(page+1)
 	}
 	title := strs(r).Notifications
