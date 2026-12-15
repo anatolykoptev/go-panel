@@ -117,14 +117,9 @@ templ trashRow(d trashPageData, s trashSection, row Row) {
 	{{ str := i18n.From(ctx) }}
 	<tr>
 		for i, cell := range row.Cells {
-			if cell.HTML {
-				<td class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>@templ.Raw(cell.Value)</td>
-			} else {
-				<td class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>
-					<span class="cell-text" title={ cellTitle(cell) }>{ cell.Value }</span>
-					@cellSub(cell)
-				</td>
-			}
+			<td class={ colClass(s.Resource.Sort.Columns, s.Resource.ColumnKinds, i) } style={ colCellStyleAt(s.Resource.Sort.Columns, i) }>
+				@cellContent(cell, "")
+			</td>
 		}
 		<td class="col-actions">
 			// No hx-target/hx-swap: restoreHandler answers HX-Refresh, so htmx

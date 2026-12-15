@@ -18,8 +18,8 @@ import (
 // Handler runs: the same two checks saveHandler performs for a Writer-backed
 // resource save (resource.go), generalized here for any action. A request
 // that fails either check never reaches Handler; MountAction has already
-// written the response (400 on a form-parse failure, 403 on a missing or
-// invalid CSRF token).
+// written the response (400 on a form-parse failure, 413 for an oversized
+// upload, 403 on a missing or invalid CSRF token).
 //
 // MountPage{Method: http.MethodPost} also mounts a POST route, but never
 // verifies CSRF — Method only changes which verb reaches Handler. Use
@@ -51,6 +51,9 @@ type ActionSpec struct {
 	// configured authenticator to implement RoleAuthenticator, validated
 	// EAGERLY at MountAction (fail-closed).
 	RequiredRole string
+
+	// Upload selects multipart parsing. Nil keeps the standard form parser.
+	Upload *UploadPolicy
 }
 
 // MountAction registers a POST-only admin action route into the Panel's own
@@ -79,7 +82,7 @@ func (p *Panel) MountAction(spec ActionSpec) {
 	}
 	validateCSRFConfig(p, fmt.Sprintf("resource: MountAction %q", spec.Path), "", "actions")
 
-	guarded := p.guard(spec.RequiredRole, p.csrfProtect(spec.Handler))
+	guarded := p.guard(spec.RequiredRole, p.csrfProtect(spec))
 	// No trailing "/{$}" — unlike MountPage's navigable GET pages, an action
 	// is a POST form-target a developer hardcodes (a <form action> or fetch
 	// call), never a typed-in browser URL, so trailing-slash canonicalization
@@ -88,27 +91,36 @@ func (p *Panel) MountAction(spec ActionSpec) {
 	p.mux.HandleFunc("POST "+p.basePath+"/"+suffix, guarded)
 }
 
-// csrfProtect wraps h with MountAction's standard pre-flight: set the
-// security headers, cap and parse the request body as a form, then verify
-// its CSRF token — the same sequence saveHandler runs for a Writer-backed
-// resource save, generalized for any MountAction handler. h only runs once
-// the request has cleanly parsed and carries a valid, session-bound CSRF
-// token; on failure this writes the response itself and h never runs.
-func (p *Panel) csrfProtect(h http.HandlerFunc) http.HandlerFunc {
+// csrfProtect parses the bounded action body before verifying the session-bound
+// token. The handler runs only after both checks succeed.
+func (p *Panel) csrfProtect(spec ActionSpec) http.HandlerFunc {
+	upload := spec.Upload.validatedCopy()
 	return func(w http.ResponseWriter, r *http.Request) {
 		shell.SecurityHeaders(w)
 
-		const maxActionFormBytes = 1 << 20 // 1 MB, matches saveHandler's cap.
-		r.Body = http.MaxBytesReader(w, r.Body, maxActionFormBytes)
-		if err := r.ParseForm(); err != nil {
-			http.Error(w, "bad request", http.StatusBadRequest)
-			return
+		if upload != nil {
+			err := upload.parse(w, r)
+			// ParseMultipartForm can populate MultipartForm even on a query error.
+			if r.MultipartForm != nil {
+				defer cleanupUpload(r.Context(), r.MultipartForm)
+			}
+			if err != nil {
+				writeUploadError(w, err)
+				return
+			}
+		} else {
+			const maxActionFormBytes = 1 << 20 // 1 MB, matches saveHandler's cap.
+			r.Body = http.MaxBytesReader(w, r.Body, maxActionFormBytes)
+			if err := r.ParseForm(); err != nil {
+				http.Error(w, "bad request", http.StatusBadRequest)
+				return
+			}
 		}
 
 		if !p.verifyCSRFToken(w, r, "resource: MountAction CSRF verification failed", "path", sanitizeForLog(r.URL.Path)) {
 			return
 		}
 
-		h(w, r)
+		spec.Handler(w, r)
 	}
 }
