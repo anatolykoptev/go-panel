@@ -975,7 +975,7 @@ a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px
    popup, scrollbars) follow the cookie theme instead of the OS. */
 :root{color-scheme:light}
 :root.dark{color-scheme:dark}
-input.pm7-input,select.pm7-input,textarea.pm7-input,input.input,select.select,textarea.textarea{background-color:var(--pm7-input);color:var(--text-primary);border-color:var(--border-control);border-radius:var(--radius)}
+input.pm7-input,select.pm7-input,textarea.pm7-input,input.input:not([type=checkbox]),select.select,textarea.textarea{background-color:var(--pm7-input);color:var(--text-primary);border-color:var(--border-control);border-radius:var(--radius)}
 /* Basecoat's preflight rewrites the native date/time editor (inline-flex, no padding, 1lh min-height); restore the UA values so inputs keep their height. */
 ::-webkit-datetime-edit{display:inline-block}
 ::-webkit-date-and-time-value{min-height:auto}

@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/anatolykoptev/go-panel/components"
@@ -103,13 +104,29 @@ func (d formPageData) fieldError(key string) string {
 	return d.Errors.get(key)
 }
 
-// fieldInvalidAttrs is the aria-invalid attribute for a field Input, present
-// only when the field has an error: an absent condition adds no attribute.
-func fieldInvalidAttrs(errMsg string) templ.Attributes {
-	if errMsg != "" {
-		return templ.Attributes{"aria-invalid": "true"}
+// fieldInput shares the native input attributes across all input kinds.
+func fieldInput(fld Field, id, value, errMsg string) components.InputOpts {
+	o := components.InputOpts{
+		ID: id, Name: fld.Key, Value: value, Required: fld.Required,
+		Placeholder: fld.Placeholder, Attrs: templ.Attributes{},
 	}
-	return templ.Attributes{}
+	if errMsg != "" {
+		o.Attrs["aria-invalid"] = "true"
+	}
+	switch fld.Kind {
+	case FieldNumber:
+		o.Type = "number"
+	case FieldDate:
+		o.Type = "date"
+	case FieldDateTime:
+		o.Type = "datetime-local"
+	case FieldCheckbox:
+		o.Type = "checkbox"
+		o.Value = checkboxTrue
+		o.Attrs["checked"] = checkboxChecked(value)
+		o.Placeholder = "" // Render the hint beside the checkbox.
+	}
+	return o
 }
 
 // formPageContent renders the form page content (header + form).
@@ -186,129 +203,68 @@ templ localeSwitcher(d formPageData) {
 	}
 }
 
-// formField renders a single form field by Kind. localeBadge, when non-empty,
-// shows which locale's value is being edited (translatable fields, multi-locale).
+templ fieldCaption(fld Field, localeBadge string) {
+	{ fld.Label }
+	if fld.Required {
+		<span class="gp-form-required" aria-hidden="true">*</span>
+	}
+	if localeBadge != "" {
+		<span class="gp-form-locale-badge">{ localeBadge }</span>
+	}
+}
+
+// formField renders a single labelled control in the active locale.
 templ formField(fld Field, value, errMsg, localeBadge string) {
-	{{ s := i18n.From(ctx) }}
+	{{ id := "field-" + fld.Key }}
 	<div class="gp-form-field">
-		<label
-			for={ "field-" + fld.Key }
-			class="gp-form-label"
-		>
-			{ fld.Label }
-			if fld.Required {
-				<span class="gp-form-required" aria-hidden="true">*</span>
-			}
-			if localeBadge != "" {
-				<span
-					class="gp-form-locale-badge"
-				>{ localeBadge }</span>
-			}
-		</label>
-		if fld.Kind == FieldText {
-			@components.Input(components.InputOpts{
-				ID:          "field-" + fld.Key,
-				Name:        fld.Key,
-				Type:        "text",
-				Value:       value,
-				Placeholder: fld.Placeholder,
-				Required:    fld.Required,
-				Attrs:       fieldInvalidAttrs(errMsg),
-			})
-		} else if fld.Kind == FieldNumber {
-			@components.Input(components.InputOpts{
-				ID:          "field-" + fld.Key,
-				Name:        fld.Key,
-				Type:        "number",
-				Value:       value,
-				Placeholder: fld.Placeholder,
-				Required:    fld.Required,
-				Attrs:       fieldInvalidAttrs(errMsg),
-			})
-		} else if fld.Kind == FieldDate {
-			@components.Input(components.InputOpts{
-				ID:       "field-" + fld.Key,
-				Name:     fld.Key,
-				Type:     "date",
-				Value:    value,
-				Required: fld.Required,
-				Attrs:    fieldInvalidAttrs(errMsg),
-			})
-		} else if fld.Kind == FieldDateTime {
-			@components.Input(components.InputOpts{
-				ID:       "field-" + fld.Key,
-				Name:     fld.Key,
-				Type:     "datetime-local",
-				Value:    value,
-				Required: fld.Required,
-				Attrs:    fieldInvalidAttrs(errMsg),
-			})
-		} else if fld.Kind == FieldTextarea {
-			<textarea
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				placeholder={ fld.Placeholder }
-				rows="4"
-				if fld.Required {
-					required
-				}
-				class="textarea gp-form-textarea"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			>{ value }</textarea>
-		} else if fld.Kind == FieldJSON {
-			<textarea
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				placeholder={ fld.Placeholder }
-				rows="6"
-				if fld.Required {
-					required
-				}
-				class="textarea gp-form-json"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			>{ value }</textarea>
-		} else if fld.Kind == FieldSelect {
-			<select
-				id={ "field-" + fld.Key }
-				name={ fld.Key }
-				if fld.Required {
-					required
-				}
-				class="select"
-				if errMsg != "" {
-					aria-invalid="true"
-				}
-			>
-				if !fld.Required {
-					<option value="">{ s.SelectPlaceholder }</option>
-				}
-				for _, opt := range fld.Options {
-					<option
-						value={ opt.Value }
-						if opt.Value == value {
-							selected
-						}
-					>{ opt.Label }</option>
-				}
-			</select>
-		} else if fld.Kind == FieldCheckbox {
-			<label class="gp-form-check">
-				<input
-					id={ "field-" + fld.Key }
-					name={ fld.Key }
-					type="checkbox"
-					value="true"
-					if value == "true" || value == "on" || value == "1" {
-						checked
+		if fld.Kind != FieldCheckbox {
+			<label for={ id } class="gp-form-label">@fieldCaption(fld, localeBadge)</label>
+		}
+		switch fld.Kind {
+			case FieldCheckbox:
+				<label class="gp-form-check">
+					@components.Input(fieldInput(fld, id, value, errMsg))
+					<span class="gp-form-check-label">@fieldCaption(fld, localeBadge)</span>
+					if fld.Placeholder != "" {
+						<span class="gp-form-help">{ fld.Placeholder }</span>
 					}
-					class="input"
-				/>
-				<span class="gp-form-check-label">{ fld.Label }</span>
-			</label>
+				</label>
+			case FieldTextarea, FieldJSON:
+				<textarea
+					id={ id }
+					name={ fld.Key }
+					placeholder={ fld.Placeholder }
+					if fld.Kind == FieldJSON {
+						rows="6"
+						class="textarea gp-form-json"
+					} else {
+						rows="4"
+						class="textarea gp-form-textarea"
+					}
+					required?={ fld.Required }
+					if errMsg != "" {
+						aria-invalid="true"
+					}
+				>{ value }</textarea>
+			case FieldSelect:
+				<select
+					id={ id }
+					name={ fld.Key }
+					required?={ fld.Required }
+					class="select"
+					if errMsg != "" {
+						aria-invalid="true"
+					}
+				>
+					if !fld.Required || fld.Placeholder != "" {
+						<option value="">{ cmp.Or(fld.Placeholder, i18n.From(ctx).SelectPlaceholder) }</option>
+					}
+					for _, opt := range fld.Options {
+						<option value={ opt.Value } selected?={ opt.Value == value }>{ opt.Label }</option>
+					}
+				</select>
+			default:
+				@components.Input(fieldInput(fld, id, value, errMsg))
 		}
 		if errMsg != "" {
 			<p class="gp-form-error" role="alert">{ errMsg }</p>
