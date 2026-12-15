@@ -45,6 +45,8 @@ func TestShowcase_RendersEveryComponentWithLiveTokens(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, marker := range []string{
+		// Falsification: remove a layout component from Showcase and its marker disappears.
+		`class="gp-stack"`, `class="page-header gp-page-header"`, `aria-label="Jump to examples"`, `class="empty gp-empty"`,
 		`class="btn btn-primary"`, `class="btn btn-danger"`, `class="badge badge-orange"`, `class="badge badge-purple"`,
 		`class="kpi-strip"`, `class="queue-row"`, `class="funnel"`, `class="gp-ring"`, `class="gp-barlist"`, `class="gp-columns"`, `class="stepper"`, `class="timeline"`, `class="occ-board"`,
 		`<input class="input" type="text" id="sc-name"`, `<input class="input" type="datetime-local" id="sc-when"`,
