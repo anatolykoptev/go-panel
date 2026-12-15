@@ -27,11 +27,25 @@ Read this before building a page in a consumer. **on** = works with no call from
 |---|---|---|---|---|---|
 | Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
+| Embedded responsive table | opt-in | `resource.TableView(resource.TableSpec{Columns: cols, Rows: rows, Caption: title})` | - | The host page supplies the rows and columns. | `TestTableView` |
+| Typed cell content | opt-in | `resource.LinkCell(text, href), resource.CodeCell(text), resource.ComponentCell(c) or Cell.Content` | - | The consumer supplies the component or link. | `TestCellContentPrecedence` |
+| Custom detail section body | opt-in | `resource.DetailSection{Content: c}` | - | The consumer supplies the section component. | `TestDetailSectionContent` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
 | Multipart uploads on POST actions | opt-in | `ActionSpec.Upload = &resource.UploadPolicy{MaxBytes: 8 << 20, Fields: []string{"file"}}` | - | The app chooses the body limit and file fields, validates files and owns storage. | `TestMountAction_Upload` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
 | Trash page and undo toast | opt-in | `Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)` | - | Needs the consumer's soft-delete data; a hard delete has nothing to restore. | - |
+
+## Page components
+
+| Capability | Default | Call or field | Opt out | Notes | Proof |
+|---|---|---|---|---|---|
+| Panel with header and footer | opt-in | `components.Card(components.CardOpts{...})` | - | Supply body content as children. | `TestCard_Slots` |
+| Native select with option groups | opt-in | `components.Select(components.SelectOpts{...})` | - | Supply options and optional groups. | `TestSelect_OptionGroups` |
+| Native checkbox | opt-in | `components.Checkbox(components.CheckboxOpts{...})` | - | Choose a field name and label. | `TestCheckbox_LabelAndState` |
+| Multiline text field | opt-in | `components.Textarea(components.TextareaOpts{...})` | - | Supply the field name and initial text. | `TestTextarea_EscapedBody` |
+| Rich status or urgent message | opt-in | `components.Alert(components.AlertOpts{...})` | - | Supply the message as children. | `TestAlert_Announcement` |
+| Page navigation links | opt-in | `components.TabsNav(components.TabsNavOpts{...})` | - | Supply a landmark label and destinations. | `TestTabsNav_PageLinks` |
 
 ## Access and scope
 

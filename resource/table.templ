@@ -1,0 +1,115 @@
+package resource
+
+import "github.com/anatolykoptev/go-panel/i18n"
+
+// TableView renders a responsive table inside a keyboard-scrollable region.
+templ TableView(t TableSpec) {
+	<div class="crm-table-scroll" role="region" tabindex="0" aria-label={ t.regionLabel() }>
+		<table
+			class={ "crm-table", templ.KV("crm-table--static", t.list == nil) }
+			data-stack="cards"
+			if t.list != nil {
+				id={ t.list.Resource.Name + "-table" }
+			}
+		>
+			if t.Caption != "" {
+				<caption>{ t.Caption }</caption>
+			}
+			<thead>
+				<tr>
+					for i, col := range t.Columns {
+						<th
+							class={ colClass(t.Columns, t.ColumnKinds, i) }
+							scope="col"
+							style={ colHeaderStyle(col) }
+							if t.list != nil && col.Sortable && col.Key == t.list.SortState.Key {
+								aria-sort={ sortDirection(t.list.SortState) }
+							}
+						>
+							if t.list != nil && col.Sortable {
+								@listSortLink(*t.list, col)
+							} else {
+								{ col.Label }
+							}
+						</th>
+					}
+					if t.list != nil && t.list.Resource.Writer != nil {
+						<th class="col-actions"></th>
+					}
+					if t.list != nil && len(t.list.Resource.RowActions) > 0 {
+						<th style="width:1%"></th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				if len(t.Rows) == 0 {
+					<tr>
+						<td colspan={ t.colspan() } class="crm-table-empty">
+							if t.Empty != nil {
+								@t.Empty
+							} else {
+								{ i18n.From(ctx).NoResults }
+							}
+						</td>
+					</tr>
+				}
+				@tableRows(t)
+			</tbody>
+		</table>
+	</div>
+	if t.Pager != nil {
+		@t.Pager
+	}
+}
+
+// tableRows also supplies bare rows for the load-more swap.
+templ tableRows(t TableSpec) {
+	for _, row := range t.Rows {
+		<tr class={ templ.KV("row-emphasis", row.Emphasis) }>
+			for i, cell := range row.Cells {
+				<td class={ colClass(t.Columns, t.ColumnKinds, i) } style={ colCellStyleAt(t.Columns, i) } data-label={ t.columnLabel(i) }>
+					@cellContent(cell, t.detailHref(row, i))
+				</td>
+			}
+			if t.list != nil {
+				@listActions(*t.list, row)
+			}
+		</tr>
+	}
+}
+
+templ cellContent(cell Cell, href string) {
+	if cell.Content != nil {
+		if cell.Title != "" {
+			<div title={ cell.Title }>@cell.Content</div>
+		} else {
+			@cell.Content
+		}
+		@cellSub(cell)
+	} else if cell.HTML {
+		@templ.Raw(cell.Value)
+	} else {
+		<span class="cell-text" title={ cellTitle(cell) }>
+			if href != "" {
+				<a class="row-name" href={ href }>{ cell.Value }</a>
+			} else {
+				{ cell.Value }
+			}
+		</span>
+		@cellSub(cell)
+	}
+}
+
+templ cellSub(cell Cell) {
+	if cell.Sub != "" {
+		<span class="cell-sub" title={ cell.Sub }>{ cell.Sub }</span>
+	}
+}
+
+templ cellLink(text, href string) {
+	<a href={ href }>{ text }</a>
+}
+
+templ cellCode(text string) {
+	<code>{ text }</code>
+}
