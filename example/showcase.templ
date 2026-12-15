@@ -261,6 +261,36 @@ templ showcaseSections(d showcaseData) {
 			</dl>
 		</div>
 	}
+	@section("Lead follow-up") {
+		@components.TabsNav(components.TabsNavOpts{
+			Label: "Example pages",
+			Tabs: []components.Tab{
+				{Label: "Showcase", Href: showcasePath, Current: true},
+				{Label: "Today", Href: "/admin/today/"},
+			},
+		})
+		@components.Card(components.CardOpts{Title: "Next contact", Subtitle: "Plan a follow-up for the sales team.", Size: components.SizeSm}) {
+			<fieldset class="fieldset">
+				@components.Field(components.FieldOpts{ID: "sc-stage", Label: "Stage"}) {
+					@components.Select(components.SelectOpts{
+						ID: "sc-stage", Name: "stage",
+						Options: []components.Option{{Label: "Unassigned"}},
+						Groups: []components.OptionGroup{
+							{Label: "Active", Options: []components.Option{{Value: "new", Label: "New"}, {Value: "proposal", Label: "Proposal", Selected: true}}},
+							{Label: "Closed", Options: []components.Option{{Value: "won", Label: "Won"}, {Value: "lost", Label: "Lost"}}},
+						},
+					})
+				}
+				@components.Field(components.FieldOpts{ID: "sc-message", Label: "Team note"}) {
+					@components.Textarea(components.TextareaOpts{ID: "sc-message", Name: "message", Rows: 3, Value: "Send the proposal on Friday."})
+				}
+				@components.Checkbox(components.CheckboxOpts{Name: "remind", Label: "Remind me tomorrow", Checked: true})
+				@components.Alert(components.AlertOpts{Title: "Preview"}) {
+					Changes here stay on this page.
+				}
+			</fieldset>
+		}
+	}
 	@section("Form controls") {
 		<div class="detail-section" style="max-width:32rem">
 			<div style="margin-bottom:1rem"><label for="sc-status" style="display:block;margin-bottom:.375rem">Status</label>

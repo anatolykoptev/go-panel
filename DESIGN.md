@@ -206,6 +206,10 @@ on the left, use the right; do not rebuild it.
 | Dashboard or report layout | `components.Stack`, `PageHeader`, `Toolbar`, `EmptyState` | [Page layout](#page-layout) |
 | A POST target (a button that changes state) | `Panel.MountAction` (checks auth, role, CSRF, parses the form); the button is `components.PostAction` | [Interaction](#interaction) |
 | A coloured status chip | `.badge` + `components.Tone` (closed set) | Badges |
+| A bounded panel with actions or a footer | `components.Card` | Cards |
+| Native choices, a boolean or multiline text | `components.Select`, `components.Checkbox`, `components.Textarea` | Form controls |
+| A rich status or urgent message | `components.Alert` | Alerts |
+| Related pages with an active link | `components.TabsNav` | Page tabs |
 | A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
 | Metric tiles; a slim metric strip | `components.Grid` + `StatCardView`; `components.KPIStrip` (cell `KPI`); both take `Href` to open the list behind the number; `components.Sparkline` for a bare trend line | Stat cards |
 | An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
@@ -406,11 +410,37 @@ read-only list uses instead of an outlined `.crm-table` (the table stays for
 matrix data); an interactive queue with badges and several actions is still
 `QueueList`.
 
-### Cards — `.pm7-card` / `.pm7-card-content`
+### Cards — `components.Card`
 
-From `pm7.css`, not from `css/gp.css`. Use for a bounded block on a
-non-list page. Nested cards are always wrong. Most content does not need one
-(canon: air and 1px rules before a box).
+Use a single `.card` for a bounded block on a non-list page. Prefer spacing and
+rules when the content already reads as a group. Avoid nested cards. Pass
+`Title`, `Subtitle` and a templ `Action` for the optional header, put the body
+in children and supply a templ `Footer` for closing actions. `SizeSm` tightens
+the spacing. Legacy pages can keep `.pm7-card`.
+
+### Form controls
+
+Wrap `Select` and `Textarea` in `Field` with the same ID. Pass help and error
+references through `Attrs` using `FieldDescribedBy` and `FieldInvalid`, as for
+`Input`. `SelectOpts.Options` come first, followed by `Groups` in caller order.
+Use an empty-value option for a prompt. Set `Selected` and `Disabled` on each
+option, or disable a whole group. `TextareaOpts.Value` is escaped body text.
+`CheckboxOpts.Label` wraps the input. Leave it empty when using a Field label.
+
+All three controls reserve Input's class, id, name, type and value keys.
+Checkbox also owns checked. Use `Attrs` for htmx, ARIA and extra native flags.
+
+### Alerts
+
+`Alert` takes an optional title and rich children. The default is a polite
+status. Reserve `VariantDestructive` for urgent feedback announced as an alert.
+Keep `NoticeView` for a severity-coded page message with an optional link.
+
+### Page tabs
+
+Use `TabsNav` for links between pages. Supply a landmark label and mark the
+active `Tab` with `Current` for `aria-current="page"`. Links wrap at narrow
+widths and retain native navigation, keyboard and history behaviour.
 
 ### Stat cards — `components.StatCardView` + `components.Grid`
 

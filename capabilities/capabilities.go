@@ -27,7 +27,7 @@ type Feature struct {
 	// ID is a stable slug; ADR-006 and the doc link to it.
 	ID string
 	// Area groups rows in the document: Account and chrome, Lists and data,
-	// Access and scope, Integrations, Not built.
+	// Page components, Access and scope, Integrations, Not built.
 	Area string
 	// Name is the human label.
 	Name string
@@ -50,13 +50,14 @@ type Feature struct {
 const (
 	AreaAccount      = "Account and chrome"
 	AreaLists        = "Lists and data"
+	AreaComponents   = "Page components"
 	AreaAccess       = "Access and scope"
 	AreaIntegrations = "Integrations"
 	AreaNotBuilt     = "Not built"
 )
 
 // Areas lists the document's sections in order.
-var Areas = []string{AreaAccount, AreaLists, AreaAccess, AreaIntegrations, AreaNotBuilt}
+var Areas = []string{AreaAccount, AreaLists, AreaComponents, AreaAccess, AreaIntegrations, AreaNotBuilt}
 
 // Features is the registry. Keep rows in Area order; the doc follows this order.
 var Features = []Feature{
@@ -119,6 +120,18 @@ var Features = []Feature{
 	{ID: "trash-undo", Area: AreaLists, Name: "Trash page and undo toast", Default: OptIn,
 		Call: "Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)", OptOut: "-",
 		Why: "Needs the consumer's soft-delete data; a hard delete has nothing to restore."},
+	{ID: "card", Area: AreaComponents, Name: "Panel with header and footer", Default: OptIn,
+		Call: "components.Card(components.CardOpts{...})", OptOut: "-", Why: "Supply body content as children.", Proof: "TestCard_Slots"},
+	{ID: "select", Area: AreaComponents, Name: "Native select with option groups", Default: OptIn,
+		Call: "components.Select(components.SelectOpts{...})", OptOut: "-", Why: "Supply options and optional groups.", Proof: "TestSelect_OptionGroups"},
+	{ID: "checkbox", Area: AreaComponents, Name: "Native checkbox", Default: OptIn,
+		Call: "components.Checkbox(components.CheckboxOpts{...})", OptOut: "-", Why: "Choose a field name and label.", Proof: "TestCheckbox_LabelAndState"},
+	{ID: "textarea", Area: AreaComponents, Name: "Multiline text field", Default: OptIn,
+		Call: "components.Textarea(components.TextareaOpts{...})", OptOut: "-", Why: "Supply the field name and initial text.", Proof: "TestTextarea_EscapedBody"},
+	{ID: "alert", Area: AreaComponents, Name: "Rich status or urgent message", Default: OptIn,
+		Call: "components.Alert(components.AlertOpts{...})", OptOut: "-", Why: "Supply the message as children.", Proof: "TestAlert_Announcement"},
+	{ID: "tabsnav", Area: AreaComponents, Name: "Page navigation links", Default: OptIn,
+		Call: "components.TabsNav(components.TabsNavOpts{...})", OptOut: "-", Why: "Supply a landmark label and destinations.", Proof: "TestTabsNav_PageLinks"},
 	{ID: "role-gating", Area: AreaAccess, Name: "Role-gated resources, pages and actions", Default: OptIn,
 		Call: "Resource.RequiredRole / PageSpec.RequiredRole / SettingsPage.RequiredRole with a RoleAuthenticator", OptOut: "-",
 		Why: "Changes who can open what; the roles are the consumer's. Fails closed (panic at setup) without a RoleAuthenticator."},

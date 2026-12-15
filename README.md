@@ -85,6 +85,12 @@ control; the severity/state enums are `NoticeLevel`, `StepState`, `SpanTone`,
 | Funnel | Labelled bars scaled to the largest count, with exact numbers as text | Stage conversion of a pipeline | `components.FunnelView(components.Funnel{Bars: []components.FunnelBar{{Label: "Won", Count: 3, Tone: components.ToneGreen}}})` |
 | Notice | A page-level severity message with an optional trailing link | A warning, a caveat, a blocked-action banner | `components.NoticeView(components.Notice{Level: components.NoticeWarn, Title: "Estimate", Text: "Totals exclude refunds"})` |
 | Badge | A status chip: one word in a tone from the closed `Tone` set, escaped, unknown tone falls back to neutral | A status inside a custom page or detail section; in a list cell use `resource.BadgeCell(tone, text)` | `components.Badge(components.ToneGreen, "Active")` |
+| Card | Bounded panel with optional title, subtitle, action and footer | Grouping related controls | `components.Card(components.CardOpts{Title: "Next contact"})` with children |
+| Select | Native choices with optional groups | Picking a stage | `components.Select(components.SelectOpts{Name: "stage", Options: []components.Option{{Label: "Choose"}}, Groups: groups})` with `[]components.OptionGroup` |
+| Checkbox | Native checkbox with an optional wrapping label | Boolean form field | `components.Checkbox(components.CheckboxOpts{Name: "notify", Label: "Notify me"})` |
+| Textarea | Multiline plain text | Team notes | `components.Textarea(components.TextareaOpts{Name: "note", Rows: 3})` |
+| Alert | Status or urgent message with children | Rich feedback after an action | `components.Alert(components.AlertOpts{Title: "Saved"})` with children |
+| TabsNav | Page navigation with a current link | Switching between related views | `components.TabsNav(components.TabsNavOpts{Label: "Reports", Tabs: tabs})` with `[]components.Tab` |
 | PageHeader | Page title, optional subtitle and trailing actions | Dashboard or report heading | `components.PageHeader(components.PageHeaderOpts{Title: "Reports"})` with actions as children |
 | Toolbar | Wrapping group of controls | Related buttons or filters | `components.Toolbar(components.ToolbarOpts{})` with controls as children |
 | EmptyState | Empty view with an optional description and next step | A custom page without data | `components.EmptyState(components.EmptyStateOpts{Title: "No reports"})` with a link as a child |
