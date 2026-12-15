@@ -61,6 +61,9 @@ var Areas = []string{AreaAccount, AreaLists, AreaComponents, AreaAccess, AreaInt
 
 // Features is the registry. Keep rows in Area order; the doc follows this order.
 var Features = []Feature{
+	{ID: "standalone-page", Area: AreaAccount, Name: "Public page with the login card and optional brand", Default: OptIn,
+		Call: "shell.StandalonePage(shell.StandaloneOptions{Title, StaticBase, Brand, Skin, Theme})", OptOut: "-",
+		Why: "The application supplies the route, form and access policy as needed.", Proof: "TestStandalonePage_PublicForm"},
 	{ID: "settings-area", Area: AreaAccount, Name: "Settings area (Profile, Security, Appearance, consumer pages)", Default: On,
 		Call: "resource.New(...) then Handler(); add pages with Panel.AddSettingsPage / MountSettings(SettingsConfig{Pages})", OptOut: "MountSettings(SettingsConfig{Disabled: true})",
 		Why: "Account rows need an auth.AccountStore (BcryptTOTPAuth supplies its own); HMACAuth gets Appearance only.", Proof: "TestSettingsDefault_MountedWithoutAnyCall"},
@@ -121,6 +124,9 @@ var Features = []Feature{
 	{ID: "csrf", Area: AreaLists, Name: "CSRF on every write (Writer forms, MountAction, settings actions)", Default: On,
 		Call: "Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)", OptOut: "-",
 		Why: "Not optional: a write without it is a vulnerability, not a feature.", Proof: "TestMountAction_MissingCSRF_Rejected"},
+	{ID: "action-uploads", Area: AreaLists, Name: "Multipart uploads on POST actions", Default: OptIn,
+		Call: "ActionSpec.Upload = &resource.UploadPolicy{MaxBytes: 8 << 20, Fields: []string{\"file\"}}", OptOut: "-",
+		Why: "The app chooses the body limit and file fields, validates files and owns storage.", Proof: "TestMountAction_Upload"},
 	{ID: "security-headers", Area: AreaLists, Name: "Content-Security-Policy and security headers on rendered pages", Default: On,
 		Call: "-", OptOut: "-", Why: "Not optional.", Proof: "TestRenderPage_SetsSecurityHeaders"},
 	{ID: "trash-undo", Area: AreaLists, Name: "Trash page and undo toast", Default: OptIn,

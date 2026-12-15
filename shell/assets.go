@@ -72,7 +72,7 @@ func AssetURL(base, name string) string {
 	if base == "" || !safeStaticBase.MatchString(base) {
 		base = defaultStaticBase // a base must be a plain same-origin path
 	}
-	u := base + "/" + name
+	u := strings.TrimRight(base, "/") + "/" + name
 	if h, ok := assetHashes()[name]; ok {
 		u += "?v=" + h
 	}
