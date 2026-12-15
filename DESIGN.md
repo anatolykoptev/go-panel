@@ -559,6 +559,27 @@ from `Panel.CSRFToken(r)`. `Writer` saves and deletes, `MountAction` and
 `MountSettingsAction` verify it for you; a handler under `MountPage` must check
 it itself (`MountPage` never does, whatever its `Method`).
 
+**File uploads** use a POST form with `enctype="multipart/form-data"`, a hidden
+`_csrf` field and a named file input. For htmx add `hx-encoding="multipart/form-data"`.
+Set `ActionSpec.Upload` when mounting the action, for example:
+
+```go
+Upload: &resource.UploadPolicy{
+    MaxBytes:       8 << 20,
+    MaxMemoryBytes: 1 << 20,
+    Fields:         []string{"file"},
+},
+```
+
+The positive body limit includes fields and boundaries. File data beyond the
+memory budget spills to disk (zero sends all nonempty files to disk).
+`Fields` must list at least one allowed file input. Text fields remain available.
+Oversized uploads return 413, malformed forms or unexpected file fields return
+400, and a missing or invalid body token returns 403. In the handler, use
+`r.FormFile("file")` or `r.MultipartForm.File` for multiple files. Check required
+files, validate contents, save what you need and close open files before returning.
+The panel removes temporary files when the action ends.
+
 ### Links and history
 
 - **Row → record:** set `Row.ID`. When the resource has a `Detailer` or
