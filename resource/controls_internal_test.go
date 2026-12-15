@@ -61,8 +61,12 @@ func TestControls_NoPM7Classes(t *testing.T) {
 	listBody := render("list page", listPageContent(listPageData{
 		Resource: Resource{Name: "items", Title: "Items", Writer: &Writer{}},
 		BasePath: "/admin",
-		Paging:   listPagination(nil),
+		Paging:   listPagination(url.Values{"per_page": {"1"}}),
+		Total:    2,
 	}))
+	if !strings.Contains(listBody, `class="page-link"`) {
+		t.Error("missing list pagination controls")
+	}
 
 	for name, body := range map[string]string{
 		"create": createBody, "edit": editErrBody, "list": listBody, "settings": settingsBody,

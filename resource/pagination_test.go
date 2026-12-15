@@ -320,11 +320,13 @@ func TestResourceFilterBarRefreshes(t *testing.T) {
 
 // Falsification: using a raw base as an htmx endpoint allows off-site requests.
 func TestComputedControlsRequireLocalPath(t *testing.T) {
-	for _, base := range []string{"//other.test/list", "javascript:alert(1)", "/bad%zz"} {
-		p := resource.Pager{BaseURL: base, Total: 100, Target: "#report"}
-		o := resource.FilterBarOptions{BaseURL: base, Target: p.Target, Groups: []resource.FilterGroup{{Key: "q"}}}
-		if renderControl(t, resource.PagerView(p)) != "" || renderControl(t, resource.FilterBar(o)) != "" {
-			t.Errorf("accepted %q", base)
+	for _, base := range []string{"/list", "//other.test/list", "javascript:alert(1)", "/bad%zz"} {
+		p := resource.Pager{BaseURL: base + "?per_page=1", Total: 2, Target: "#report"}
+		o := resource.FilterBarOptions{BaseURL: p.BaseURL, Target: p.Target, Groups: []resource.FilterGroup{{Key: "q"}}}
+		for _, control := range []templ.Component{resource.PagerView(p), resource.FilterBar(o)} {
+			if body := renderControl(t, control); (body != "") != (base == "/list") {
+				t.Errorf("unexpected output for %q: %q", base, body)
+			}
 		}
 	}
 }
