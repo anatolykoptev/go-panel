@@ -1,0 +1,120 @@
+package components
+
+import (
+	"maps"
+	"strconv"
+	"strings"
+)
+
+// Option is a native select option. An empty Value submits the empty string.
+type Option struct {
+	Value, Label       string
+	Selected, Disabled bool
+}
+
+// OptionGroup groups related choices under a visible label.
+type OptionGroup struct {
+	Label    string
+	Options  []Option
+	Disabled bool
+}
+
+// SelectOpts puts ungrouped options (such as a prompt) before the groups.
+// Attrs follows Input's ownership rules and accepts native flags such as multiple.
+type SelectOpts struct {
+	ID, Name            string
+	Options             []Option
+	Groups              []OptionGroup
+	Required, Autofocus bool
+	Attrs               templ.Attributes
+}
+
+// Select renders a native Basecoat select without a JavaScript dependency.
+templ Select(o SelectOpts) {
+	<select class="select" { inputAttrs(InputOpts{ID: o.ID, Name: o.Name, Required: o.Required, Autofocus: o.Autofocus, Attrs: o.Attrs})... }>
+		@selectOptions(o.Options)
+		for _, group := range o.Groups {
+			<optgroup label={ group.Label } disabled?={ group.Disabled }>
+				@selectOptions(group.Options)
+			</optgroup>
+		}
+	</select>
+}
+
+templ selectOptions(options []Option) {
+	for _, opt := range options {
+		<option value={ opt.Value } selected?={ opt.Selected } disabled?={ opt.Disabled }>{ opt.Label }</option>
+	}
+}
+
+// CheckboxOpts uses the browser's default submission value ("on") when Value
+// is empty. Attrs goes on the input and cannot override Checked.
+type CheckboxOpts struct {
+	ID, Name, Value, Label       string
+	Checked, Required, Autofocus bool
+	Attrs                        templ.Attributes
+}
+
+var checkboxOwned = func() map[string]bool {
+	owned := maps.Clone(inputOwned)
+	owned["checked"] = true
+	return owned
+}()
+
+func checkboxAttrs(o CheckboxOpts) templ.Attributes {
+	attrs := inputDefaults(InputOpts{
+		ID: o.ID, Name: o.Name, Value: o.Value,
+		Required: o.Required, Autofocus: o.Autofocus,
+	})
+	return mergeAttrs(attrs, o.Attrs, checkboxOwned)
+}
+
+// Checkbox wraps the control in a label when supplied. Leave Label empty
+// when using an external Field label.
+templ Checkbox(o CheckboxOpts) {
+	if o.Label != "" {
+		<label class="label">
+			@checkboxInput(o)
+			<span>{ o.Label }</span>
+		</label>
+	} else {
+		@checkboxInput(o)
+	}
+}
+
+templ checkboxInput(o CheckboxOpts) {
+	<input class="input" type="checkbox" checked?={ o.Checked } { checkboxAttrs(o)... }/>
+}
+
+// TextareaOpts follows Input's ownership rules. Positive Rows sets the
+// initial line count unless overridden by Attrs.
+type TextareaOpts struct {
+	ID, Name, Value, Placeholder string
+	Rows                         int
+	Required, Autofocus          bool
+	Attrs                        templ.Attributes
+}
+
+func textareaAttrs(o TextareaOpts) templ.Attributes {
+	attrs := inputDefaults(InputOpts{
+		ID: o.ID, Name: o.Name, Placeholder: o.Placeholder,
+		Required: o.Required, Autofocus: o.Autofocus,
+	})
+	if o.Rows > 0 {
+		attrs["rows"] = strconv.Itoa(o.Rows)
+	}
+	return mergeAttrs(attrs, o.Attrs, inputOwned)
+}
+
+// Textarea escapes the initial text. HTML consumes the first newline after
+// the opening tag, so supply one when the value itself starts with a newline.
+templ Textarea(o TextareaOpts) {
+	<textarea class="textarea" { textareaAttrs(o)... }>{ textareaValue(o.Value) }</textarea>
+}
+
+func textareaValue(value string) string {
+	if strings.HasPrefix(value, "\n") || strings.HasPrefix(value, "\r") {
+		return "\n" + value
+	}
+	return value
+}
