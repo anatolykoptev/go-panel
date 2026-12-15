@@ -90,6 +90,19 @@ func renderFilterBar(t *testing.T, d listPageData) string {
 	return buf.String()
 }
 
+func TestFilterBarKeepsMultiSelectWithOneValue(t *testing.T) {
+	d := listPageData{
+		Resource: Resource{Name: "leads", Filter: admintable.FilterSpec{Filters: []admintable.Filter{
+			{Key: "status", Match: admintable.AnyOf, Allowed: []string{"new", "done"}},
+		}}},
+		BasePath: "/admin",
+		Selected: url.Values{"status": {"new"}},
+	}
+	if body := renderFilterBar(t, d); strings.Count(body, `type="checkbox" name="status"`) != 2 {
+		t.Errorf("expected both status chips to remain checkboxes: %s", body)
+	}
+}
+
 // TestFilterBar_MarksTheSelectedChipActive is the one that would have caught the
 // original defect. `.filter-chip.active` has been in css/gp.css since the chips
 // themselves, and nothing ever applied it, so no admin list has ever shown which

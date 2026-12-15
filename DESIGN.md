@@ -360,7 +360,8 @@ Resource lists build their filter bar from two declarations.
   motivating case is an aggregate whose `GROUP BY` grain the operator picks.
 
 One GET form holds the search fields and chip groups. The selected chip
-has a checked input and an active label. Repeated chip values use checkboxes.
+has a checked input and an active label. `AnyOf` filters and computed groups
+with `MultiSelect: true` use checkboxes. Other chip groups use radios.
 Only keys outside those groups travel as hidden fields, including sort and
 page size. Submitting resets the page. Without htmx, use the submit button.
 

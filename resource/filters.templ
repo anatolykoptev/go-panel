@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/i18n"
 )
 
@@ -58,8 +59,9 @@ templ pagerLink(href, fragment, target string, previous bool) {
 // FilterGroup offers one query key as chips, or a search box when Options
 // is empty. Each View supplies the submitted Key and optional display Label.
 type FilterGroup struct {
-	Key, Label string
-	Options    []View
+	Key, Label  string
+	Options     []View
+	MultiSelect bool // Allow multiple chips to be selected together.
 }
 
 // FilterBarOptions uses the same local URL and optional swap target as Pager.
@@ -88,7 +90,7 @@ func resourceGroups(r Resource, s i18n.Strings) []FilterGroup {
 		groups = append(groups, FilterGroup{Key: "view", Label: firstLabel(r.ViewsLabel, s.ViewsLabel), Options: r.Views})
 	}
 	for _, f := range r.Filter.Filters {
-		g := FilterGroup{Key: f.Key, Label: r.FilterGroupLabels[f.Key]}
+		g := FilterGroup{Key: f.Key, Label: r.FilterGroupLabels[f.Key], MultiSelect: f.Match == admintable.AnyOf}
 		for _, a := range f.Allowed {
 			g.Options = append(g.Options, View{Key: a, Label: r.FilterLabels[f.Key][a]})
 		}
@@ -131,9 +133,9 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 					if len(g.Options) > 0 {
 						<span class="filter-caption">{ caption }</span>
 						for _, opt := range g.Options {
-							{{ active := slices.Contains(nav.values[g.Key], opt.Key) }}
+							{{ active := g.selected(nav.values[g.Key], opt.Key) }}
 							<label>
-								<input type={ chipType(nav.values[g.Key]) } name={ g.Key } value={ opt.Key } checked?={ active }/>
+								<input type={ chipType(g.MultiSelect) } name={ g.Key } value={ opt.Key } checked?={ active }/>
 								<span class={ "filter-chip", templ.KV("active", active) }>{ firstLabel(opt.Label,opt.Key) }</span>
 							</label>
 						}
@@ -147,9 +149,15 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 	}
 }
 
-// Preserve repeated selections when opening a multi-value URL.
-func chipType(values []string) string {
-	if len(values) > 1 {
+func (g FilterGroup) selected(values []string, key string) bool {
+	if g.MultiSelect {
+		return slices.Contains(values, key)
+	}
+	return len(values) > 0 && values[0] == key
+}
+
+func chipType(multiSelect bool) string {
+	if multiSelect {
 		return "checkbox"
 	}
 	return "radio"
