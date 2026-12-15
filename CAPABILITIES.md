@@ -32,6 +32,17 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
 | Trash page and undo toast | opt-in | `Writer.Delete + Writer.Restore (undo toast), Resource.TrashLister (Trash page)` | - | Needs the consumer's soft-delete data; a hard delete has nothing to restore. | - |
 
+## Page components
+
+| Capability | Default | Call or field | Opt out | Notes | Proof |
+|---|---|---|---|---|---|
+| Panel with header and footer | opt-in | `components.Card(components.CardOpts{...})` | - | Supply body content as children. | `TestCard_Slots` |
+| Native select with option groups | opt-in | `components.Select(components.SelectOpts{...})` | - | Supply options and optional groups. | `TestSelect_OptionGroups` |
+| Native checkbox | opt-in | `components.Checkbox(components.CheckboxOpts{...})` | - | Choose a field name and label. | `TestCheckbox_LabelAndState` |
+| Multiline text field | opt-in | `components.Textarea(components.TextareaOpts{...})` | - | Supply the field name and initial text. | `TestTextarea_EscapedBody` |
+| Rich status or urgent message | opt-in | `components.Alert(components.AlertOpts{...})` | - | Supply the message as children. | `TestAlert_Announcement` |
+| Page navigation links | opt-in | `components.TabsNav(components.TabsNavOpts{...})` | - | Supply a landmark label and destinations. | `TestTabsNav_PageLinks` |
+
 ## Access and scope
 
 | Capability | Default | Call or field | Opt out | Notes | Proof |
