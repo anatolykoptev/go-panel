@@ -25,6 +25,7 @@ Read this before building a page in a consumer. **on** = works with no call from
 
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
+| Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
 | Embedded responsive table | opt-in | `resource.TableView(resource.TableSpec{Columns: cols, Rows: rows, Caption: title})` | - | The host page supplies the rows and columns. | `TestTableView` |
 | Typed cell content | opt-in | `resource.LinkCell(text, href), resource.CodeCell(text), resource.ComponentCell(c) or Cell.Content` | - | The consumer supplies the component or link. | `TestCellContentPrecedence` |
