@@ -47,6 +47,9 @@
 	--neutral:#595959;--neutral-bg:#ececec;
 	--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 	--font-mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;
+	--gp-space-control:.5rem;
+	--gp-space-group:1rem;
+	--gp-space-section:1.5rem;
 	--radius:.375rem;
 	--radius-lg:.625rem;
 	--bg-surface:var(--bg-raised);

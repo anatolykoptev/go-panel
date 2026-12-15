@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/anatolykoptev/go-kit/admintable"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
 )
 
@@ -167,10 +168,9 @@ templ listPageContent(d listPageData) {
 				<p>{ s.Total(d.Total) }</p>
 			</div>
 			if d.Resource.Writer != nil {
-				<a
-					href={ templ.SafeURL(d.BasePath + "/" + d.Resource.Name + "/new") }
-					class="pm7-button pm7-button--primary list-new"
-				>{ s.New }</a>
+				@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Href: d.BasePath + "/" + d.Resource.Name + "/new"}) {
+					{ s.New }
+				}
 			}
 		</div>
 	</div>

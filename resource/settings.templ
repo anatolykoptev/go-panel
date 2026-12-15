@@ -19,16 +19,41 @@ templ passwordForm(d passwordFormData) {
 		<input type="hidden" name="_csrf" value={ d.Token }/>
 		<div class="gp-set-field">
 			<label for="pw-current">{ s.CurrentPassword }</label>
-			<input class="pm7-input" id="pw-current" name="current_password" type="password" autocomplete="current-password" required maxlength="256"/>
+			@components.Input(components.InputOpts{
+				ID:           "pw-current",
+				Name:         "current_password",
+				Type:         "password",
+				Autocomplete: "current-password",
+				Required:     true,
+				Attrs:        templ.Attributes{"maxlength": "256"},
+			})
 		</div>
 		<div class="gp-set-field">
 			<label for="pw-new">{ s.NewPassword }</label>
-			<input class="pm7-input" id="pw-new" name="new_password" type="password" autocomplete="new-password" required minlength={ itoa(auth.MinPasswordLength) } maxlength="256" aria-describedby="pw-new-hint"/>
+			@components.Input(components.InputOpts{
+				ID:           "pw-new",
+				Name:         "new_password",
+				Type:         "password",
+				Autocomplete: "new-password",
+				Required:     true,
+				Attrs: templ.Attributes{
+					"minlength":        itoa(auth.MinPasswordLength),
+					"maxlength":        "256",
+					"aria-describedby": "pw-new-hint",
+				},
+			})
 			<p class="gp-set-field-hint" id="pw-new-hint">{ s.PasswordMinHint(auth.MinPasswordLength) }</p>
 		</div>
 		<div class="gp-set-field">
 			<label for="pw-repeat">{ s.RepeatPassword }</label>
-			<input class="pm7-input" id="pw-repeat" name="repeat_password" type="password" autocomplete="new-password" required maxlength="256"/>
+			@components.Input(components.InputOpts{
+				ID:           "pw-repeat",
+				Name:         "repeat_password",
+				Type:         "password",
+				Autocomplete: "new-password",
+				Required:     true,
+				Attrs:        templ.Attributes{"maxlength": "256"},
+			})
 		</div>
 		<div>
 			@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
@@ -93,7 +118,14 @@ templ sessionsForm(d passwordFormData) {
 		<input type="hidden" name="_csrf" value={ d.Token }/>
 		<div class="gp-set-field">
 			<label for="ses-current">{ s.CurrentPassword }</label>
-			<input class="pm7-input" id="ses-current" name="current_password" type="password" autocomplete="current-password" required maxlength="256"/>
+			@components.Input(components.InputOpts{
+				ID:           "ses-current",
+				Name:         "current_password",
+				Type:         "password",
+				Autocomplete: "current-password",
+				Required:     true,
+				Attrs:        templ.Attributes{"maxlength": "256"},
+			})
 		</div>
 		<div>
 			@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Type: "submit"}) {

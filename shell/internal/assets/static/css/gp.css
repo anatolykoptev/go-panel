@@ -789,7 +789,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .crm-table .row-edit{font-size:.75rem;color:var(--text-secondary);text-decoration:none}
 /* List chrome (resource/list.templ): head row, filter bar, pager. */
 .list-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.list-new{text-decoration:none;white-space:nowrap}
+.list-head .btn{text-decoration:none;white-space:nowrap}
 .filter-group{display:flex;gap:.25rem;align-items:center}
 .filter-caption{font-family:var(--font-mono);font-size:.6875rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em}
 .filter-search{padding:.375rem .625rem;background:var(--pm7-input);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-primary);font-family:var(--font-sans);font-size:.8125rem}
@@ -845,7 +845,28 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .detail-items+.crm-table-scroll{margin-top:.75rem}
 .row-name{font-weight:600;font-size:.9375rem;color:var(--text-primary);transition:color .1s}
 .row-sub{font-size:.8125rem;line-height:1.45;color:var(--text-secondary);margin-top:.125rem;display:block}
-.page-header{margin-bottom:1.5rem}
+.page-header{margin-bottom:var(--gp-space-section)}
+.gp-stack,.gp-page-header,.gp-toolbar{display:flex;min-width:0;gap:var(--gp-space-group)}
+.gp-stack{flex-direction:column}
+.gp-stack[data-gap="sm"],.gp-toolbar{gap:var(--gp-space-control)}
+.gp-stack[data-gap="lg"]{gap:var(--gp-space-section)}
+.gp-stack[data-narrow]{width:100%;max-width:65ch}
+.gp-stack>*,.gp-page-header>*,.gp-toolbar>*{min-width:0}
+.gp-page-header>*,.gp-toolbar>*{max-width:100%}
+.gp-stack>.gp-page-header{margin-bottom:0}
+.gp-page-header,.gp-toolbar{align-items:center;flex-wrap:wrap}
+.gp-page-header>div:first-child{flex:1 1 20rem;overflow-wrap:anywhere}
+.gp-page-header h2:only-child{margin-bottom:0}
+.gp-empty{flex:auto;gap:var(--gp-space-group);padding:var(--gp-space-section);overflow-wrap:anywhere}
+.gp-empty>.gp-toolbar{flex-direction:row;justify-content:center}
+.gp-empty>header{gap:var(--gp-space-control)}
+.gp-empty>header>h3{font-size:1.0625rem;font-weight:600;color:var(--text-primary)}
+.gp-empty>header>p{font-size:.8125rem;color:var(--text-secondary)}
+@media(max-width:40rem){
+	.gp-stack[data-gap="lg"]{gap:var(--gp-space-group)}
+	.gp-page-header{gap:var(--gp-space-control)}
+	.gp-empty{padding:var(--gp-space-group)}
+}
 .page-header h2{font-size:1.375rem;line-height:1.2;letter-spacing:-.012em;font-weight:650;color:var(--text-primary);margin-bottom:.25rem}
 .page-header p{color:var(--text-secondary);font-size:.8125rem;line-height:1.45}
 .filter-bar{display:flex;gap:.5rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;padding:.5rem .75rem;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius);font-size:.75rem}
@@ -975,27 +996,25 @@ a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px
    popup, scrollbars) follow the cookie theme instead of the OS. */
 :root{color-scheme:light}
 :root.dark{color-scheme:dark}
-input.pm7-input,select.pm7-input,textarea.pm7-input{background-color:var(--pm7-input);color:var(--text-primary);border-color:var(--border-control);border-radius:var(--radius)}
+input.pm7-input,select.pm7-input,textarea.pm7-input,input.input:not([type=checkbox]),select.select,textarea.textarea{background-color:var(--pm7-input);color:var(--text-primary);border-color:var(--border-control);border-radius:var(--radius)}
 /* Basecoat's preflight rewrites the native date/time editor (inline-flex, no padding, 1lh min-height); restore the UA values so inputs keep their height. */
 ::-webkit-datetime-edit{display:inline-block}
 ::-webkit-date-and-time-value{min-height:auto}
 ::-webkit-datetime-edit-fields-wrapper{padding:1px 0}
 ::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field{padding-block:1px}
-input.pm7-input::placeholder,textarea.pm7-input::placeholder{color:var(--text-secondary)}
-select.pm7-input{padding-right:2rem;background-image:linear-gradient(45deg,transparent 50%,var(--text-secondary) 50%),linear-gradient(135deg,var(--text-secondary) 50%,transparent 50%);background-position:calc(100% - 1.0625rem) 50%,calc(100% - .75rem) 50%;background-size:.3125rem .3125rem;background-repeat:no-repeat}
-select.pm7-input option{background-color:var(--bg-raised);color:var(--text-primary)}
-input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+input.pm7-input::placeholder,textarea.pm7-input::placeholder,input.input::placeholder,textarea.textarea::placeholder{color:var(--text-secondary)}
+select.pm7-input,select.select{padding-right:2rem;background-image:linear-gradient(45deg,transparent 50%,var(--text-secondary) 50%),linear-gradient(135deg,var(--text-secondary) 50%,transparent 50%);background-position:calc(100% - 1.0625rem) 50%,calc(100% - .75rem) 50%;background-size:.3125rem .3125rem;background-repeat:no-repeat}
+select.pm7-input option,select.select option{background-color:var(--bg-raised);color:var(--text-primary)}
+input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:focus-visible,input.input:focus-visible,select.select:focus-visible,textarea.textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* ── Resource form: the inline styles resource/form.templ used to carry,
-   moved verbatim. The textarea/cancel rules name the element and the pm7
-   class they sit beside, so they beat pm7.css's .pm7-input /
-   textarea.pm7-input rules the inline styles used to beat. Under the iris
+   moved verbatim. The textarea rules name the element and the gp-form
+   class they sit beside. Under the iris
    and oxfoundry skins --font-mono is the sans stack, so their JSON textarea
    (the one that asked for --font-mono) stays on --font-code, as the skins'
    old style-attribute rule ensured. */
 .gp-form{max-width:40rem}
 .gp-form-back{font-size:.8125rem;color:var(--text-secondary);text-decoration:none}
 .gp-form-actions{display:flex;gap:.75rem;margin-top:1.5rem}
-a.pm7-button.gp-form-cancel{text-decoration:none}
 .gp-form-locale-tabs{display:flex;gap:.375rem;margin-bottom:1rem;border-bottom:1px solid var(--pm7-border);padding-bottom:.5rem}
 .gp-form-locale-tab,.gp-form-locale-tab--current{padding:.25rem .625rem;border-radius:.375rem;font-size:.8125rem}
 .gp-form-locale-tab{text-decoration:none;color:var(--pm7-foreground);border:1px solid var(--pm7-border)}
@@ -1005,8 +1024,8 @@ a.pm7-button.gp-form-cancel{text-decoration:none}
 .gp-form-label{display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem}
 .gp-form-required{color:var(--negative);margin-left:.125rem}
 .gp-form-locale-badge{margin-left:.375rem;padding:.0625rem .3125rem;border-radius:.25rem;font-size:.6875rem;font-weight:600;letter-spacing:.03em;background:var(--pm7-muted);color:var(--pm7-muted-foreground)}
-textarea.pm7-input.gp-form-textarea{resize:vertical}
-textarea.pm7-input.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.8125rem}
+textarea.gp-form-textarea{resize:vertical}
+textarea.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.8125rem}
 .gp-form-check{display:flex;align-items:center;gap:.5rem;cursor:pointer}
 .gp-form-check-label{font-size:.875rem;color:var(--pm7-foreground)}
 .gp-form-error{margin-top:.25rem;font-size:.75rem;color:var(--negative)}
