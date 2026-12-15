@@ -1,0 +1,147 @@
+package resource
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/anatolykoptev/go-panel/i18n"
+)
+
+// PagerView renders bookmarkable links. With Target, the same URL must also
+// serve the replacement region for htmx requests.
+templ PagerView(p Pager) {
+	{{ nav, w := p.navigation() }}
+	@pager(nav, w, p.Total, "")
+}
+
+templ pager(nav listNavigation, w paginationWindow, total int, appendTarget string) {
+	if nav.path != "" && total > w.size {
+		{{ pages := min(w.maxPage, 1+(total-1)/w.size) }}
+		<nav class="pagination">
+			if w.page > 1 {
+				{{ prev := nav.pageQuery(min(w.page-1, pages)) }}
+				@pagerLink(nav.path+prev, nav.fragment+prev, nav.target, true)
+			}
+			<span class="page-status">{ fmt.Sprintf("%d / %d", w.page, pages) }</span>
+			if w.page < pages {
+				{{ next := nav.pageQuery(w.page + 1) }}
+				@pagerLink(nav.path+next, nav.fragment+next, nav.target, false)
+				if appendTarget != "" {
+					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=1" } hx-target={ appendTarget } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
+				}
+			}
+		</nav>
+	}
+}
+
+templ pagerLink(href, fragment, target string, previous bool) {
+	<a
+		href={ href }
+		if target != "" {
+			hx-get={ fragment }
+			hx-target={ target }
+			hx-swap="outerHTML"
+			hx-push-url="true"
+		}
+		class="page-link"
+	>
+		if previous {
+			&larr; { i18n.From(ctx).Prev }
+		} else {
+			{ i18n.From(ctx).Next } &rarr;
+		}
+	</a>
+}
+
+// FilterGroup offers one query key as chips, or a search box when Options
+// is empty. Each View supplies the submitted Key and optional display Label.
+type FilterGroup struct {
+	Key, Label string
+	Options    []View
+}
+
+// FilterBarOptions uses the same local URL and optional swap target as Pager.
+type FilterBarOptions struct {
+	BaseURL, Target string
+	Groups          []FilterGroup
+}
+
+// FilterBar renders independent GET forms. Each replaces only its own key,
+// preserves other selections (including repeated values) and resets paging.
+templ FilterBar(o FilterBarOptions) {
+	@filterGroups(localNavigation(o.BaseURL, o.Target), o.Groups)
+}
+
+templ filterBar(d listPageData) {
+	{{ nav := d.navigation() }}
+	{{ groups := resourceGroups(d.Resource, i18n.From(ctx)) }}
+	if d.ActiveView != "" {
+		{{ nav.values.Set("view", d.ActiveView) }}
+	}
+	@filterGroups(nav, groups)
+}
+
+func resourceGroups(r Resource, s i18n.Strings) []FilterGroup {
+	groups := make([]FilterGroup, 0, len(r.Filter.Filters)+1)
+	if len(r.Views) > 0 {
+		groups = append(groups, FilterGroup{Key: "view", Label: firstLabel(r.ViewsLabel, s.ViewsLabel), Options: r.Views})
+	}
+	for _, f := range r.Filter.Filters {
+		g := FilterGroup{Key: f.Key, Label: r.FilterGroupLabels[f.Key]}
+		for _, a := range f.Allowed {
+			g.Options = append(g.Options, View{Key: a, Label: r.FilterLabels[f.Key][a]})
+		}
+		groups = append(groups, g)
+	}
+	return groups
+}
+
+func firstLabel(label, fallback string) string {
+	if label != "" {
+		return label
+	}
+	return fallback
+}
+
+templ filterGroups(nav listNavigation, groups []FilterGroup) {
+	if nav.path != "" && len(groups) > 0 {
+		{{ values := listValues(nav.values) }}
+		{{ keys := slices.Sorted(maps.Keys(values)) }}
+		<div class="filter-bar">
+			for _, g := range groups {
+				{{ caption := firstLabel(g.Label, g.Key) }}
+				<form
+					method="get"
+					action={ nav.path }
+					class="filter-group"
+					aria-label={ caption }
+					if nav.target != "" {
+						hx-get={ nav.fragment }
+						hx-target={ nav.target }
+						hx-push-url="true"
+						hx-swap="outerHTML"
+						hx-trigger="change, submit"
+					}
+				>
+					for _, key := range keys {
+						if key != g.Key {
+							for _, v := range values[key] {
+								<input type="hidden" name={ key } value={ v }/>
+							}
+						}
+					}
+					if len(g.Options) > 0 {
+						<span class="filter-caption">{ caption }</span>
+						for _, opt := range g.Options {
+							{{ active := slices.Contains(values[g.Key], opt.Key) }}
+							<button type="submit" name={ g.Key } value={ opt.Key } class={ "filter-chip", templ.KV("active", active) } aria-pressed={ fmt.Sprint(active) }>{ firstLabel(opt.Label,opt.Key) }</button>
+						}
+					} else {
+						<input type="search" class="filter-search" name={ g.Key } value={ values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
+					}
+				</form>
+			}
+		</div>
+	}
+}

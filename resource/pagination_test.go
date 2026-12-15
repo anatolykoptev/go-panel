@@ -6,13 +6,17 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/auth"
 	"github.com/anatolykoptev/go-panel/resource"
+	"golang.org/x/net/html"
 )
 
 // pagedResource serves 120 synthetic rows honoring Limit/Offset — 3 pages at
@@ -173,6 +177,154 @@ func TestListPage_HugePage(t *testing.T) {
 		}
 		if !strings.Contains(body, fmt.Sprintf("%d / %d", last, last)) {
 			t.Errorf("page=%s: expected counter at the last safe page", raw)
+		}
+	}
+}
+
+// Falsification: slicing to offset+limit directly panics on the short last
+// page or MaxInt. Returning a two-index slice exposes the next page to append.
+func TestPageSliceBounds(t *testing.T) {
+	rows := []int{1, 2, 3, 4, 5}
+	for _, tc := range []struct {
+		offset, limit int
+		want          []int
+	}{
+		{-1, 2, []int{1, 2}},
+		{2, 2, []int{3, 4}},
+		{4, 2, []int{5}},
+		{2, math.MaxInt, []int{3, 4, 5}},
+		{math.MaxInt, 1, nil},
+	} {
+		got, total := resource.PageSlice(rows, resource.ListQuery{Offset: tc.offset, Limit: tc.limit})
+		if !slices.Equal(got, tc.want) || total != len(rows) || cap(got) != len(got) {
+			t.Errorf("offset %d limit %d: got %v cap %d total %d", tc.offset, tc.limit, got, cap(got), total)
+		}
+	}
+	got, total := resource.PageSlice(make([]string, 51), resource.ListQuery{})
+	if len(got) != 50 || total != 51 {
+		t.Errorf("default page: %d of %d", len(got), total)
+	}
+}
+
+func renderControl(t *testing.T, c templ.Component) string {
+	t.Helper()
+	var b strings.Builder
+	if err := c.Render(t.Context(), &b); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+// Falsification: ignoring the URL in Pager.ListQuery returns the first rows.
+// Rebuilding links from page alone drops the repeated tag and the search.
+func TestComputedPager(t *testing.T) {
+	p := resource.Pager{BaseURL: "/report?tag=a&tag=b&q=a%26b&page=2&per_page=2&append=1&restorable=7", Target: "#results"}
+	got, total := resource.PageSlice([]string{"a", "b", "c", "d", "e"}, p.ListQuery())
+	if !slices.Equal(got, []string{"c", "d"}) || total != 5 {
+		t.Fatalf("%v of %d", got, total)
+	}
+	p.Total = total
+	body := renderControl(t, resource.PagerView(p))
+	for _, want := range []string{"2 / 3", `hx-target="#results"`, `hx-swap="outerHTML"`, `hx-push-url="true"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s: %s", want, body)
+		}
+	}
+	links := elements(parseHTML(t, body), func(n *html.Node) bool { return n.Data == "a" })
+	if len(links) != 2 {
+		t.Fatal(body)
+	}
+	for i, page := range []string{"1", "3"} {
+		want := "/report?page=" + page + "&per_page=2&q=a%26b&tag=a&tag=b"
+		for _, key := range []string{"href", "hx-get"} {
+			if v, _ := attr(links[i], key); v != want {
+				t.Errorf("%s=%q, want %q", key, v, want)
+			}
+		}
+	}
+}
+
+// Falsification: bypassing the shared clamp overflows offset. Removing the
+// override or the last-page guard renders a spurious next link.
+func TestComputedPagerLimits(t *testing.T) {
+	p := resource.Pager{BaseURL: "/report?page=1&per_page=1", Page: math.MaxInt, PageSize: math.MaxInt, Total: math.MaxInt}
+	q := p.ListQuery()
+	const last = math.MaxInt / 500
+	if q.Limit != 500 || q.Offset != (last-1)*500 {
+		t.Fatalf("window %d + %d", q.Offset, q.Limit)
+	}
+	body := renderControl(t, resource.PagerView(p))
+	if !strings.Contains(body, fmt.Sprintf("%d / %d", last, last)) || strings.Contains(body, "hx-") || strings.Count(body, "href=") != 1 {
+		t.Fatal(body)
+	}
+	p.Page = 9
+	p.PageSize = 2
+	p.Total = 5
+	if body := renderControl(t, resource.PagerView(p)); !strings.Contains(body, `href="/report?page=3&amp;per_page=2"`) {
+		t.Fatal(body)
+	}
+	p.Page = 1
+	p.Total = 2
+	if body := renderControl(t, resource.PagerView(p)); body != "" {
+		t.Fatal(body)
+	}
+}
+
+// Falsification: copying the current group's key submits two values. Omitting
+// hidden fields loses the other filters when a new chip is submitted.
+func TestComputedFilterBar(t *testing.T) {
+	o := resource.FilterBarOptions{BaseURL: "/report?status=new&q=a%26b&tag=a&tag=b&page=9&sort=name&per_page=5&append=1&restorable=1",
+		Groups: []resource.FilterGroup{{Key: "status", Label: "State", Options: []resource.View{{Key: "new", Label: "<New>"}, {Key: "done"}}}, {Key: "q"}}}
+	body := renderControl(t, resource.FilterBar(o))
+	if strings.Contains(body, "hx-") || !strings.Contains(body, `class="filter-chip active" aria-pressed="true">&lt;New&gt;`) {
+		t.Fatal(body)
+	}
+	forms := elements(parseHTML(t, body), func(n *html.Node) bool { return n.Data == "form" })
+	if len(forms) != 2 {
+		t.Fatal(body)
+	}
+	for i, want := range []string{"per_page=5&q=a%26b&sort=name&tag=a&tag=b", "per_page=5&sort=name&status=new&tag=a&tag=b"} {
+		form := forms[i]
+		if action, _ := attr(form, "action"); action != "/report" {
+			t.Fatal(body)
+		}
+		hidden := url.Values{}
+		walk(form, func(n *html.Node) {
+			if kind, _ := attr(n, "type"); kind == "hidden" {
+				k, _ := attr(n, "name")
+				v, _ := attr(n, "value")
+				hidden.Add(k, v)
+			}
+		})
+		if got := hidden.Encode(); got != want {
+			t.Errorf("group %d: %s, want %s", i, got, want)
+		}
+	}
+	o.Target = "#report"
+	body = renderControl(t, resource.FilterBar(o))
+	if !strings.Contains(body, `hx-get="/report" hx-target="#report"`) {
+		t.Fatal(body)
+	}
+}
+
+// Falsification: moving the bar back outside the region leaves stale hidden
+// inputs and active chips after the first htmx swap.
+func TestResourceFilterBarRefreshes(t *testing.T) {
+	body := pushURLGet(t, "/admin/leads/rows?view=all&q=zed&page=2", true).Body.String()
+	for _, want := range []string{`action="/admin/leads"`, `hx-get="/admin/leads/rows"`, `hx-target="#leads-region"`, `hx-swap="outerHTML"`, `type="hidden" name="view" value="all"`, `type="hidden" name="q" value="zed"`, `value="all" class="filter-chip active"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s in %s", want, body)
+		}
+	}
+}
+
+// Falsification: using a raw base as an htmx endpoint allows off-site requests.
+func TestComputedControlsRequireLocalPath(t *testing.T) {
+	for _, base := range []string{"//other.test/list", "javascript:alert(1)", "/bad%zz"} {
+		p := resource.Pager{BaseURL: base, Total: 100, Target: "#report"}
+		o := resource.FilterBarOptions{BaseURL: base, Target: p.Target, Groups: []resource.FilterGroup{{Key: "q"}}}
+		if renderControl(t, resource.PagerView(p)) != "" || renderControl(t, resource.FilterBar(o)) != "" {
+			t.Errorf("accepted %q", base)
 		}
 	}
 }

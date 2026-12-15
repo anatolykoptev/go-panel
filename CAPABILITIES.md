@@ -26,6 +26,8 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
+| Pagination for computed rows | opt-in | `resource.PageSlice(rows, q) in a Lister, or resource.Pager{BaseURL, Target}, pager.ListQuery() and resource.PagerView(pager)` | - | Filter and order rows first. Set pager.Total to the count returned by PageSlice. | `TestComputedPager` |
+| URL-backed filters for computed rows | opt-in | `resource.FilterBar(resource.FilterBarOptions{BaseURL, Target, Groups})` | - | Each group replaces its query key and resets the page. The application interprets the filters. | `TestComputedFilterBar` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |
