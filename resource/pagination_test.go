@@ -3,6 +3,7 @@ package resource_test
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -149,5 +150,29 @@ func TestListPage_RowsFragmentKeepsRegionWrapper(t *testing.T) {
 	}
 	if !strings.Contains(frag, "2 / 3") {
 		t.Errorf("expected page counter '2 / 3'")
+	}
+}
+
+// Falsification: multiplying before clamping sends a negative offset to Lister.
+func TestListPage_HugePage(t *testing.T) {
+	p := newTestPanel()
+	r := pagedResource
+	var got resource.ListQuery
+	r.Lister = func(_ context.Context, q resource.ListQuery) ([]resource.Row, int, error) {
+		got = q
+		return nil, math.MaxInt, nil
+	}
+	resource.Register(p, r)
+	cookie := loginCookie(t)
+	const size = 500
+	const last = math.MaxInt / size
+	for _, raw := range []string{strconv.Itoa(math.MaxInt), strings.Repeat("9", 80)} {
+		body := getPage(t, p, cookie, "/admin/paged?page="+raw+"&per_page="+raw, false)
+		if got.Limit != size || got.Offset != (last-1)*size {
+			t.Errorf("page=%s: limit=%d offset=%d", raw, got.Limit, got.Offset)
+		}
+		if !strings.Contains(body, fmt.Sprintf("%d / %d", last, last)) {
+			t.Errorf("page=%s: expected counter at the last safe page", raw)
+		}
 	}
 }

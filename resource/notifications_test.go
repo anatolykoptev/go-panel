@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -749,5 +750,41 @@ func TestNotifStyles_NoFullRowTint(t *testing.T) {
 	}
 	if !strings.Contains(css, "border-left:2px solid var(--tone") {
 		t.Error("the thin left stripe is gone")
+	}
+}
+
+type pagingNotifSource struct {
+	*fakeNotifSource
+	page resource.NotificationPage
+}
+
+func (s *pagingNotifSource) List(_ context.Context, _ string, page resource.NotificationPage) ([]resource.Notification, error) {
+	s.page = page
+	// At size one, report a lookahead row even at the arithmetic boundary.
+	return []resource.Notification{notif("a", "First", false), notif("b", "Extra", false)}, nil
+}
+
+// Falsification: unchecked arithmetic wraps Offset or Limit. An unbounded
+// next link at size one would take the operator back to the same page.
+func TestNotifications_HugePage(t *testing.T) {
+	for _, size := range []int{20, 1, math.MaxInt} {
+		src := &pagingNotifSource{fakeNotifSource: newFakeNotifSource()}
+		g := newNotifRig(t, src.fakeNotifSource, func(c *resource.Config) {
+			c.Notifications.Source = src
+			c.Notifications.PageSize = size
+		})
+		w := g.get("u1", fmt.Sprintf("/admin/notifications/?page=%d&per_page=3", math.MaxInt))
+		got := src.page
+		if w.Code != http.StatusOK || got.Limit != min(size, math.MaxInt-1)+1 || got.Offset < 0 || got.Offset > math.MaxInt-got.Limit {
+			t.Errorf("size=%d: HTTP %d, unsafe page %+v", size, w.Code, got)
+		}
+		body := w.Body.String()
+		if size == 20 && !strings.Contains(body, fmt.Sprintf("page=%d", (math.MaxInt-1)/size-1)) {
+			t.Error("previous link must use the normalized page")
+		}
+		if size == 1 && (got.Offset != math.MaxInt-2 || strings.Contains(body, "Extra") ||
+			strings.Contains(body, fmt.Sprintf(`href="/admin/notifications/?page=%d"`, math.MaxInt))) {
+			t.Error("last safe page must hide the lookahead row and next link")
+		}
 	}
 }

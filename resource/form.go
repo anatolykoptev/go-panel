@@ -293,8 +293,9 @@ func validateField(s Strings, fld Field, val string) string {
 }
 
 func validateNumber(s Strings, fld Field, val string) string {
-	var f float64
-	if err := json.Unmarshal([]byte(val), &f); err != nil {
+	// A pointer distinguishes JSON null from numeric zero.
+	var f *float64
+	if err := json.Unmarshal([]byte(val), &f); err != nil || f == nil {
 		return s.FieldNotNumber(fld.Label)
 	}
 	return ""

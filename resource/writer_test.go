@@ -1683,3 +1683,30 @@ func TestWriterRoutes_SingleRowRequiresWriter(t *testing.T) {
 	}()
 	resource.Register(p, r)
 }
+
+// Falsification: decoding null into a plain float64 succeeds and calls Save.
+func TestWriterRoutes_FieldNumberRejectsNull(t *testing.T) {
+	p := newWriterPanel()
+	var saved []string
+	r := writerResource(func(context.Context, tenant.Tenant, string) (map[string]string, error) {
+		return nil, nil
+	}, func(_ context.Context, _ tenant.Tenant, _ string, values map[string]string) error {
+		saved = append(saved, values["qty"])
+		return nil
+	})
+	r.Writer.Form.Fields = []resource.Field{{Key: "qty", Label: "Quantity", Kind: resource.FieldNumber}}
+	resource.Register(p, r)
+	cookie := loginCookie(t)
+	for _, val := range []string{"null", " \tnull\n"} {
+		w := postWriterForm(t, p, cookie, url.Values{"qty": {val}})
+		if w.Code != http.StatusUnprocessableEntity || len(saved) != 0 || !strings.Contains(w.Body.String(), resource.DefaultStrings().FieldNotNumber("Quantity")) {
+			t.Errorf("qty=%q: expected number error without Save, got HTTP %d, saved %q", val, w.Code, saved)
+		}
+	}
+	for _, val := range []string{"", "0", "-1.25e2"} {
+		w := postWriterForm(t, p, cookie, url.Values{"qty": {val}})
+		if w.Code != http.StatusSeeOther || len(saved) == 0 || saved[len(saved)-1] != val {
+			t.Errorf("qty=%q: HTTP %d, saved %q", val, w.Code, saved)
+		}
+	}
+}
