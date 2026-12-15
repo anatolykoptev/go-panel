@@ -194,10 +194,12 @@ on the left, use the right; do not rebuild it.
 | You need | Use | Described in |
 |---|---|---|
 | A list of rows: sort, filter, page, links, badges | `resource.Resource` + `resource.Register` | [The reuse rule](#the-reuse-rule) |
+| A table within a dashboard or preview | `resource.TableView(resource.TableSpec{...})` | [Embedded tables](#embedded-tables) |
+| A link, inline code or custom cell | `resource.LinkCell`, `CodeCell`, `ComponentCell` | [Embedded tables](#embedded-tables) |
 | Mode / period / status selector | `Filter.Filters` with `Allowed`, `Resource.Views`; labels via `FilterLabels`, `FilterGroupLabels`, `ViewsLabel` | Filter chips |
-| A link from a list row to its record | `Row.ID` (first cell links to `{base}/{name}/{id}` when the resource has a `Detailer` or `FetchRow`); `Row.Href` overrides, for another resource's page | [Links and history](#links-and-history) |
+| A link from a list row to its record | `Row.ID` (plain first cell links to `{base}/{name}/{id}` when the resource has a `Detailer` or `FetchRow`); `Row.Href` overrides, for another resource's page | [Links and history](#links-and-history) |
 | A link from a cell to another resource | `Resource.Relations` (BelongsTo; batch `ResolveLabels` / `ResolveTargets`), or `resource.CrossLinkCell`, `CrossLinkCellInt`, `FilterLinkCell` (these take `resource.BasePathFrom(ctx)`) | [Links and history](#links-and-history) |
-| A record page | `Resource.Detailer` / `FetchRow` → `DetailSection` (`DetailItem`, `DetailTable`, `RawHTML`) | Detail views |
+| A record page | `Resource.Detailer` / `FetchRow` → `DetailSection` (`DetailItem`, `DetailTable`, `Content`, `RawHTML`) | Detail views |
 | Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`; per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
 | Soft delete and undo | `Writer.Delete` + `Writer.Restore` (+ `Resource.TrashLister`): the Trash page and the undo toast appear on their own | `resource/trash.go` |
 | A page that is not a list (dashboard, wizard, preview) | `Panel.MountPage` + `Panel.RenderPage` | [What NOT to do](#what-not-to-do) |
@@ -240,6 +242,44 @@ column (first by default) takes the free width, never narrower than
 with the ISO instant as its tooltip. Do not put `white-space:nowrap` or widths in
 consumer cells: declare the kind. Inside Settings a page whose body holds a table
 uses the full content width; forms and prose stay at 48rem.
+
+### Embedded tables
+
+Use `resource.TableView` for data inside another page. A standalone list with
+sorting, filtering or writes still belongs in a `Resource`. Both use the same
+column kinds, scroll region, mobile cards and cell renderer.
+
+```go
+resource.TableView(resource.TableSpec{
+    Caption: "Recent invoices",
+    Columns: []admintable.Column{
+        {Key: "ref", Label: "Invoice"},
+        {Key: "total", Label: "Total", Align: "right"},
+    },
+    Rows: []resource.Row{{Cells: []resource.Cell{
+        resource.LinkCell(reference, invoiceURL),
+        {Value: formattedTotal},
+    }}},
+})
+```
+
+Use `Label` when the surrounding page already has a visible heading. The
+scroll region takes its name from `Label`, then `Caption`, then the first
+column label. Optional `Empty` and `Pager` components replace the translated
+empty message and supply navigation below the scroll area, respectively.
+Embedded tables have no automatic routes. Set `Row.Href` for a row link.
+
+Cells render the first applicable choice in this order.
+
+1. A non-nil `Cell.Content` renders in the request context. Use
+   `ComponentCell(c)` in place of rendering a component into a buffer.
+   `LinkCell(text, href)` escapes text and uses templ URL sanitization.
+   `CodeCell(text)` escapes inline code. Components can carry `Title` and `Sub`.
+2. `HTML: true` renders trusted `Value` verbatim, including in column one.
+   Audit existing first-column HTML before upgrading. A detail link used to
+   cause that value to be escaped. Keep untrusted text in plain cells.
+3. Plain `Value` is escaped. Only this form gets the automatic first-column
+   detail link. To link a rich cell, include the link in its component.
 
 ### Tables — `.crm-table`
 
@@ -509,11 +549,12 @@ Rendered by the framework from `Resource.Detailer` / `FetchRow`. Canon layout:
 no card per section — a 17px sans section title over its content, sections 40px
 apart; items are a field grid (`repeat(auto-fit,minmax(180px,1fr))`, gap 16/24)
 of `micro` label over a 15px value. See
-`docs/adr/ADR-004-detailer-show-view.md`. A section carries any of: a list of
-label/value `DetailItem`s, a multi-column `DetailTable` (rendered as
-`.crm-table--static`), or a `RawHTML` block. `RawHTML` takes precedence; otherwise
-the items render above the table — a summary line above its tabular data is the
-intended shape.
+`docs/adr/ADR-004-detailer-show-view.md`. The title stays visible for every body.
+Use `DetailSection{Content: c}` to pass a component directly in place of a
+buffer rendered into `RawHTML`. A non-nil component wins, followed by trusted
+`RawHTML`, then the `DetailItem` summary and `DetailTable` together.
+`DetailTable` uses `TableView` with escaped values and optional cell links.
+For richer cells, pass `TableView(spec)` as the section's `Content`.
 
 ## Interaction
 
@@ -562,7 +603,7 @@ it itself (`MountPage` never does, whatever its `Method`).
 ### Links and history
 
 - **Row → record:** set `Row.ID`. When the resource has a `Detailer` or
-  `FetchRow`, the first cell becomes a link to `{base}/{name}/{id}` (the
+  `FetchRow`, a plain first cell becomes a link to `{base}/{name}/{id}` (the
   framework builds the path; the `Lister` never hardcodes `/admin`). Set
   `Row.Href` only when the record page belongs to a different resource. It is
   URL-sanitised, never passed through `templ.SafeURL`.

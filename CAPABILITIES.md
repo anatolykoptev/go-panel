@@ -26,6 +26,9 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Capability | Default | Call or field | Opt out | Notes | Proof |
 |---|---|---|---|---|---|
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
+| Embedded responsive table | opt-in | `resource.TableView(resource.TableSpec{Columns: cols, Rows: rows, Caption: title})` | - | The host page supplies the rows and columns. | `TestTableView` |
+| Typed cell content | opt-in | `resource.LinkCell(text, href), resource.CodeCell(text), resource.ComponentCell(c) or Cell.Content` | - | The consumer supplies the component or link. | `TestCellContentPrecedence` |
+| Custom detail section body | opt-in | `resource.DetailSection{Content: c}` | - | The consumer supplies the section component. | `TestDetailSectionContent` |
 | Empty list and empty trash states | on | `Strings.* to reword` | - | - | `TestDefaultsRenderUnchanged` |
 | CSRF on every write (Writer forms, MountAction, settings actions) | on | `Config.CSRFKey (32 bytes or more; Register panics without it when a Writer exists)` | - | Not optional: a write without it is a vulnerability, not a feature. | `TestMountAction_MissingCSRF_Rejected` |
 | Content-Security-Policy and security headers on rendered pages | on | - | - | Not optional. | `TestRenderPage_SetsSecurityHeaders` |

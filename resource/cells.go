@@ -12,6 +12,21 @@ import (
 	"github.com/anatolykoptev/go-panel/components"
 )
 
+// LinkCell renders escaped link text and lets templ sanitize the URL.
+func LinkCell(text, href string) Cell {
+	return Cell{Value: text, Content: cellLink(text, href)}
+}
+
+// CodeCell renders escaped text as inline code.
+func CodeCell(text string) Cell {
+	return Cell{Value: text, Content: cellCode(text)}
+}
+
+// ComponentCell embeds a component without pre-rendering it to HTML.
+func ComponentCell(c templ.Component) Cell {
+	return Cell{Content: c}
+}
+
 // BadgeCell renders a status chip as the HTML of a list cell
 // (Cell{Value: BadgeCell(tone, "pending"), HTML: true}). The text is escaped
 // and the tone is the closed [components.Tone] set, so neither a database value
