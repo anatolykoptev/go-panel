@@ -201,6 +201,7 @@ on the left, use the right; do not rebuild it.
 | Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`; per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
 | Soft delete and undo | `Writer.Delete` + `Writer.Restore` (+ `Resource.TrashLister`): the Trash page and the undo toast appear on their own | `resource/trash.go` |
 | A page that is not a list (dashboard, wizard, preview) | `Panel.MountPage` + `Panel.RenderPage` | [What NOT to do](#what-not-to-do) |
+| Dashboard or report layout | `components.Stack`, `PageHeader`, `Toolbar`, `EmptyState` | [Page layout](#page-layout) |
 | A POST target (a button that changes state) | `Panel.MountAction` (checks auth, role, CSRF, parses the form); the button is `components.PostAction` | [Interaction](#interaction) |
 | A coloured status chip | `.badge` + `components.Tone` (closed set) | Badges |
 | A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
@@ -226,6 +227,24 @@ on the left, use the right; do not rebuild it.
 A runnable page that renders the work-queue components, the settings primitives,
 the occupancy board and the unit strip: `example/` (`/admin/showcase/`,
 `/admin/today/`).
+
+### Page layout
+
+Use `Stack(StackOpts{})` for a vertical group. Its `Gap` uses the density tokens in
+`tokens.css`. The default is `--gp-space-group` (16px), `SizeSm` uses
+`--gp-space-control` (8px) and `SizeLg` uses `--gp-space-section` (24px,
+16px on phones). Set `Narrow: true` to limit forms or prose to 65ch.
+
+`PageHeader(PageHeaderOpts{Title: title, Subtitle: subtitle})` takes actions as
+children. A direct child of Stack leaves spacing to its parent. Use
+`Toolbar(ToolbarOpts{})` for a wrapping group of links or controls with native
+tab order. Give each group a distinct aria-label when a page has several.
+`EmptyState(EmptyStateOpts{Title: title, Description: hint})` takes a next step
+as children. Resource lists already handle empty results.
+
+All four accept `Attrs` for IDs, htmx and accessibility attributes. They own
+class and style. Toolbar also owns role, and Stack owns data-gap and data-narrow.
+See `example/showcase.templ` for a complete page.
 
 ### Table columns — `resource.ColumnKind` (ADR-009)
 
