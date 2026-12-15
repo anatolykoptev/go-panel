@@ -396,7 +396,12 @@ Sizes `-sm` / `-lg`, `-block`; `disabled` / `aria-disabled="true"` restyles and 
 the pointer; `:focus-visible` draws the `--accent` ring. Disabled is an explicit pair (`--bg-elevated` + `--text-secondary`), never opacity. 36px high on desktop,
 44px at ≤767px. One primary per row or region. Danger is for a confirmed
 destructive step, not a decoration — a reversible delete is a ghost link.
-Form controls (`.pm7-input` select/input/textarea/datetime-local) take their
+Use `components.Input` for native inputs, `select.select` for a native dropdown
+and `textarea.textarea` for multiline text. Writer forms use `Field.Placeholder`
+as the select's empty option or a visible hint beside a checkbox. A required
+checkbox must be checked. Basecoat owns its checked colours.
+
+Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
 
