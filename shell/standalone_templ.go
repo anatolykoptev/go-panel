@@ -123,7 +123,7 @@ func brandStyles(base string, brand Brand) templ.Component {
 			templ_7745c5c3_Var4 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if brand.Mark != nil {
+		if brand.enabled() {
 			templ_7745c5c3_Err = cssLinks(base, "css/brand.css").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -250,7 +250,7 @@ func standaloneFrame(o StandaloneOptions, heading string, scripts templ.Componen
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if brand := o.Brand; brand.Mark != nil {
+		if brand := o.Brand; brand.enabled() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"login-brand\"><span class=\"brand-mark\" aria-hidden=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

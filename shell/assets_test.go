@@ -66,6 +66,10 @@ func TestAssetURL_ChangesWithBytes(t *testing.T) {
 	if u := shell.AssetURL("/ops~team/static", "admin.js"); !strings.HasPrefix(u, "/ops~team/static/admin.js?v=") {
 		t.Errorf("valid base with a tilde was replaced: %q", u)
 	}
+	// Falsification: appending "/" to the root mount makes css the host.
+	if u := shell.AssetURL("/", "css/tokens.css"); !strings.HasPrefix(u, "/css/tokens.css?v=") {
+		t.Errorf("root mount lost same-origin path: %q", u)
+	}
 	if u := shell.AssetURL("//evil.example/static", "admin.js"); !strings.HasPrefix(u, "/admin/static/") {
 		t.Errorf("protocol-relative base was used: %q", u)
 	}

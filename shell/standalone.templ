@@ -29,7 +29,7 @@ templ baseStyles(base string) {
 }
 
 templ brandStyles(base string, brand Brand) {
-	if brand.Mark != nil {
+	if brand.enabled() {
 		@cssLinks(base, "css/brand.css")
 	}
 }
@@ -57,7 +57,7 @@ templ standaloneFrame(o StandaloneOptions, heading string, scripts templ.Compone
 			<main class="login-shell">
 				<div class="pm7-card login-card">
 					<div class="pm7-card-content">
-						if brand := o.Brand; brand.Mark != nil {
+						if brand := o.Brand; brand.enabled() {
 							<div class="login-brand">
 								<span class="brand-mark" aria-hidden="true">@brand.Mark</span>
 								if brand.Name != "" {
