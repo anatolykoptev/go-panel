@@ -575,7 +575,7 @@ func filterGroups(nav listNavigation, groups []FilterGroup) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					for _, opt := range g.Options {
-						active := slices.Contains(nav.values[g.Key], opt.Key)
+						active := g.selected(nav.values[g.Key], opt.Key)
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<label><input type=\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -735,6 +735,13 @@ func filterGroups(nav listNavigation, groups []FilterGroup) templ.Component {
 		}
 		return nil
 	})
+}
+
+func (g FilterGroup) selected(values []string, key string) bool {
+	if g.MultiSelect {
+		return slices.Contains(values, key)
+	}
+	return len(values) > 0 && values[0] == key
 }
 
 func chipType(multiSelect bool) string {

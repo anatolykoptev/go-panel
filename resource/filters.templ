@@ -133,7 +133,7 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 					if len(g.Options) > 0 {
 						<span class="filter-caption">{ caption }</span>
 						for _, opt := range g.Options {
-							{{ active := slices.Contains(nav.values[g.Key], opt.Key) }}
+							{{ active := g.selected(nav.values[g.Key], opt.Key) }}
 							<label>
 								<input type={ chipType(g.MultiSelect) } name={ g.Key } value={ opt.Key } checked?={ active }/>
 								<span class={ "filter-chip", templ.KV("active", active) }>{ firstLabel(opt.Label,opt.Key) }</span>
@@ -147,6 +147,13 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 			<input type="submit" class="btn-secondary"/>
 		</form>
 	}
+}
+
+func (g FilterGroup) selected(values []string, key string) bool {
+	if g.MultiSelect {
+		return slices.Contains(values, key)
+	}
+	return len(values) > 0 && values[0] == key
 }
 
 func chipType(multiSelect bool) string {
