@@ -1,0 +1,78 @@
+package shell
+
+import "github.com/anatolykoptev/go-panel/i18n"
+
+// StandaloneOptions describes a public page independently of signed-in chrome.
+type StandaloneOptions struct {
+	Title      string // Document title and card heading.
+	StaticBase string // StaticHandler mount path, default /admin/static.
+	Brand      Brand  // Optional mark and name, as on LoginPage.
+	Skin       string // Defaults to graphite.
+	Theme      string // ThemeLight or ThemeDark, defaulting to the skin's theme.
+}
+
+// StandalonePage renders children in the login card without navigation or scripts.
+// The application owns the form, routing and access policy.
+templ StandalonePage(o StandaloneOptions) {
+	@standaloneFrame(o, o.Title, templ.NopComponent) {
+		{ children... }
+	}
+}
+
+// Built-in auth pages retain their theme policy and mount-relative assets.
+func authOptions(st ChromeState, basePath, title string) StandaloneOptions {
+	return StandaloneOptions{Title: title, StaticBase: basePath + "/static", Skin: st.Skin, Theme: st.AuthThemeClass()}
+}
+
+templ baseStyles(base string) {
+	@cssLinks(base, "css/tokens.css", "third_party/basecoat.css", "pm7.css", "css/gp.css")
+}
+
+templ brandStyles(base string, brand Brand) {
+	if brand.Mark != nil {
+		@cssLinks(base, "css/brand.css")
+	}
+}
+
+templ standaloneFrame(o StandaloneOptions, heading string, scripts templ.Component) {
+	{{ st := ChromeState{Skin: o.Skin, Theme: o.Theme} }}
+	<!DOCTYPE html>
+	<html
+		lang={ i18n.From(ctx).Lang }
+		class={ st.ThemeClass() }
+		if sk := st.SkinAttr(); sk != "" {
+			data-skin={ sk }
+		}
+	>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ o.Title }</title>
+			@baseStyles(o.StaticBase)
+			@cssLinks(o.StaticBase, "css/login.css")
+			@st.skinAuthHead(o.StaticBase)
+			@brandStyles(o.StaticBase, o.Brand)
+		</head>
+		<body>
+			<main class="login-shell">
+				<div class="pm7-card login-card">
+					<div class="pm7-card-content">
+						if brand := o.Brand; brand.Mark != nil {
+							<div class="login-brand">
+								<span class="brand-mark" aria-hidden="true">@brand.Mark</span>
+								if brand.Name != "" {
+									<span class="brand-name">{ brand.Name }</span>
+								}
+							</div>
+						}
+						if heading != "" {
+							<h1 class="login-title">{ heading }</h1>
+						}
+						{ children... }
+					</div>
+				</div>
+			</main>
+			@scripts
+		</body>
+	</html>
+}

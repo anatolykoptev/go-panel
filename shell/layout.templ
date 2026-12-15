@@ -176,14 +176,9 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
 			<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23141414'/><text x='6' y='22' font-size='18' fill='%234daafc'>⚙</text></svg>"/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/tokens.css") }/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "third_party/basecoat.css") }/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.css") }/>
-			<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/gp.css") }/>
+			@baseStyles(ChromeFromContext(ctx).StaticBase)
 			@ChromeFromContext(ctx).skinHead(ChromeFromContext(ctx).StaticBase)
-			if ChromeFromContext(ctx).Brand.Mark != nil {
-				<link rel="stylesheet" href={ AssetURL(ChromeFromContext(ctx).StaticBase, "css/brand.css") }/>
-			}
+			@brandStyles(ChromeFromContext(ctx).StaticBase, ChromeFromContext(ctx).Brand)
 		</head>
 		<body>
 			<div class="app">
@@ -464,102 +459,68 @@ type LoginLink struct {
 	URL   string // href — same-origin paths recommended; templ escapes it
 }
 
-// LoginPage renders the standalone admin login (no sidebar). It is the framework
-// default rendered by auth.HMACAuth when no LoginTempl override is set, so it
-// carries its own pm7 design tokens and stays visually consistent with the admin
-// chrome (and renders correctly even if pm7.css fails to load). basePath prefixes
-// the static-asset and form-action URLs, e.g. "/admin".
+// LoginPage renders the built-in login form in the same frame as StandalonePage.
+// basePath prefixes the static assets and form action, e.g. "/admin".
 templ LoginPage(basePath string, ident LoginIdentifier, errMsg string, links []LoginLink) {
 	{{ s := i18n.From(ctx) }}
-	<!DOCTYPE html>
-	<html
-		lang={ s.Lang }
-		class={ ChromeFromContext(ctx).AuthThemeClass() }
-		if sk := ChromeFromContext(ctx).SkinAttr(); sk != "" {
-			data-skin={ sk }
-		}
-	>
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ s.LoginTitle }</title>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/tokens.css") }/>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "third_party/basecoat.css") }/>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "pm7.css") }/>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/gp.css") }/>
-			<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/login.css") }/>
-			@ChromeFromContext(ctx).skinAuthHead(basePath + "/static")
-			if ChromeFromContext(ctx).Brand.Mark != nil {
-				<link rel="stylesheet" href={ AssetURL(basePath+"/static", "css/brand.css") }/>
-			}
-		</head>
-		<body>
-			<main class="login-shell">
-				<div class="pm7-card login-card">
-					<div class="pm7-card-content">
-						if brand := ChromeFromContext(ctx).Brand; brand.Mark != nil {
-							<div class="login-brand">
-								<span class="brand-mark" aria-hidden="true">@brand.Mark</span>
-								if brand.Name != "" {
-									<span class="brand-name">{ brand.Name }</span>
-								}
-							</div>
-						}
-						<h1 class="login-title">{ s.LoginHeading }</h1>
-						if errMsg != "" {
-							@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: errMsg})
-						}
-						<form method="POST" action={ templ.SafeURL(basePath + "/login") } class="login-form">
-							<div class="login-field">
-								<label for={ ident.Name }>{ ident.Label }</label>
-								@components.Input(components.InputOpts{
-									ID:           ident.Name,
-									Name:         ident.Name,
-									Type:         ident.Type,
-									Autocomplete: ident.Autocomplete,
-									Required:     true,
-									Autofocus:    true,
-								})
-							</div>
-							<div class="login-field">
-								<label for="password">{ s.Password }</label>
-								<div class="pw-wrap">
-									@components.Input(components.InputOpts{
-										ID:           "password",
-										Name:         "password",
-										Type:         "password",
-										Autocomplete: "current-password",
-										Required:     true,
-									})
-									<button type="button" class="pw-toggle" id="pw-toggle" aria-label={ s.ShowPassword } data-label-show={ s.ShowPassword } data-label-hide={ s.HidePassword } aria-pressed="false">
-										<svg class="pw-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
-											<circle cx="12" cy="12" r="3"></circle>
-										</svg>
-										<svg class="pw-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-											<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"></path>
-										</svg>
-									</button>
-								</div>
-							</div>
-							@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
-								{ s.SignIn }
-							}
-						</form>
-						if len(links) > 0 {
-							<nav class="login-links">
-								for _, l := range links {
-									<a href={ templ.SafeURL(l.URL) }>{ l.Label }</a>
-								}
-							</nav>
-						}
-					</div>
+	{{ st := ChromeFromContext(ctx) }}
+	{{ o := authOptions(st, basePath, s.LoginTitle) }}
+	{{ o.Brand = st.Brand }}
+	@standaloneFrame(o, s.LoginHeading, loginScripts(o.StaticBase)) {
+		@authForm(basePath, errMsg) {
+			<div class="login-field">
+				<label for={ ident.Name }>{ ident.Label }</label>
+				@components.Input(components.InputOpts{
+					ID:           ident.Name,
+					Name:         ident.Name,
+					Type:         ident.Type,
+					Autocomplete: ident.Autocomplete,
+					Required:     true,
+					Autofocus:    true,
+				})
+			</div>
+			<div class="login-field">
+				<label for="password">{ s.Password }</label>
+				<div class="pw-wrap">
+					@components.Input(components.InputOpts{
+						ID:           "password",
+						Name:         "password",
+						Type:         "password",
+						Autocomplete: "current-password",
+						Required:     true,
+					})
+					<button type="button" class="pw-toggle" id="pw-toggle" aria-label={ s.ShowPassword } data-label-show={ s.ShowPassword } data-label-hide={ s.HidePassword } aria-pressed="false">
+						<svg class="pw-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+							<circle cx="12" cy="12" r="3"></circle>
+						</svg>
+						<svg class="pw-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+							<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"></path>
+						</svg>
+					</button>
 				</div>
-			</main>
-			<script src={ AssetURL(basePath+"/static", "pm7.js") }></script>
-			<script src={ AssetURL(basePath + "/static", "login.js") } defer></script>
-		</body>
-	</html>
+			</div>
+			@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+				{ s.SignIn }
+			}
+		}
+		if len(links) > 0 {
+			<nav class="login-links">
+				for _, l := range links {
+					<a href={ templ.SafeURL(l.URL) }>{ l.Label }</a>
+				}
+			</nav>
+		}
+	}
+}
+
+templ loginScripts(base string) {
+	@authScripts(base)
+	<script src={ AssetURL(base, "login.js") } defer></script>
+}
+
+templ authScripts(base string) {
+	<script src={ AssetURL(base, "pm7.js") }></script>
 }
 
 // assets import used only for the embed.FS reference in shell.go
@@ -577,4 +538,13 @@ templ flashNotices(ns []components.Notice) {
 			}
 		</div>
 	}
+}
+
+templ authForm(basePath, errMsg string) {
+	if errMsg != "" {
+		@components.NoticeView(components.Notice{Level: components.NoticeDanger, Text: errMsg})
+	}
+	<form method="POST" action={ templ.SafeURL(basePath + "/login") } class="login-form">
+		{ children... }
+	</form>
 }
