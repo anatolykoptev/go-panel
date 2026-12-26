@@ -1268,7 +1268,7 @@ a.list-title:hover{text-decoration:underline}
 	.crm-table[data-stack=figures] tbody tr{display:flex;flex-wrap:wrap;column-gap:.75rem;padding:.375rem 1rem}
 	/* :root and tr> outrank a skin's cell padding. */
 	:root .crm-table[data-stack=figures] tr>td,:root .crm-table[data-stack=figures] tr>td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
-	.crm-table[data-stack=figures] td:first-child{order:0}
+	:root .crm-table[data-stack=figures] tr>td:first-child{order:0}
 	:root .crm-table[data-stack=figures] tr>td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start;overflow-wrap:normal}
 	.crm-table[data-stack=figures] td:first-child[data-label]:not([data-label=""])::before{content:none}
 	.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}
