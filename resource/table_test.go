@@ -83,6 +83,7 @@ func TestTableViewPhoneFigures(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantTableMarkup(t, string(css), `.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem`,
+		`:root .crm-table[data-stack=figures] tr>td,`,
 		`.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}`)
 }
 

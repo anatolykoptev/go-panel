@@ -1084,6 +1084,8 @@ textarea.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.81
 a.queue-title:hover{text-decoration:underline}
 .queue-subtitle{margin-left:.5rem;font-size:.8125rem;color:var(--text-secondary)}
 .queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Buttons take the row's width, so the line beside them wraps and is not cut. */
+.queue-row:has(.queue-actions) .queue-secondary{white-space:normal}
 .queue-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 .queue-actions form{margin:0}
 /* ── Funnel (components.Funnel): label + count + share, then the bar. */
@@ -1264,9 +1266,11 @@ a.list-title:hover{text-decoration:underline}
 	   the remaining cells follow. The header row is visually hidden only. */
 	.crm-table[data-stack=figures] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 	.crm-table[data-stack=figures] tbody tr{display:flex;flex-wrap:wrap;column-gap:.75rem;padding:.375rem 1rem}
-	.crm-table[data-stack=figures] td,.crm-table[data-stack=figures] td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
+	/* :root and tr> outrank a skin's cell padding. */
+	:root .crm-table[data-stack=figures] tr>td,:root .crm-table[data-stack=figures] tr>td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
 	.crm-table[data-stack=figures] td:first-child{order:0}
-	.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start}
+	.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start;overflow-wrap:normal}
+	.crm-table[data-stack=figures] td:first-child[data-label]:not([data-label=""])::before{content:none}
 	.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}
 	.crm-table[data-stack=figures] td:not([colspan]):empty{display:none}
 }
