@@ -248,12 +248,12 @@ const boundaryBytes = 16
 // header injection (RFC 5322 section 2.2). This is defense-in-depth behind
 // validEmail. replyTo goes through the same guard.
 func buildMessage(from, to, replyTo, subject, htmlBody, textBody string) ([]byte, error) {
-	return composeMessage(from, Message{To: to, ReplyTo: replyTo, Subject: subject, HTML: htmlBody, Text: textBody}, false)
+	return composeMessage(from, Message{To: to, ReplyTo: replyTo, Subject: subject, HTML: htmlBody, Text: textBody}, true)
 }
 
-// composeMessage is buildMessage with the threading headers of m. encoded writes the bodies as quoted-printable,
-// which keeps every line within SMTP's 998 octets whatever a person typed, and leaves out an empty HTML part.
-func composeMessage(from string, m Message, encoded bool) ([]byte, error) {
+// composeMessage is buildMessage with the threading headers of m. Bodies are quoted-printable, which keeps every line
+// within SMTP's 998 octets whatever a person typed. An empty HTML part is left out unless alwaysHTML.
+func composeMessage(from string, m Message, alwaysHTML bool) ([]byte, error) {
 	to, replyTo, subject, htmlBody, textBody := m.To, m.ReplyTo, m.Subject, m.HTML, m.Text
 	for _, h := range []string{from, to, replyTo, subject} {
 		if strings.ContainsAny(h, "\r\n") {
@@ -277,13 +277,7 @@ func composeMessage(from string, m Message, encoded bool) ([]byte, error) {
 		sb.WriteString("Reply-To: " + replyTo + crlf)
 	}
 	subjectLine := "Subject: " + mime.QEncoding.Encode("utf-8", subject)
-	if encoded {
-		subjectLine = strings.ReplaceAll(subjectLine, "?= =?", "?="+crlf+" =?") // folded: one encoded word a line
-		if len(subjectLine) > maxHeaderLine && !strings.Contains(subjectLine, crlf) {
-			return nil, errors.New("identity/email: subject is too long for a header line")
-		}
-	}
-	sb.WriteString(subjectLine + crlf)
+	sb.WriteString(strings.ReplaceAll(subjectLine, "?= =?", "?="+crlf+" =?") + crlf) // folded: one encoded word a line
 	sb.WriteString("Date: " + nowFn().Format(time.RFC1123Z) + crlf)
 	messageID := m.MessageID
 	if messageID == "" {
@@ -299,27 +293,21 @@ func composeMessage(from string, m Message, encoded bool) ([]byte, error) {
 
 	part := func(kind, body string) {
 		sb.WriteString("Content-Type: text/" + kind + "; charset=UTF-8" + crlf)
-		if !encoded {
-			sb.WriteString(crlf + body)
-			return
-		}
 		sb.WriteString("Content-Transfer-Encoding: quoted-printable" + crlf + crlf)
 		qp := quotedprintable.NewWriter(&sb)
 		_, _ = qp.Write([]byte(body)) // a strings.Builder never fails
 		_ = qp.Close()
+		sb.WriteString(crlf) // before a boundary it is not part of the body
 	}
-	if encoded && htmlBody == "" {
+	if htmlBody == "" && !alwaysHTML {
 		part("plain", textBody)
-		sb.WriteString(crlf)
 		return []byte(sb.String()), nil
 	}
 	sb.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"" + crlf + crlf)
 	sb.WriteString("--" + boundary + crlf)
 	part("plain", textBody)
-	sb.WriteString(crlf + crlf)
 	sb.WriteString("--" + boundary + crlf)
 	part("html", htmlBody)
-	sb.WriteString(crlf + crlf)
 	sb.WriteString("--" + boundary + "--" + crlf)
 	return []byte(sb.String()), nil
 }

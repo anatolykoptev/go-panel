@@ -47,6 +47,9 @@ func (m Message) validate() error {
 			return errors.New("identity/email: Reply-To is not a list of addresses in ASCII")
 		}
 	}
+	if printableASCII(m.Subject) && len(m.Subject) > maxHeaderLine-len("Subject: ") {
+		return errors.New("identity/email: subject is too long for a header line") // any other is encoded and folded
+	}
 	if m.MessageID != "" && !validMessageID(m.MessageID) {
 		return errors.New("identity/email: Message-ID is not one id in angle brackets")
 	}
@@ -94,7 +97,7 @@ func (s *SMTPSender) SendMessage(ctx context.Context, m Message) error {
 	if err := m.validate(); err != nil {
 		return err
 	}
-	msg, err := composeMessage(s.headerFrom(), m, true)
+	msg, err := composeMessage(s.headerFrom(), m, false)
 	if err != nil {
 		return err
 	}

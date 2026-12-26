@@ -162,7 +162,7 @@ func TestSendMessage_FoldsHeaders(t *testing.T) {
 	}
 }
 
-// The older senders write the same bytes as before SendMessage.
+// The bytes of the older senders, so that a change to them is made on purpose.
 func TestSend_WireFormat(t *testing.T) {
 	f := &fakeSMTPClient{}
 	if err := senderOn(f).SendWithReplyTo(context.Background(), "a@example.test", "b@example.test", "s", "<p>h</p>", "t"); err != nil {
@@ -176,8 +176,8 @@ func TestSend_WireFormat(t *testing.T) {
 	b, _, _ := strings.Cut(rest, `"`)
 	want := "From: noreply@example.test\r\nTo: a@example.test\r\nReply-To: b@example.test\r\nSubject: s\r\nDate: " + date +
 		"\r\nMessage-ID: " + id + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" + b + "\"\r\n\r\n--" + b +
-		"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nt\r\n\r\n--" + b +
-		"\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<p>h</p>\r\n\r\n--" + b + "--\r\n"
+		"\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nt\r\n--" + b +
+		"\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n<p>h</p>\r\n--" + b + "--\r\n"
 	if raw != want {
 		t.Errorf("wire format changed:\n%q\nwant\n%q", raw, want)
 	}
