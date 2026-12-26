@@ -226,3 +226,22 @@ func TestListRow_ChevronOnlyOnLinkedRows(t *testing.T) {
 		t.Errorf("unlinked row rendered a chevron:\n%s", plain)
 	}
 }
+
+// Falsification: drop the link from ActionGroup, or draw it outside the title's row.
+func TestActionGroup(t *testing.T) {
+	var b strings.Builder
+	action := components.RowAction{Label: "Report", Href: "/report", Variant: components.VariantSecondary}
+	if err := components.ActionGroup("Results", "today", action).Render(t.Context(), &b); err != nil {
+		t.Fatal(err)
+	}
+	got := b.String()
+	_, head, found := strings.Cut(got, `class="group-head"`)
+	if !found {
+		t.Fatalf("no title row in %s", got)
+	}
+	for _, want := range []string{">Results</h3>", ">today</p>", `href="/report"`, ">Report</a></div>"} {
+		if !strings.Contains(head, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+}

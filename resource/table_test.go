@@ -84,7 +84,8 @@ func TestTableViewPhoneFigures(t *testing.T) {
 	}
 	wantTableMarkup(t, string(css), `:root .crm-table[data-stack=figures] tr>td.col-numeric{flex:1 1 4.5rem`,
 		`:root .crm-table[data-stack=figures] tr>td,`, `:root .crm-table[data-stack=figures] tr>td:first-child{order:0}`,
-		`.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}`)
+		`.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;`,
+		`.crm-table[data-stack=figures] tbody tr:last-child{border-bottom:0}`)
 }
 
 // Falsification: check RawHTML first or restore the old detail-only table.

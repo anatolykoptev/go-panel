@@ -298,8 +298,9 @@ Embedded tables have no automatic routes. Set `Row.Href` for a row link.
 
 A table whose rows are compared by their figures sets `PhoneFigures`. On a
 phone each row is then a card: the first cell, the right-aligned cells side by
-side with their column labels above, and the other cells below. The header row
-is visually hidden there. Resource lists ignore the field.
+side with their column labels above, and the other cells below. Rows are divided
+by a hairline and draw no card of their own. The header row is visually hidden
+there. Resource lists ignore the field.
 
 Cells render the first applicable choice in this order.
 
@@ -447,6 +448,8 @@ states the same severity with the whole element. No `rgba`.
 `Group(title, subtitle)` is the one container: a `--bg-raised` rounded panel
 (radius 14, **no border**), padding 24px (18px at ≤640px), the title a
 sentence-case heading and one muted subtitle line. Never nested.
+`ActionGroup(title, subtitle, action)` is the same panel with one link at the
+right of the title, for what is done with the section as a whole.
 
 `ListRow{Title, Href, Secondary, Value, Action}` is one row of the plain
 grouped list inside it: title (medium weight, becomes a link when `Href` is
