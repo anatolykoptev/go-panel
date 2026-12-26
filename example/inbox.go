@@ -33,6 +33,11 @@ type inboxData struct {
 	Strip, Failed bool
 	// Closed shows what stands in place of the composer when nobody can be written to.
 	Closed bool
+	// Channels shows channels that differ: one that cannot be used, one with a button
+	// of its own, one written to in another program. To is the one asked for ("note" is
+	// the note); without it the composer asks first.
+	Channels bool
+	To       string
 }
 
 func (d inboxData) post(url string) components.PostAction {
@@ -46,7 +51,7 @@ func mountInbox(p *resource.Panel) {
 		Path: "inbox",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			q := r.URL.Query()
-			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed"}
+			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to")}
 			if err := p.RenderPage(w, r, "Inbox", "inbox", Inbox(d)); err != nil {
 				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
@@ -128,11 +133,34 @@ func inboxComposer(d inboxData) components.Composer {
 		MoreSheet: "more", MoreLabel: "More actions",
 		Hint: "Enter sends", LetterHint: "Ctrl or Cmd + Enter sends",
 	}
+	if d.Channels {
+		c.Channels = inboxChannels(d.To)
+		c.ChannelsOpen, c.First, c.Noting = true, InboxFirst(), d.To == "note"
+	}
 	if d.Strip {
 		c.Strip = components.QuickPicks(inboxDates(d, "When to write again, if there is no answer"))
 	}
 	return c
 }
+
+// inboxChannels are the channels of ?show=channels; to is the Value of the chosen one.
+func inboxChannels(to string) []components.ComposerChannel {
+	chs := []components.ComposerChannel{
+		{Value: "portal", Label: inboxPortal, Blocked: "Dana has not signed in to the portal yet.", Way: &components.TextLink{Label: "Send an invitation", Href: "#"}},
+		{Value: "chat", Label: inboxChat, Placeholder: "Reply in the chat", Submit: "Send to the chat"},
+		{
+			Value: "email", Label: "Email", Letter: true, Placeholder: "Reply by email", Hint: "Opens your mail program with this text",
+			Submit: "I have sent it", SubmitURL: inboxSendPath + "?written=1",
+			Away: &components.ComposerAway{Label: "Open mail", Href: "mailto:dana@pottery.example?subject=Closing%20papers", TextParam: "body"},
+		},
+	}
+	for i := range chs {
+		chs[i].Selected = chs[i].Value == to
+	}
+	return chs
+}
+
+func inboxChoose(to string) string { return inboxPath + "?c=1&show=channels&to=" + to }
 
 func inboxDates(d inboxData, title string) components.QuickPicksOpts {
 	return components.QuickPicksOpts{

@@ -63,6 +63,13 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 	} else if n := strings.Count(closed[i:i+strings.Index(closed[i:], `class="gp-sheet"`)], `data-variant="`); n != 3 {
 		t.Errorf("%d buttons in the foot, want 3", n)
 	}
+	ask := inboxGet(t, "/admin/inbox/?c=1&show=channels")
+	if !strings.Contains(ask, `class="gp-composer-first"`) || strings.Contains(ask, `name="channel" value="chat" checked`) {
+		t.Error("the composer does not ask for the channel first")
+	}
+	if mail := inboxGet(t, "/admin/inbox/?c=1&show=channels&to=email"); !strings.Contains(mail, `value="email" checked`) {
+		t.Error("the link of a channel does not choose it on the server")
+	}
 	if !strings.Contains(open, "<p data-strong> 12 January – 11 February, 240</p>") {
 		t.Error("no strong line in an offer")
 	}

@@ -899,8 +899,22 @@
     var c=f.closest('.gp-composer'), mod=e.ctrlKey||e.metaKey;
     var letter=c&&!f.form.hasAttribute('data-note')&&c.querySelector('[data-gp-letter]:checked');
     if(!mod&&(e.shiftKey||letter||!keys.matches)) return;
+    // Sent from another program: here a key only breaks the line.
+    if(c&&!f.form.hasAttribute('data-note')&&c.querySelector('[data-gp-away]:checked')) return;
     e.preventDefault();
-    if(!e.repeat&&f.value.trim()) f.form.requestSubmit();
+    if(!e.repeat&&f.value.trim()) press(f.form);
+  });
+  // The button in sight, not the first of the form: a channel may have its own, with
+  // its own address.
+  function press(form){
+    Array.prototype.find.call(form.querySelectorAll('[type=submit]'),function(b){return b.checkVisibility();}).click();
+  }
+  document.addEventListener('keydown',function(e){
+    var i=e.target;
+    if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!i.matches||!i.matches('.gp-composer-subject input')) return;
+    e.preventDefault();
+    if(i.closest('.gp-composer').querySelector('[data-gp-away]:checked')) i.form.querySelector('textarea').focus();
+    else if(!e.repeat) press(i.form);
   });
   // A press on a control of the composer leaves the caret in the field: the row of
   // controls is there only while the field is in use. So does a press in a sheet
@@ -946,6 +960,12 @@
         var back=home.querySelector('.gp-composer-noting [data-gp-check]');
         if(back) turnOn(back.getAttribute('data-gp-check')); else on.checked=false;
       }
+      // Nothing chosen yet, or a channel without a field: take the first that has one.
+      if(home&&!f.checkVisibility()){
+        var way=home.querySelector('[data-gp-way]:not([data-gp-blocked],:disabled)');
+        if(!way) return;
+        turnOn(way.id);
+      }
       // After the caret and never over a selection: a draft is not lost.
       var at=f.selectionEnd||f.value.length, text=b.getAttribute('data-gp-text');
       if(at&&!/\s/.test(f.value[at-1])) text=' '+text;
@@ -962,8 +982,18 @@
     if(b.closest('.gp-split-aside')&&asideOpen()){
       window.addEventListener('hashchange',function(){f.focus();},{once:true});
       closeAside();
-    }else f.focus();
+    }else (f.checkVisibility()?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
   });
+  // The link to another program takes along what is typed. A mail client reads "+" as
+  // a plus and wants both characters of a line's end.
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[data-gp-carry]');
+    if(!a) return;
+    var f=document.getElementById(a.getAttribute('data-gp-carry')), v=f?f.value.trim():'', to=a.getAttribute('data-gp-base');
+    if(to===null){ to=a.getAttribute('href'); a.setAttribute('data-gp-base',to); }
+    if(/^mailto:/i.test(to)) v=v.replace(/\r?\n/g,'\r\n');
+    a.setAttribute('href',v?to+(to.indexOf('?')<0?'?':'&')+a.getAttribute('data-gp-param')+'='+encodeURIComponent(v):to);
+  },true);
   document.addEventListener('input',function(e){
     var f=e.target;
     if(!f.matches('textarea[data-gp-enter]')||f.value.trim()) return;

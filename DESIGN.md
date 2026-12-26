@@ -718,12 +718,20 @@ height of the window.
   Enter sends. A disabled channel says why. A form on its way takes no second
   submit. In a pane under 30rem high the composer takes its phone form, and scrolls
   from its bottom when even that does not fit, so the button stays in reach.
+- **A channel is never a dead control.** One that cannot be used is `Blocked`: it can
+  be chosen, and its reason stands in place of the field with the `Way` out. One that is
+  written to in another program has `Away`: the link takes the typed text along, and
+  `Submit` records that it is done. `Submit` names the target of any channel that is not
+  the usual one. `First` asks for the channel before there is a field, with one button
+  per channel and one of them filled. The typed text survives every change of channel.
 - **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
   and the channel and tools while the field is in use; Tab reaches both. Chips that do
-  not fit scroll sideways. Of three buttons in a `PaneFoot` the first is full width. A `Sheet`
-  with `Stay` remains open after a choice. A sheet closes when Tab leaves it.
+  not fit scroll sideways. Three buttons in a `PaneFoot` stand under each other. With
+  `ChannelsOpen` a few short channels keep their row there, and the tools beside them
+  are icons. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
+  leaves it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 
