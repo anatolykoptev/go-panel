@@ -17,6 +17,7 @@ const (
 	inboxCall     = "tel:+15550100"
 	inboxChat     = "Chat"
 	inboxPortal   = "Portal"
+	inboxEmail    = "Email"
 	inboxWaits    = "waiting"
 	inboxText     = "text"
 	inboxOffer    = "offer" // the sheet of offers, and the form field an inserted one fills
@@ -80,7 +81,7 @@ func inboxRows(d inboxData) []components.InboxRow {
 func inboxThread(d inboxData) components.Thread {
 	lines := []components.ThreadLine{
 		{Kind: components.LineDay, Body: "24 November"},
-		{Author: inboxCustomer, Via: "Email", Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
+		{Author: inboxCustomer, Via: inboxEmail, Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
 		{Kind: components.LineEvent, Body: "Payment recorded: 180", Href: "#"},
 		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5, 14 December – 14 January", Href: "#"},
 		{Kind: components.LineDay, Body: "25 November"},
@@ -125,7 +126,7 @@ func inboxComposer(d inboxData) components.Composer {
 		Channels: []components.ComposerChannel{
 			{Value: "portal", Label: inboxPortal, Disabled: true, Reason: "Portal opens when the customer has signed in once."},
 			{Value: "chat", Label: inboxChat, Selected: true, Placeholder: "Reply in the chat"},
-			{Value: "email", Label: "Email", Letter: true, Placeholder: "Reply by email"},
+			{Value: "email", Label: inboxEmail, Letter: true, Placeholder: "Reply by email"},
 		},
 		Subject:   &components.ComposerSubject{Name: "subject", Label: "Subject", Value: "Re: Closing papers"},
 		Tools:     components.Quiet(components.QuietOpts{Label: "Ready answers", Icon: components.IconReply, Sheet: "ready"}),
@@ -149,7 +150,7 @@ func inboxChannels(to string) []components.ComposerChannel {
 		{Value: "portal", Label: inboxPortal, Blocked: "Dana has not signed in to the portal yet.", Way: &components.TextLink{Label: "Send an invitation", Href: "#"}},
 		{Value: "chat", Label: inboxChat, Placeholder: "Reply in the chat", Submit: "Send to the chat"},
 		{
-			Value: "email", Label: "Email", Letter: true, Placeholder: "Reply by email", Hint: "Opens your mail program with this text",
+			Value: "email", Label: inboxEmail, Letter: true, Placeholder: "Reply by email", Hint: "Opens your mail program with this text",
 			Submit: "I have sent it", SubmitURL: inboxSendPath + "?written=1",
 			Away: &components.ComposerAway{Label: "Open mail", Href: "mailto:dana@pottery.example?subject=Closing%20papers", TextParam: "body"},
 		},
