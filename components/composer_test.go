@@ -176,6 +176,11 @@ func TestComposer_ChannelDefaults(t *testing.T) {
 	if !strings.Contains(html, `data-gp-for="2" href="mailto:dana@example.com"><span>Open mail</span>`) {
 		t.Errorf("a way out without Submit or TextParam is not a plain link:\n%s", html)
 	}
+	two := c
+	two.Channels = append([]components.ComposerChannel{{Value: "app", Label: "App", Blocked: "Not installed."}}, c.Channels...)
+	if html = render(t, components.ComposerView(two)); !strings.Contains(html, `value="chat" checked`) {
+		t.Errorf("the second blocked channel is in force:\n%s", html)
+	}
 	c.Channels[1].Submit = "Send to the chat"
 	c.First = templ.Raw("CHOOSE")
 	html = render(t, components.ComposerView(c))
