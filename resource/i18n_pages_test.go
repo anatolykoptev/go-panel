@@ -64,6 +64,7 @@ type i18nPage struct {
 // i18nOpts tweaks the panel under test; the zero value is a consumer that
 // configured nothing.
 type i18nOpts struct {
+	nav []shell.NavItem // added entries, for text only some menus render
 	cfg func(*resource.Config)
 	res func(*resource.Resource)
 }
@@ -284,6 +285,9 @@ func i18nResourcePages(t *testing.T, rec *i18nRecorder, o i18nOpts, mode *trashM
 	resource.Register(p, kitchen)
 	resource.Register(p, i18nBrokenTrash(mode))
 	resource.Register(p, i18nEmptyList())
+	for _, it := range o.nav {
+		p.AddNav(it)
+	}
 	h := p.Handler()
 	ck := bcryptLogin(t, a, "op@example.com", "pw")
 	cks := []*http.Cookie{ck}

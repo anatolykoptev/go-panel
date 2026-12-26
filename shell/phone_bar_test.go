@@ -1,0 +1,102 @@
+package shell_test
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
+	"github.com/anatolykoptev/go-panel/shell"
+)
+
+var barRE = regexp.MustCompile(`(?s)<nav class="gp-bar".*?</nav>`)
+
+func barItem(id string, active bool, badge string) shell.NavItem {
+	return shell.NavItem{
+		ID: id, Label: "Long " + id, URL: "/admin/" + id, Active: active,
+		Badge: func(context.Context) string { return badge },
+		Bar:   &shell.NavBar{Label: id, Icon: components.IconChat},
+	}
+}
+
+// A panel that sets no Bar renders no bar, and the viewport it always had.
+// Falsification: drop the len(items) guard in phoneBar, or the one in viewport.
+func TestPhoneBar_OffByDefault(t *testing.T) {
+	html := renderLayout(t, context.Background(), []shell.NavItem{{ID: "a", Label: "A", URL: "/admin/a"}})
+	if strings.Contains(html, "gp-bar") {
+		t.Error("a bar is drawn with no NavItem.Bar set")
+	}
+	if !strings.Contains(html, `content="width=device-width, initial-scale=1"`) {
+		t.Error("the viewport changed for a panel without a bar")
+	}
+}
+
+// Every entry is a plain link with an icon, its short label and the sidebar's own
+// count; the current one is marked. Falsification: drop any of them in phoneBar.
+func TestPhoneBar_LinksIconLabelCount(t *testing.T) {
+	nav := []shell.NavItem{barItem("chats", true, "7"), {ID: "side", Label: "Side", URL: "/admin/side"}, barItem("people", false, "")}
+	ctx := i18n.With(context.Background(), i18n.Russian())
+	html := renderLayout(t, ctx, nav)
+	bar := barRE.FindString(html)
+	if got := strings.Count(bar, "<a "); got != 2 {
+		t.Fatalf("bar has %d links, want 2: %s", got, bar)
+	}
+	first, second, _ := strings.Cut(bar, "</a>")
+	for _, want := range []string{`aria-label="Основные разделы"`, `href="/admin/chats"`, `aria-current="page"`, `class="gp-icon"`, "<span>chats</span>", "<b>7</b>"} {
+		if !strings.Contains(first, want) {
+			t.Errorf("first entry lacks %s: %s", want, first)
+		}
+	}
+	for _, no := range []string{"aria-current", "<b>", "Side"} {
+		if strings.Contains(second, no) {
+			t.Errorf("second entry has %s: %s", no, second)
+		}
+	}
+	if !strings.Contains(html, "viewport-fit=cover") {
+		t.Error("the safe area is unknown to the page without viewport-fit=cover")
+	}
+}
+
+// Falsification: drop the MaxBarItems bound in barItems.
+func TestPhoneBar_AtMostFive(t *testing.T) {
+	var nav []shell.NavItem
+	for i := range 7 {
+		nav = append(nav, barItem(fmt.Sprint("p", i), false, ""))
+	}
+	bar := barRE.FindString(renderLayout(t, context.Background(), nav))
+	if got := strings.Count(bar, "<a "); got != 5 || strings.Contains(bar, "p5") {
+		t.Errorf("bar has %d links, want the first 5: %s", got, bar)
+	}
+}
+
+// The drawer goes only when an entry says its page replaces it: otherwise sign-out
+// would be out of reach on a phone. Falsification: set data-menu always.
+func TestPhoneBar_MenuIsDeclared(t *testing.T) {
+	it := barItem("more", false, "")
+	if strings.Contains(renderLayout(t, context.Background(), []shell.NavItem{it}), "data-menu") {
+		t.Error("the drawer is replaced without NavBar.Menu")
+	}
+	it.Bar.Menu = true
+	if !strings.Contains(renderLayout(t, context.Background(), []shell.NavItem{it}), "data-menu") {
+		t.Error("NavBar.Menu does not reach the page")
+	}
+}
+
+// The bar and an open conversation, or the client's own steps in it, share the
+// bottom edge, so every rule that shows the bar must carry both exceptions.
+// Falsification: drop either from the rule that displays .gp-bar.
+func TestPhoneBar_LeavesTheEdgeToAConversation(t *testing.T) {
+	css, err := os.ReadFile("internal/assets/static/css/gp.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const guard = ":not(:has(.gp-split[data-open],[data-gp-fullscreen]))"
+	shown := regexp.MustCompile(`([^{}\n]*\.gp-bar)\{[^}]*display:flex`).FindAllStringSubmatch(string(css), -1)
+	if len(shown) != 1 || !strings.Contains(shown[0][1], guard) {
+		t.Errorf("rules that show the bar = %q, want one with %s", shown, guard)
+	}
+}

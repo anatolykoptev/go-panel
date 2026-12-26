@@ -230,6 +230,8 @@ on the left, use the right; do not rebuild it.
 | A public registration, invite or magic-link form | `shell.StandalonePage` with templ children | [Public pages](#public-pages) |
 | The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
 | A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
+| Main pages at the bottom edge of a phone | `shell.NavItem.Bar` = `&shell.NavBar{Label, Icon, Menu}`, up to five entries | [Sidebar and chrome](#sidebar-and-chrome) |
+| A shorter menu for one role | `Panel.SetNavView`; build the page for the rest from `Panel.SessionNav(ctx)` | `resource/nav_view.go` |
 | Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
 | Another language for the chrome and forms | `Config.Strings` (`resource.RussianStrings()`, `DefaultStrings()`), `Config.Locales` | `i18n/`, `locale/` |
 | The same resources as MCP tools | `mcp.Run` (`{name}_list`, `{name}_get`) | `mcp/mcp.go` |
@@ -577,6 +579,15 @@ content slot; the login page is `shell.LoginPage`, the second factor
 - **Profile.** With `BcryptTOTPAuth` the block shows the operator's name (resolve
   it with `Config.ProfileName`) and role; `Panel.SetProfile` sets `SettingsURL`
   and `LogoutURL`. With `HMACAuth` it is a bare Sign out link.
+- **Phone bar.** `NavItem.Bar` puts an entry in a row of links at the bottom edge
+  below 768px: icon, short label, the entry's own `Badge`. Off until an item sets
+  it, at most five. It hides while a `SplitView` has an item open and on a page
+  whose content carries `data-gp-fullscreen`. `NavBar.Menu` says that the entry's
+  page leads to everything the sidebar offers: the drawer and its button then go
+  on a phone, so that page must also offer settings and sign-out
+  (`shell.BarOnly()` shows them only while the bar replaces the sidebar).
+- **A shorter menu.** `Panel.SetNavView` reshapes what one session's sidebar draws.
+  It is not a gate: the pages it drops keep their address and their role check.
 - **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
   `sb-t` for light/dark, `Config.Skin` / `Config.Skins` for graphite and iris
   (see [Skins](#skins)).

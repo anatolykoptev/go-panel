@@ -21,6 +21,7 @@ var english = Strings{
 	SettingsWaiting:    "Settings, %s waiting",
 	ToggleSidebar:      "Toggle sidebar",
 	OpenNavigation:     "Open navigation",
+	MainSections:       "Main sections",
 	SwitchToLightTheme: "Switch to light theme",
 	SwitchToDarkTheme:  "Switch to dark theme",
 

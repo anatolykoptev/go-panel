@@ -14,6 +14,7 @@ import (
 
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/auth"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/resource"
 	"github.com/anatolykoptev/go-panel/shell"
 )
@@ -155,6 +156,7 @@ func markerStrings() (resource.Strings, map[int]string) {
 func TestStrings_EveryFieldIsConsumed(t *testing.T) {
 	s, markers := markerStrings()
 	pages := pagesFor(t, i18nOpts{
+		nav: []shell.NavItem{{ID: "bar", Label: "Полоса", URL: "/admin/items", Bar: &shell.NavBar{Icon: components.IconChat}}},
 		cfg: func(c *resource.Config) { c.Strings = s },
 		res: func(r *resource.Resource) {
 			r.FilterGroupLabels = map[string]string{"status": "Статус", "q": "Название"}

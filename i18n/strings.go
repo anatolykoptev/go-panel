@@ -40,6 +40,7 @@ type Strings struct {
 	SettingsWaiting    string // aria-label/tooltip of the gear with a badge; one %s (the count)
 	ToggleSidebar      string
 	OpenNavigation     string
+	MainSections       string // aria-label of the phone bar
 	SwitchToLightTheme string // aria-label of the theme toggle while dark
 	SwitchToDarkTheme  string // aria-label of the theme toggle while light
 

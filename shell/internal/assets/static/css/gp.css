@@ -1813,3 +1813,26 @@ body:has(.gp-split){min-height:0}
 	.gp-split .gp-split-panes>:is(.gp-split-main,.gp-split-aside){visibility:visible}
 	.gp-split-aside .gp-pane-head,.gp-pane-aside,.gp-pane-fact,.gp-composer-steps{display:none}
 }
+
+/* ── Phone bar (NavItem.Bar) ──────────────────────────────────────────
+   Links at the bottom edge, below 768px. The page ends above the bar, so its last
+   row can be read and a split view keeps its own scrolling. An open item of a
+   split view and data-gp-fullscreen take the bar away. data-menu: one entry leads
+   to all the sidebar offers, so the drawer and its button go too. */
+.gp-bar,[data-gp-bar-only]{display:none}
+@media(max-width:767px){
+	body:has(>.gp-bar){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+	body:has(>.gp-bar):not(:has(.gp-split[data-open],[data-gp-fullscreen])) .app{padding-bottom:calc(3.5rem + env(safe-area-inset-bottom))}
+	body:not(:has(.gp-split[data-open],[data-gp-fullscreen]))>.gp-bar{display:flex}
+	.gp-bar{position:fixed;inset:auto 0 0;z-index:20;height:calc(3.5rem + env(safe-area-inset-bottom));padding:0 .25rem env(safe-area-inset-bottom);border-top:1px solid var(--border);background:var(--bg-raised)}
+	.gp-bar a{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;color:var(--text-secondary);font-size:.6875rem;line-height:.875rem;font-weight:500;text-decoration:none;-webkit-tap-highlight-color:transparent}
+	.gp-bar a[aria-current]{color:var(--brand-text);font-weight:600}
+	.gp-bar a:active{background:var(--bg-elevated)}
+	.gp-bar a:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:var(--radius)}
+	.gp-bar .gp-icon{width:1.5rem;height:1.5rem}
+	.gp-bar span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+	.gp-bar b{position:absolute;top:.1875rem;left:calc(50% + .25rem);min-width:1.125rem;padding:0 .3125rem;border-radius:.5625rem;background:var(--btn-danger-bg);color:var(--on-btn-danger);font-size:.6875rem;line-height:1.125rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+	body:has(>.gp-bar[data-menu]) :is(.app>.sidebar,.main>.sidebar-mobile-toggle){display:none}
+	body:has(>.gp-bar[data-menu]) .gp-pane-title{padding-top:.75rem}
+	body:has(>.gp-bar[data-menu]) [data-gp-bar-only]{display:revert}
+}

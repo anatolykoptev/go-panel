@@ -55,6 +55,10 @@ type NavItem struct {
 	// NavItem contains func fields and is therefore NOT comparable;
 	// do not use == on NavItem values or slice elements for identity. (F5)
 	Children []NavItem
+
+	// Bar also puts the item in the phone bar (see NavBar). nil, the default,
+	// leaves it in the sidebar only.
+	Bar *NavBar
 }
 
 // tooltipOf returns item.Tooltip when non-empty, otherwise item.Label.
@@ -163,6 +167,7 @@ func toNavGroups(nav []NavItem, collapsedGroups map[string]bool) []navGrouped {
 // signature stays frozen: use shell.ContextWithChrome before calling Render.
 templ Layout(title string, nav []NavItem, content templ.Component) {
 	{{ s := i18n.From(ctx) }}
+	{{ bar := barItems(nav) }}
 	<!DOCTYPE html>
 	<html
 		lang={ s.Lang }
@@ -173,7 +178,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 	>
 		<head>
 			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="viewport" content={ viewport(bar) }/>
 			<title>{ title }</title>
 			<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23141414'/><text x='6' y='22' font-size='18' fill='%234daafc'>⚙</text></svg>"/>
 			@baseStyles(ChromeFromContext(ctx).StaticBase)
@@ -283,6 +288,7 @@ templ Layout(title string, nav []NavItem, content templ.Component) {
 					</div>
 				</main>
 			</div>
+			@phoneBar(bar, s)
 			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "htmx.min.js") }></script>
 			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "pm7.js") }></script>
 			<script src={ AssetURL(ChromeFromContext(ctx).StaticBase, "third_party/basecoat/basecoat.min.js") } defer></script>

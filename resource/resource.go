@@ -427,6 +427,7 @@ type Panel struct {
 	tenantAuthz tenant.Authorizer
 	basePath    string
 	nav         []shell.NavItem
+	navView     NavView // reshapes each session's sidebar; nil = as registered
 	title       string
 	csrfKey     []byte
 	locales     locale.Set          // configured i18n locales; zero value = single-locale
@@ -1970,6 +1971,15 @@ func (p *Panel) verifyCSRFToken(w http.ResponseWriter, r *http.Request, logMsg s
 //
 // NavItemsActive (public, unfiltered) is kept unchanged for introspection/tests.
 func (p *Panel) navItemsFor(ctx context.Context, activeID string) []shell.NavItem {
+	items := p.sessionNav(ctx, activeID)
+	if p.navView != nil {
+		return p.navView(ctx, items)
+	}
+	return items
+}
+
+// sessionNav is navItemsFor before the panel's NavView.
+func (p *Panel) sessionNav(ctx context.Context, activeID string) []shell.NavItem {
 	// Type-assert once. nil when auth lacks the RoleAuthenticator capability;
 	// that can only happen for items with RequiredRole="" (validateRoleConfig
 	// at Register panics otherwise), so nil is safe — those items pass through.

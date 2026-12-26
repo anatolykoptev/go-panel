@@ -1,0 +1,95 @@
+package shell
+
+import (
+	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/i18n"
+)
+
+// MaxBarItems is how many entries the phone bar holds. A sixth would push every
+// target under 44 pixels on a narrow phone, so items past the fifth stay in the
+// sidebar only.
+const MaxBarItems = 5
+
+// NavBar places a NavItem in the phone bar: a row of links at the bottom edge,
+// shown below 768px. The entry follows its NavItem, so its URL, active state,
+// role gate and Badge are the sidebar's own. Without any NavBar the page has no
+// bar and renders as before.
+//
+// The bar hides while a SplitView has an item open, and on any page whose content
+// carries the attribute data-gp-fullscreen: a conversation needs the bottom edge
+// for its own field.
+type NavBar struct {
+	// Label is the short word under the icon; "" uses NavItem.Label.
+	Label string
+	// Icon is the drawing above it.
+	Icon components.IconName
+	// Menu says that this entry's page leads to everything the sidebar offers,
+	// settings and sign-out included. The bar then replaces the menu button and
+	// the drawer on a phone. Leave it false and both stay.
+	Menu bool
+}
+
+// BarOnly is the attribute that shows an element only while the phone bar
+// replaces the sidebar: for what the sidebar's foot offers, on the page of the
+// Menu entry.
+func BarOnly() templ.Attributes { return templ.Attributes{"data-gp-bar-only": true} }
+
+// barItems is the bar's entries in sidebar order, at most MaxBarItems.
+func barItems(nav []NavItem) []NavItem {
+	var out []NavItem
+	for _, item := range nav {
+		if item.Bar != nil && len(out) < MaxBarItems {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func barLabel(item NavItem) string {
+	if item.Bar.Label != "" {
+		return item.Bar.Label
+	}
+	return item.Label
+}
+
+func barHasMenu(items []NavItem) bool {
+	for _, item := range items {
+		if item.Bar.Menu {
+			return true
+		}
+	}
+	return false
+}
+
+// viewport lets a page with a bar draw to the screen's edge: only then does the
+// browser report the safe area the bar keeps clear.
+func viewport(bar []NavItem) string {
+	const v = "width=device-width, initial-scale=1"
+	if len(bar) > 0 {
+		return v + ", viewport-fit=cover"
+	}
+	return v
+}
+
+templ phoneBar(items []NavItem, s i18n.Strings) {
+	if len(items) > 0 {
+		<nav class="gp-bar" aria-label={ s.MainSections } data-menu?={ barHasMenu(items) }>
+			for _, item := range items {
+				<a
+					href={ templ.SafeURL(item.URL) }
+					if item.Active {
+						aria-current="page"
+					}
+				>
+					@components.Icon(item.Bar.Icon)
+					<span>{ barLabel(item) }</span>
+					if item.Badge != nil {
+						if b := item.Badge(ctx); b != "" {
+							<b>{ b }</b>
+						}
+					}
+				</a>
+			}
+		</nav>
+	}
+}

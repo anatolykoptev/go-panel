@@ -17,6 +17,7 @@ var russian = Strings{
 	SettingsWaiting:    "Настройки, ожидает: %s",
 	ToggleSidebar:      "Свернуть или развернуть меню",
 	OpenNavigation:     "Открыть меню",
+	MainSections:       "Основные разделы",
 	SwitchToLightTheme: "Включить светлую тему",
 	SwitchToDarkTheme:  "Включить тёмную тему",
 
