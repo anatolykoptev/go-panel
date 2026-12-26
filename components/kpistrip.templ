@@ -60,7 +60,7 @@ templ kpiBody(c KPI) {
 	if (c.Trend != TrendNone && c.Delta != "") || c.Note != "" {
 		<div class={ kpiDeltaClass(c.Trend) }>
 			if c.Trend != TrendNone && c.Delta != "" {
-				<span>{ trendGlyph(c.Trend) }{ c.Delta }</span>
+				<span>{ trendGlyph(c.Trend) + "\u00a0" + c.Delta }</span>
 			}
 			if c.Note != "" {
 				<span class="kpi-note">{ " " + c.Note }</span>

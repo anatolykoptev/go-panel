@@ -291,8 +291,8 @@ func TestKPIStrip_DeltaIsArrowTextAndColour(t *testing.T) {
 	}))
 	for _, want := range []string{
 		`class="kpi-strip"`, `class="kpi-label">Revenue`,
-		`class="kpi-delta kpi-delta-up"`, `↑12%`, `class="kpi-note"> vs Sep`,
-		`class="kpi-delta kpi-delta-down"`, `↓1 slot`, `class="sparkline`,
+		`class="kpi-delta kpi-delta-up"`, `↑ 12%`, `class="kpi-note"> vs Sep`,
+		`class="kpi-delta kpi-delta-down"`, `↓ 1 slot`, `class="sparkline`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q in:\n%s", want, html)
