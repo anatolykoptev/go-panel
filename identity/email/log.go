@@ -41,3 +41,21 @@ func (s *LogSender) SendWithReplyTo(ctx context.Context, to, replyTo, subject, _
 	)
 	return nil
 }
+
+// SendMessage logs the threading headers beside what SendWithReplyTo logs (MessageSender). It refuses what SMTPSender
+// refuses, so a mistake shows in development.
+func (s *LogSender) SendMessage(ctx context.Context, m Message) error {
+	if err := m.validate(); err != nil {
+		return err
+	}
+	s.log.InfoContext(ctx, "dev email (not sent — LogSender)",
+		slog.String("to", m.To),
+		slog.String("reply_to", m.ReplyTo),
+		slog.String("subject", m.Subject),
+		slog.String("message_id", m.MessageID),
+		slog.String("in_reply_to", m.InReplyTo),
+		slog.String("references", m.References),
+		slog.String("text_body", m.Text),
+	)
+	return nil
+}

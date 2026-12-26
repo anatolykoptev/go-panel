@@ -249,18 +249,24 @@ func composeMessage(from string, m Message, encoded bool) ([]byte, error) {
 	if replyTo != "" {
 		sb.WriteString("Reply-To: " + replyTo + crlf)
 	}
-	sb.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", subject) + crlf)
+	subjectLine := "Subject: " + mime.QEncoding.Encode("utf-8", subject)
+	if encoded {
+		subjectLine = strings.ReplaceAll(subjectLine, "?= =?", "?="+crlf+" =?") // folded: one encoded word a line
+		if len(subjectLine) > maxHeaderLine && !strings.Contains(subjectLine, crlf) {
+			return nil, errors.New("identity/email: subject is too long for a header line")
+		}
+	}
+	sb.WriteString(subjectLine + crlf)
 	sb.WriteString("Date: " + nowFn().Format(time.RFC1123Z) + crlf)
 	messageID := m.MessageID
 	if messageID == "" {
 		messageID = "<" + hex.EncodeToString(id) + "@" + fromDomain(from) + ">"
 	}
 	sb.WriteString("Message-ID: " + messageID + crlf)
-	if m.InReplyTo != "" {
-		sb.WriteString("In-Reply-To: " + m.InReplyTo + crlf)
-	}
-	if refs := strings.Fields(m.References); len(refs) > 0 {
-		sb.WriteString("References: " + strings.Join(refs, crlf+" ") + crlf) // folded: one id a line
+	for _, h := range [][2]string{{"In-Reply-To: ", m.InReplyTo}, {"References: ", m.References}} {
+		if ids := strings.Fields(h[1]); len(ids) > 0 {
+			sb.WriteString(h[0] + strings.Join(ids, crlf+" ") + crlf) // folded: one id a line
+		}
 	}
 	sb.WriteString("MIME-Version: 1.0" + crlf)
 

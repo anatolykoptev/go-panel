@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"mime"
 	"net/mail"
 	"net/textproto"
@@ -98,5 +99,86 @@ func TestSendMessage_Outcome(t *testing.T) {
 	var reply *textproto.Error
 	if errors.Is(refused, ErrDeliveryUnknown) || !errors.As(refused, &reply) {
 		t.Errorf("a refusal is definite: %v", refused)
+	}
+}
+
+// Falsification: drop a check from Message.validate, or validate from LogSender.SendMessage.
+func TestSendMessage_RefusesMalformedHeaders(t *testing.T) {
+	ok := Message{To: "a@example.test", Subject: "s", Text: "t"}
+	cases := map[string]func(*Message){
+		"no recipient":        func(m *Message) { m.To = "" },
+		"recipient with name": func(m *Message) { m.To = "Dana <a@example.test>" },
+		"reply-to":            func(m *Message) { m.ReplyTo = "nobody" },
+		"reply-to not ASCII":  func(m *Message) { m.ReplyTo = "Дана <b@example.test>" },
+		"id without brackets": func(m *Message) { m.MessageID = "3@example.test" },
+		"two own ids":         func(m *Message) { m.MessageID = "<1@example.test> <2@example.test>" },
+		"empty id":            func(m *Message) { m.InReplyTo = "<>" },
+		"words for ids":       func(m *Message) { m.References = "<1@example.test> and more" },
+		"id not ASCII":        func(m *Message) { m.References = "<й@example.test>" },
+		"id over a line":      func(m *Message) { m.MessageID = "<" + strings.Repeat("a", 1000) + ">" },
+		"subject over a line": func(m *Message) { m.Subject = strings.Repeat("a", 1000) },
+	}
+	for name, change := range cases {
+		m, f := ok, &fakeSMTPClient{}
+		change(&m)
+		if err := senderOn(f).SendMessage(context.Background(), m); err == nil || len(f.data) > 0 {
+			t.Errorf("%s: sent (err %v)", name, err)
+		}
+	}
+	dev := NewLogSender(slog.New(slog.DiscardHandler))
+	bad := ok
+	bad.MessageID = "3@example.test"
+	if dev.SendMessage(context.Background(), ok) != nil || dev.SendMessage(context.Background(), bad) == nil {
+		t.Error("LogSender and SMTPSender disagree on what may be sent")
+	}
+}
+
+var (
+	_ MessageSender = (*SMTPSender)(nil)
+	_ MessageSender = (*LogSender)(nil)
+)
+
+// Falsification: write the subject on one line.
+func TestSendMessage_FoldsHeaders(t *testing.T) {
+	f, subject := &fakeSMTPClient{}, strings.Repeat("тема ", 200)
+	ids := strings.TrimSpace(strings.Repeat("<1@example.test> ", 100))
+	if err := senderOn(f).SendMessage(context.Background(), Message{To: "a@example.test", Subject: subject, InReplyTo: ids, References: ids}); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(f.data), "\r\n") {
+		if len(line) > maxHeaderLine {
+			t.Fatalf("a line of %d octets", len(line))
+		}
+	}
+	m, err := mail.ReadMessage(strings.NewReader(string(f.data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := new(mime.WordDecoder).DecodeHeader(m.Header.Get("Subject")); strings.TrimSpace(got) != strings.TrimSpace(subject) {
+		t.Errorf("subject = %q", got)
+	}
+	if m.Header.Get("In-Reply-To") != ids || m.Header.Get("References") != ids {
+		t.Error("ids are lost in folding")
+	}
+}
+
+// The older senders write the same bytes as before SendMessage.
+func TestSend_WireFormat(t *testing.T) {
+	f := &fakeSMTPClient{}
+	if err := senderOn(f).SendWithReplyTo(context.Background(), "a@example.test", "b@example.test", "s", "<p>h</p>", "t"); err != nil {
+		t.Fatal(err)
+	}
+	raw := string(f.data)
+	_, rest, _ := strings.Cut(raw, "\r\nDate: ")
+	date, rest, _ := strings.Cut(rest, "\r\nMessage-ID: ")
+	id, rest, _ := strings.Cut(rest, "\r\n")
+	_, rest, _ = strings.Cut(rest, `boundary="`)
+	b, _, _ := strings.Cut(rest, `"`)
+	want := "From: noreply@example.test\r\nTo: a@example.test\r\nReply-To: b@example.test\r\nSubject: s\r\nDate: " + date +
+		"\r\nMessage-ID: " + id + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" + b + "\"\r\n\r\n--" + b +
+		"\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nt\r\n\r\n--" + b +
+		"\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<p>h</p>\r\n\r\n--" + b + "--\r\n"
+	if raw != want {
+		t.Errorf("wire format changed:\n%q\nwant\n%q", raw, want)
 	}
 }
