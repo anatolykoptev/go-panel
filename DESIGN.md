@@ -301,6 +301,9 @@ phone each row is then a card: the first cell, the right-aligned cells side by
 side with their column labels above, and the other cells below. Rows are divided
 by a hairline and draw no card of their own. The header row is visually hidden
 there. Resource lists ignore the field.
+`PhoneLabels` renames a column on the phone (by key; "" shows no label), and
+`gp-phone-only` marks words a cell needs there but not under a desktop heading.
+`QueueRow.Alert` is a second line in the danger colour.
 
 Cells render the first applicable choice in this order.
 

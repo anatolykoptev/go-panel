@@ -22,6 +22,9 @@ type TableSpec struct {
 	// their column labels above, and every other cell follows on its own line.
 	// The header row is hidden there, so keep it for tables without sort links.
 	PhoneFigures bool
+	// PhoneLabels renames a column on a phone, by Column.Key; "" shows that
+	// column's cells with no label.
+	PhoneLabels map[string]string
 
 	list *listPageData
 }
@@ -67,6 +70,15 @@ func (t TableSpec) columnLabel(i int) string {
 		return t.Columns[i].Label
 	}
 	return ""
+}
+
+func (t TableSpec) phoneLabel(i int) string {
+	if i < len(t.Columns) {
+		if s, ok := t.PhoneLabels[t.Columns[i].Key]; ok {
+			return s
+		}
+	}
+	return t.columnLabel(i)
 }
 
 func (t TableSpec) regionLabel() string {

@@ -1088,6 +1088,9 @@ a.queue-title:hover{text-decoration:underline}
 .queue-secondary{margin-top:.125rem;font-size:.8125rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Buttons take the row's width, so the line beside them wraps and is not cut. */
 .queue-row:has(.queue-actions) .queue-secondary{white-space:normal}
+.queue-alert{margin-top:.125rem;font-size:.8125rem;color:var(--negative)}
+/* Words a phone needs and a table with headings does not. */
+.gp-phone-only{display:none}
 .queue-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 .queue-actions form{margin:0}
 /* ── Funnel (components.Funnel): label + count + share, then the bar. */
@@ -1279,6 +1282,7 @@ a.list-title:hover{text-decoration:underline}
 	:root .crm-table[data-stack=figures] tr>td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start;overflow-wrap:normal}
 	.crm-table[data-stack=figures] td:first-child[data-label]:not([data-label=""])::before{content:none}
 	.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;font-family:inherit;font-size:.75rem;letter-spacing:0;text-transform:none;white-space:nowrap}
+	.gp-phone-only{display:inline}
 	/* A cell with nothing in it would show its label over a blank. */
 	:root .crm-table[data-stack=figures] tr>td:has(>.cell-text:empty:only-child){display:none}
 }

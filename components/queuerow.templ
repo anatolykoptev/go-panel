@@ -56,6 +56,8 @@ type QueueRow struct {
 	Href     string
 	// Secondary is the one line of context under the title.
 	Secondary string
+	// Alert is a second line in the danger colour: what is wrong with the item.
+	Alert string
 	// Actions: at most three are rendered.
 	Actions []RowAction
 }
@@ -109,6 +111,9 @@ templ QueueRowView(r QueueRow) {
 			</div>
 			if r.Secondary != "" {
 				<div class="queue-secondary">{ r.Secondary }</div>
+			}
+			if r.Alert != "" {
+				<div class="queue-alert">{ r.Alert }</div>
 			}
 		</div>
 		if len(r.Actions) > 0 {

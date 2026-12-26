@@ -67,7 +67,7 @@ templ tableRows(t TableSpec) {
 	for _, row := range t.Rows {
 		<tr class={ templ.KV("row-emphasis", row.Emphasis) }>
 			for i, cell := range row.Cells {
-				<td class={ colClass(t.Columns, t.ColumnKinds, i) } style={ colCellStyleAt(t.Columns, i) } data-label={ t.columnLabel(i) }>
+				<td class={ colClass(t.Columns, t.ColumnKinds, i) } style={ colCellStyleAt(t.Columns, i) } data-label={ t.phoneLabel(i) }>
 					@cellContent(cell, t.detailHref(row, i))
 				</td>
 			}
