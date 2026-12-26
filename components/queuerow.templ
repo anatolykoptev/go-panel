@@ -22,6 +22,21 @@ func rowActionAttrs(a RowAction) templ.Attributes {
 	return mergeAttrs(nil, a.Attrs, rowActionOwned)
 }
 
+// quietAction draws a RowAction as bold text without a frame, for a control inside
+// running content. The Variant does not apply.
+templ quietAction(a RowAction) {
+	if a.Post != nil {
+		<form class="gp-post" method="post" action={ a.Post.URL } { enhancedAttrs(*a.Post)... }>
+			@postFields(*a.Post)
+			<button type="submit" class="gp-quiet" { rowActionAttrs(a)... }>{ a.Label }</button>
+		</form>
+	} else if a.Href != "" {
+		<a class="gp-quiet" href={ a.Href } { rowActionAttrs(a)... }>{ a.Label }</a>
+	} else {
+		<button type="button" class="gp-quiet" { rowActionAttrs(a)... }>{ a.Label }</button>
+	}
+}
+
 // QueueRow is one item of an action queue. Rows are a list, never a table: each
 // carries different things (a lead, an expiring placement, an unpaid invoice).
 //

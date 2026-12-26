@@ -29,24 +29,24 @@ type ThreadLine struct {
 	ID   string
 	Kind LineKind
 	Side LineSide
-	// Author is printed on the first line of a run: messages in a row by one person
-	// on one side.
-	Author string
-	// Via is the channel of a message ("Email"). It is printed when it differs from
-	// the message before. On a note it says who sees it, on every run.
-	Via string
+	// Author and Via, the channel ("Email"), are printed on the first line of a run:
+	// messages in a row by one person on one channel. On a note Via says who sees it.
+	Author, Via string
 	// Title is an optional first line in bold (a subject). Body is plain text; line
-	// breaks are kept.
+	// breaks are kept. Links stand under it.
 	Title, Body string
-	// Detail is optional content under Body: links, files.
-	Detail templ.Component
+	Links       []TextLink
+	// Href, on a LineEvent, leads to what it is about.
+	Href string
 	// Time is shown inside the bubble; DateTime is its machine form.
 	Time, DateTime string
-	// State is one word under the bubble ("Read"); Failed gives it the danger colour.
+	// State is a word under the bubble ("Read"). Failed marks a message that did not
+	// leave: its bubble and State take the danger colour.
 	State  string
 	Failed bool
-	// Action is the control of a LineEvent ("Undo").
-	Action *RowAction
+	// Actions stand beside a LineEvent ("Undo") or under a message ("Retry"), drawn
+	// quiet; the Variant does not apply.
+	Actions []RowAction
 }
 
 // Thread is a conversation.
@@ -70,38 +70,24 @@ var threadOwned = map[string]bool{"class": true, "id": true}
 type threadLine struct {
 	ThreadLine
 	first, last bool
-	via         string
 }
 
-// threadRuns marks the first and last message of each run and the messages whose
-// channel is worth printing.
+// threadRuns marks the first and last message of each run.
 func threadRuns(lines []ThreadLine) []threadLine {
 	out := make([]threadLine, len(lines))
-	via := ""
 	for i, l := range lines {
-		out[i] = threadLine{ThreadLine: l}
-		if l.Kind != LineMessage {
-			continue
+		out[i] = threadLine{
+			ThreadLine: l,
+			first:      i == 0 || !sameRun(lines[i-1], l),
+			last:       i == len(lines)-1 || !sameRun(l, lines[i+1]),
 		}
-		switch {
-		case l.Side == SideNote:
-			out[i].via = l.Via
-		case l.Via != "" && l.Via != via:
-			out[i].via, via = l.Via, l.Via
-		}
-		out[i].first = i == 0 || !sameRun(lines[i-1], l) || (l.Side != SideNote && out[i].via != "")
-		if out[i].first && i > 0 {
-			out[i-1].last = true
-		}
-	}
-	if n := len(out); n > 0 {
-		out[n-1].last = true
 	}
 	return out
 }
 
 func sameRun(a, b ThreadLine) bool {
-	return a.Kind == LineMessage && b.Kind == LineMessage && a.Side == b.Side && a.Author == b.Author
+	return a.Kind == LineMessage && b.Kind == LineMessage &&
+		a.Side == b.Side && a.Author == b.Author && a.Via == b.Via
 }
 
 func sideName(s LineSide) string {
@@ -158,17 +144,8 @@ templ threadLineView(l threadLine) {
 					id={ l.ID }
 				}
 			>
-				<span>{ l.Body }</span>
-				if l.Action != nil {
-					if l.Action.Post != nil {
-						<form method="post" action={ l.Action.Post.URL } { enhancedAttrs(*l.Action.Post)... }>
-							@postFields(*l.Action.Post)
-							<button type="submit" { rowActionAttrs(*l.Action)... }>{ l.Action.Label }</button>
-						</form>
-					} else {
-						<a href={ l.Action.Href } { rowActionAttrs(*l.Action)... }>{ l.Action.Label }</a>
-					}
-				}
+				@textLink(TextLink{Label: l.Body, Href: l.Href})
+				@lineActions(l.Actions)
 			</li>
 		default:
 			<li
@@ -177,34 +154,31 @@ templ threadLineView(l threadLine) {
 				if l.ID != "" {
 					id={ l.ID }
 				}
-				if l.first {
-					data-first
-				}
-				if l.last {
-					data-last
-				}
+				data-first?={ l.first }
+				data-last?={ l.last }
+				data-failed?={ l.Failed }
 			>
-				if l.first && (l.Author != "" || l.via != "") {
-					<p class="gp-line-by">
-						if l.Author != "" {
+				if l.first {
+					if l.Author != "" || l.Via != "" {
+						<p class="gp-line-by">
 							<strong>{ l.Author }</strong>
-						}
-						if l.via != "" {
-							<span>{ l.via }</span>
-						}
-					</p>
+							if l.Via != "" {
+								<span>{ l.Via }</span>
+							}
+						</p>
+					}
 				} else if l.Author != "" {
 					<span class="gp-sr">{ l.Author }</span>
 				}
 				<div class="gp-bubble">
 					if l.Title != "" {
-						<strong class="gp-bubble-title">{ l.Title }</strong>
+						<strong>{ l.Title }</strong>
 					}
 					<span class="gp-bubble-text">{ l.Body }</span>
-					if l.Detail != nil {
-						<div class="gp-bubble-detail">
-							@l.Detail
-						</div>
+					for _, t := range l.Links {
+						<span class="gp-bubble-link">
+							@textLink(t)
+						</span>
 					}
 					if l.Time != "" {
 						<time
@@ -215,13 +189,19 @@ templ threadLineView(l threadLine) {
 					}
 				</div>
 				if l.State != "" {
-					<p
-						class="gp-line-state"
-						if l.Failed {
-							data-failed
-						}
-					>{ l.State }</p>
+					<p class="gp-line-state">{ l.State }</p>
 				}
+				@lineActions(l.Actions)
 			</li>
+	}
+}
+
+templ lineActions(actions []RowAction) {
+	if len(actions) > 0 {
+		<span class="gp-line-actions">
+			for _, a := range actions {
+				@quietAction(a)
+			}
+		</span>
 	}
 }

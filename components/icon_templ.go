@@ -25,6 +25,8 @@ const (
 	IconChat     IconName = "chat"
 	IconReply    IconName = "reply"
 	IconNote     IconName = "note"
+	IconWrite    IconName = "write"
+	IconSettle   IconName = "settle"
 	IconTag      IconName = "tag"
 	IconCalendar IconName = "calendar"
 	IconDocument IconName = "document"
@@ -48,6 +50,8 @@ var iconPaths = map[IconName]string{
 	IconChat:     `<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>`,
 	IconReply:    `<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>`,
 	IconNote:     `<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>`,
+	IconWrite:    `<path d="M11.5 5H5v14h14v-6.5"/><path d="M10 14v-3l8-8 3 3-8 8z"/>`,
+	IconSettle:   `<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/><path d="m9.5 8.5 5 5M14.5 8.5l-5 5"/>`,
 	IconTag:      `<path d="M4 12V5h7l9 9-7 7z"/><circle cx="8.2" cy="8.7" r="1.1"/>`,
 	IconCalendar: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M12 12.8v4.4M9.8 15h4.4"/>`,
 	IconDocument: `<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>`,
@@ -146,7 +150,7 @@ func IconButton(o IconButtonOpts) templ.Component {
 			var templ_7745c5c3_Var3 templ.SafeURL
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinURLErrs(o.Href)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 83, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 87, Col: 38}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -159,7 +163,7 @@ func IconButton(o IconButtonOpts) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(o.Label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 83, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 87, Col: 61}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
@@ -193,7 +197,7 @@ func IconButton(o IconButtonOpts) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(buttonType(o.Type))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 87, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 91, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {
@@ -206,7 +210,7 @@ func IconButton(o IconButtonOpts) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(o.Label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 87, Col: 78}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `components/icon.templ`, Line: 91, Col: 78}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {

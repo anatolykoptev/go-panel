@@ -7,6 +7,10 @@ type SheetOpts struct {
 	// Title names the sheet; on a phone it is its heading. Close is the text of the
 	// button beside it.
 	Title, Close string
+	// Stay keeps a phone's sheet open after a choice, so that two can be made in one
+	// visit; the answer must then swap the sheet's content in place. A menu on a
+	// wider screen always closes.
+	Stay bool
 	// Attrs are extra attributes. Sheet owns class, id, popover and aria-label.
 	Attrs templ.Attributes
 }
@@ -18,7 +22,7 @@ var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "ro
 // native popover, so the browser owns opening, Escape and a click outside. Its
 // children are one or more ActionList, or any short content.
 templ Sheet(o SheetOpts) {
-	<div class="gp-sheet" id={ o.ID } popover="auto" role="dialog" aria-label={ o.Title } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+	<div class="gp-sheet" id={ o.ID } popover="auto" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
 		<div class="gp-sheet-head">
 			<h2>{ o.Title }</h2>
 			<button type="button" popovertarget={ o.ID } popovertargetaction="hide">{ o.Close }</button>
@@ -34,13 +38,85 @@ func SheetTarget(id string) templ.Attributes {
 	return templ.Attributes{"popovertarget": id}
 }
 
+// PickOpts declares one Pick.
+type PickOpts struct {
+	// Sheet is the id of the Sheet the value is chosen in.
+	Sheet string
+	// Label says what the value is, for a screen reader; Value is what is shown.
+	Label, Value string
+	// Tone puts a dot of this colour before the value; ToneNeutral puts none.
+	Tone Tone
+}
+
 // Pick shows a value that opens the Sheet it is chosen in: a value with a chevron,
-// in a PaneBar a chip. name says what the value is, for a screen reader.
-templ Pick(sheetID, name, value string) {
-	<button type="button" class="gp-pick" popovertarget={ sheetID } aria-label={ name + ": " + value }>
-		<span>{ value }</span>
+// in a PickBar a chip.
+templ Pick(o PickOpts) {
+	<button type="button" class="gp-pick" popovertarget={ o.Sheet } aria-label={ o.Label + ": " + o.Value }>
+		@toneDot(o.Tone)
+		<span>{ o.Value }</span>
 		@Icon(IconDown)
 	</button>
+}
+
+templ toneDot(t Tone) {
+	if t != ToneNeutral {
+		<i class={ "gp-dot", toneClass(t) } aria-hidden="true"></i>
+	}
+}
+
+// PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. The
+// first takes the free width and is cut when it does not fit.
+templ PickBar() {
+	<div class="gp-pick-bar">
+		{ children... }
+	</div>
+}
+
+// QuickPick is one ready value of QuickPicks. With a Sheet it opens that sheet, for
+// a value that has to be typed, and sends nothing.
+type QuickPick struct {
+	Label, Value, Sheet string
+	Current             bool
+}
+
+// QuickPicksOpts declares one QuickPicks.
+type QuickPicksOpts struct {
+	Title string
+	// Post is the form; Name is the field a pressed button sends its Value in.
+	Post  PostAction
+	Name  string
+	Picks []QuickPick
+	// NoteName and NoteLabel add one optional line of text to what is sent.
+	NoteName, NoteLabel string
+	// Attrs are extra attributes of the form. QuickPicks owns class, method and action.
+	Attrs templ.Attributes
+}
+
+var formOwned = map[string]bool{"class": true, "id": true, "method": true, "action": true}
+
+func formAttrs(p PostAction, extra templ.Attributes) templ.Attributes {
+	return mergeAttrs(enhancedAttrs(p), extra, formOwned)
+}
+
+// QuickPicks asks one question and answers it in one press: a row of ready values.
+// It fits a strip over a Composer and a Sheet.
+templ QuickPicks(o QuickPicksOpts) {
+	<form class="gp-picks" role="group" aria-label={ o.Title } method="post" action={ o.Post.URL } { formAttrs(o.Post, o.Attrs)... }>
+		@postFields(o.Post)
+		<p>{ o.Title }</p>
+		if o.NoteName != "" {
+			<input class="input" type="text" name={ o.NoteName } aria-label={ o.NoteLabel } placeholder={ o.NoteLabel } autocomplete="off"/>
+		}
+		<div>
+			for _, p := range o.Picks {
+				if p.Sheet != "" {
+					<button type="button" popovertarget={ p.Sheet } { currentAttrs(p.Current)... }>{ p.Label }</button>
+				} else {
+					<button type="submit" name={ o.Name } value={ p.Value } { currentAttrs(p.Current)... }>{ p.Label }</button>
+				}
+			}
+		</div>
+	</form>
 }
 
 // ActionItem is one line of an ActionList: a POST form (Post), a link (Href) or a
@@ -50,7 +126,9 @@ type ActionItem struct {
 	Label string
 	// Detail is a quiet word at the far end: a reason, a hint.
 	Detail string
-	Icon   IconName
+	// Icon or Tone, a dot, stands before the label. ToneNeutral draws no dot.
+	Icon IconName
+	Tone Tone
 	// Current marks the value in force; it gets a check mark.
 	Current bool
 	// Disabled shows the item without its action. Say why in Detail.
@@ -63,11 +141,16 @@ type ActionItem struct {
 
 var actionOwned = map[string]bool{"class": true, "type": true, "href": true, "disabled": true, "popovertarget": true}
 
-func actionAttrs(a ActionItem) templ.Attributes {
-	own := templ.Attributes{}
-	if a.Current {
-		own["aria-current"] = "true"
+// currentAttrs marks the value in force. The map is never nil.
+func currentAttrs(on bool) templ.Attributes {
+	if on {
+		return templ.Attributes{"aria-current": "true"}
 	}
+	return templ.Attributes{}
+}
+
+func actionAttrs(a ActionItem) templ.Attributes {
+	own := currentAttrs(a.Current)
 	if a.Sheet != "" && a.Post == nil && a.Href == "" {
 		own["popovertarget"] = a.Sheet
 	}
@@ -108,10 +191,9 @@ templ ActionList(title string, items []ActionItem) {
 }
 
 templ actionBody(a ActionItem) {
-	if a.Icon != "" {
-		@Icon(a.Icon)
-	}
-	<span class="gp-action-label">{ a.Label }</span>
+	@Icon(a.Icon)
+	@toneDot(a.Tone)
+	<span>{ a.Label }</span>
 	if a.Detail != "" {
 		<small>{ a.Detail }</small>
 	}

@@ -28,22 +28,17 @@ templ PaneSearch(o PaneSearchOpts) {
 // InboxRow is one conversation in an InboxList.
 type InboxRow struct {
 	// ID, when set, becomes the DOM id of the row.
-	ID    string
-	Href  string
-	Title string
-	// Waits is how long the other side has been waiting ("3 h"), in the warning
-	// colour. Empty when nobody waits; then Time stands in its place, quiet.
-	Waits, Time string
-	// WaitsLabel is what a screen reader says before Waits ("waiting").
-	WaitsLabel string
+	ID, Href, Title string
+	// Time stands at the end of the title's line: how long the other side waits
+	// ("3 h"), when to write again ("yesterday"), when the last message came. Late
+	// gives it the warning colour, TimeLabel is what a screen reader says before it
+	// ("waiting").
+	Time, TimeLabel string
+	Late            bool
 	// Preview is one line of the last message, Meta one quiet line under it.
 	Preview, Meta string
 	// Current marks the open conversation.
 	Current bool
-	// Action, on a phone, is behind the row: swiping the row left shows it. It is a
-	// real button, so a keyboard and a screen reader reach it without the swipe.
-	// Wider screens do not show it: give the open item the same action.
-	Action *RowAction
 }
 
 // InboxList is the list pane of an inbox. The caller sets the order.
@@ -56,40 +51,25 @@ templ InboxList(label string, rows []InboxRow) {
 				}
 			>
 				<a
-					class="gp-inbox-row"
 					href={ r.Href }
 					if r.Current {
 						aria-current="true"
 					}
 				>
-					<span class="gp-inbox-title">{ r.Title }</span>
-					if r.Waits != "" {
-						<span class="gp-inbox-waits">
-							if r.WaitsLabel != "" {
-								<span class="gp-sr">{ r.WaitsLabel + " " }</span>
+					<strong>{ r.Title }</strong>
+					if r.Time != "" {
+						<span class={ "gp-inbox-time", templ.KV("gp-late", r.Late) }>
+							if r.TimeLabel != "" {
+								<span class="gp-sr">{ r.TimeLabel }</span>
 							}
-							{ r.Waits }
+							{ r.Time }
 						</span>
-					} else if r.Time != "" {
-						<span class="gp-inbox-time">{ r.Time }</span>
 					}
 					<span class="gp-inbox-preview">{ r.Preview }</span>
 					if r.Meta != "" {
-						<span class="gp-inbox-meta">{ r.Meta }</span>
+						<small>{ r.Meta }</small>
 					}
 				</a>
-				if r.Action != nil {
-					<div class="gp-inbox-swipe">
-						if r.Action.Post != nil {
-							<form method="post" action={ r.Action.Post.URL } { enhancedAttrs(*r.Action.Post)... }>
-								@postFields(*r.Action.Post)
-								<button type="submit" { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</button>
-							</form>
-						} else {
-							<a href={ r.Action.Href } { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</a>
-						}
-					</div>
-				}
 			</li>
 		}
 	</ul>

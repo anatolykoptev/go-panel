@@ -21,8 +21,6 @@ type ListRow struct {
 	Href  string
 	// Secondary is the optional second line under the title, muted.
 	Secondary string
-	// Note is an optional third line, quieter than Secondary: a result, a count.
-	Note string
 	// Value is the trailing figure, right-aligned and tabular.
 	Value string
 	// Action is the trailing control (a link or a POST form). Wins over Value.
@@ -73,9 +71,6 @@ templ ListRowView(r ListRow) {
 			}
 			if r.Secondary != "" {
 				<div class="list-row-secondary">{ r.Secondary }</div>
-			}
-			if r.Note != "" {
-				<div class="list-row-note">{ r.Note }</div>
 			}
 		</div>
 		if r.Action != nil {
