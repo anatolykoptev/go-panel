@@ -1,6 +1,7 @@
 package resource_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -66,6 +67,23 @@ func TestTableView(t *testing.T) {
 	// Falsification: hard-code the default empty message or lose the colspan.
 	spec.Rows, spec.Empty = nil, templ.Raw("<em>Nothing here</em>")
 	wantTableMarkup(t, renderTable(t, spec), `colspan="2"`, "<em>Nothing here</em>")
+}
+
+// Falsification: render data-stack="cards" unconditionally, or delete the
+// figures rules from gp.css.
+func TestTableViewPhoneFigures(t *testing.T) {
+	spec := resource.TableSpec{
+		Columns:      []admintable.Column{{Key: "name", Label: "Name"}, {Key: "views", Label: "Views", Align: "right"}},
+		Rows:         []resource.Row{{Cells: []resource.Cell{{Value: "One"}, {Value: "3"}}}},
+		PhoneFigures: true,
+	}
+	wantTableMarkup(t, renderTable(t, spec), `data-stack="figures"`, `<td class="col-numeric" style="text-align:right;" data-label="Views"`)
+	css, err := os.ReadFile("../shell/internal/assets/static/css/gp.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTableMarkup(t, string(css), `.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem`,
+		`.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}`)
 }
 
 // Falsification: check RawHTML first or restore the old detail-only table.

@@ -17,6 +17,11 @@ type TableSpec struct {
 	Label       string          // scroll region name, defaults to Caption or the first column label
 	Empty       templ.Component // defaults to the panel's translated NoResults
 	Pager       templ.Component // optional navigation outside the scroll region
+	// PhoneFigures changes the phone card of an embedded table of figures: the
+	// first cell heads the card, the right-aligned cells sit side by side with
+	// their column labels above, and every other cell follows on its own line.
+	// The header row is hidden there, so keep it for tables without sort links.
+	PhoneFigures bool
 
 	list *listPageData
 }
@@ -46,6 +51,15 @@ func (d DetailTable) spec(label string) TableSpec {
 		t.Rows[i].Cells = cells
 	}
 	return t
+}
+
+// stackMode names the phone layout. A Resource list keeps its sort links in the
+// header row, so it always stacks as plain cards.
+func (t TableSpec) stackMode() string {
+	if t.PhoneFigures && t.list == nil {
+		return "figures"
+	}
+	return "cards"
 }
 
 func (t TableSpec) columnLabel(i int) string {

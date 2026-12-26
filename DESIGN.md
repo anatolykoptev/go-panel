@@ -296,6 +296,11 @@ column label. Optional `Empty` and `Pager` components replace the translated
 empty message and supply navigation below the scroll area, respectively.
 Embedded tables have no automatic routes. Set `Row.Href` for a row link.
 
+A table whose rows are compared by their figures sets `PhoneFigures`. On a
+phone each row is then a card: the first cell, the right-aligned cells side by
+side with their column labels above, and the other cells below. The header row
+is visually hidden there. Resource lists ignore the field.
+
 Cells render the first applicable choice in this order.
 
 1. A non-nil `Cell.Content` renders in the request context. Use

@@ -1259,6 +1259,16 @@ a.list-title:hover{text-decoration:underline}
 	.crm-table[data-stack] td.col-primary .cell-sub,.crm-table[data-stack] .cell-sub{display:block}
 	.crm-table[data-stack] td[colspan]{padding:1rem}
 	.crm-table[data-stack] td[colspan]::before{content:none}
+	/* TableSpec.PhoneFigures: the figures of one row stay comparable. The name
+	   heads the card, right-aligned cells share a line with their labels above,
+	   the remaining cells follow. The header row is visually hidden only. */
+	.crm-table[data-stack=figures] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+	.crm-table[data-stack=figures] tbody tr{display:flex;flex-wrap:wrap;column-gap:.75rem;padding:.375rem 1rem}
+	.crm-table[data-stack=figures] td,.crm-table[data-stack=figures] td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
+	.crm-table[data-stack=figures] td:first-child{order:0}
+	.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start}
+	.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}
+	.crm-table[data-stack=figures] td:not([colspan]):empty{display:none}
 }
 @media(max-width:640px){
 	.kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}

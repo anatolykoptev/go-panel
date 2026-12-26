@@ -7,7 +7,7 @@ templ TableView(t TableSpec) {
 	<div class="crm-table-scroll" role="region" tabindex="0" aria-label={ t.regionLabel() }>
 		<table
 			class={ "crm-table", templ.KV("crm-table--static", t.list == nil) }
-			data-stack="cards"
+			data-stack={ t.stackMode() }
 			if t.list != nil {
 				id={ t.list.Resource.Name + "-table" }
 			}
