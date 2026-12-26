@@ -49,6 +49,7 @@
 :root[data-skin=iris] textarea.gp-form-json{font-family:var(--font-code)!important}
 :root[data-skin=iris] .funnel-count{font-family:var(--font-sans);font-weight:700}
 :root[data-skin=iris] .queue-row{padding:1.25rem 1.5rem;gap:1.5rem}
+:root[data-skin=iris] .group .queue-row{padding-left:0;padding-right:0}
 :root[data-skin=iris] .queue-title{font-size:.9375rem;font-weight:700}
 :root[data-skin=iris] .filter-bar{padding:0;background:transparent;border:0}
 :root[data-skin=iris] .filter-chip{padding:.3125rem .875rem;border-color:var(--border);background:var(--bg-raised);font-size:.8125rem;color:var(--text-secondary)}
@@ -94,4 +95,5 @@
 	:root[data-skin=iris] .btn{min-height:2.75rem}
 	:root[data-skin=iris] .btn-sm,:root[data-skin=iris] .btn[data-size=sm]{min-height:2.25rem}
 	:root[data-skin=iris] .queue-row{padding:1rem 1.25rem}
+	:root[data-skin=iris] .group .queue-row{padding-left:0;padding-right:0}
 }

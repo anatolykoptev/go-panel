@@ -1077,6 +1077,8 @@ textarea.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.81
 .queue-list{display:flex;flex-direction:column}
 .queue-row{display:grid;grid-template-columns:9.5rem minmax(0,1fr) auto;gap:1rem;align-items:center;min-height:4.5rem;padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle)}
 .queue-row:last-child{border-bottom:0}
+/* A panel has its own side padding. */
+.group .queue-row{padding-left:0;padding-right:0}
 .queue-marker{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;min-width:0}
 .queue-meta{font-size:.75rem;color:var(--text-secondary)}
 .queue-main{min-width:0}
