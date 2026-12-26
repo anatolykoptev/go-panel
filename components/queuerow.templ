@@ -11,6 +11,15 @@ type RowAction struct {
 	Variant Variant
 	Href    string
 	Post    *PostAction
+	// Attrs go on the link or the submit button (see InsertText). The row owns
+	// class, type and href.
+	Attrs templ.Attributes
+}
+
+var rowActionOwned = map[string]bool{"class": true, "type": true, "href": true}
+
+func rowActionAttrs(a RowAction) templ.Attributes {
+	return mergeAttrs(nil, a.Attrs, rowActionOwned)
 }
 
 // QueueRow is one item of an action queue. Rows are a list, never a table: each
@@ -93,10 +102,10 @@ templ QueueRowView(r QueueRow) {
 					if a.Post != nil {
 						<form method="post" action={ a.Post.URL } { postAttrs(*a.Post, "closest .queue-row")... }>
 							@postFields(*a.Post)
-							<button type="submit" class={ btnClass(a.Variant) }>{ a.Label }</button>
+							<button type="submit" class={ btnClass(a.Variant) } { rowActionAttrs(a)... }>{ a.Label }</button>
 						</form>
 					} else {
-						<a class={ btnClass(a.Variant) } href={ a.Href }>{ a.Label }</a>
+						<a class={ btnClass(a.Variant) } href={ a.Href } { rowActionAttrs(a)... }>{ a.Label }</a>
 					}
 				}
 			</div>

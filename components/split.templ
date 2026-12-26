@@ -1,0 +1,237 @@
+package components
+
+// The ids of the two panes SplitView can show in place of another. They are
+// fixed because the panes are switched by the address: "#gp-aside" shows the
+// folded aside, "#gp-main" (or no fragment) hides it again. One SplitView per
+// page.
+const (
+	SplitMainID  = "gp-main"
+	SplitAsideID = "gp-aside"
+)
+
+// SplitViewOpts declares one SplitView: a list, the open item and what is known
+// about it. Each pane is a landmark and needs its label.
+type SplitViewOpts struct {
+	List, Main, Aside                 templ.Component
+	ListLabel, MainLabel, AsideLabel string
+	// Open says that an item is open. It matters only where one pane fits: the
+	// list shows until an item is open, then the item does.
+	Open bool
+	// Attrs are extra attributes of the root. SplitView owns class and data-open.
+	Attrs templ.Attributes
+}
+
+var splitOwned = map[string]bool{"class": true, "style": true, "data-open": true}
+
+// SplitView is a page of up to three panes: list | main | aside. It counts its own
+// width, not the window's, so a wide sidebar costs a pane and not a scrollbar:
+// three panes from 62rem, two from 44rem (the aside folds away behind the link
+// PaneHead draws), else one at a time. A page that holds one fills the window and
+// scrolls inside its panes.
+//
+// Everything works as plain links: an item is a page, and the folded aside is a
+// fragment of it, so Back closes it and text typed in the main pane stays. Aside
+// may be nil.
+templ SplitView(o SplitViewOpts) {
+	<div
+		class="gp-split"
+		if o.Open {
+			data-open
+		}
+		{ mergeAttrs(nil, o.Attrs, splitOwned)... }
+	>
+		<div class="gp-split-panes">
+			if o.List != nil {
+				<section class="gp-split-list" aria-label={ o.ListLabel }>
+					@o.List
+				</section>
+			}
+			<section class="gp-split-main" id={ SplitMainID } aria-label={ o.MainLabel }>
+				if o.Main != nil {
+					@o.Main
+				}
+			</section>
+			if o.Aside != nil {
+				<aside class="gp-split-aside" id={ SplitAsideID } aria-label={ o.AsideLabel }>
+					@o.Aside
+				</aside>
+			}
+		</div>
+	</div>
+}
+
+// PaneWidth names how many panes of a SplitView are on screen, for At.
+type PaneWidth string
+
+const (
+	// PaneOne: one pane at a time, a phone.
+	PaneOne PaneWidth = "one"
+	// PaneSeveral: two or three panes.
+	PaneSeveral PaneWidth = "several"
+)
+
+// At is the attribute that shows an element only at that width of the SplitView
+// around it. Use it for a control that lives elsewhere on a phone, never to hide
+// a fact.
+func At(w PaneWidth) templ.Attributes {
+	switch w {
+	case PaneOne, PaneSeveral:
+		return templ.Attributes{"data-gp-at": string(w)}
+	}
+	return nil
+}
+
+// PaneHeadOpts declares the head of a pane.
+type PaneHeadOpts struct {
+	Title string
+	// Sub is the line under the title; State follows it in the warning colour
+	// ("waits 3 h"). Both are for several panes: a phone keeps one line.
+	Sub, State string
+	// Back leads to the list from the main pane (shown when one pane fits) and to
+	// the main pane from the aside (shown when it is folded). BackLabel is the
+	// link's name; in the aside it is also its text.
+	Back, BackLabel string
+	// Aside is the name of the link that shows the folded aside: a button beside
+	// the title, on a phone the title itself. Empty when there is no aside.
+	Aside string
+	// Attrs are extra attributes of the header. PaneHead owns class.
+	Attrs templ.Attributes
+}
+
+// PaneHead is the head of a pane: the way back, the title and, as children, the
+// controls of the pane. In the aside it shows only while the aside is folded;
+// beside the main pane the same words are already on screen.
+templ PaneHead(o PaneHeadOpts) {
+	<header class="gp-pane-head" { mergeAttrs(nil, o.Attrs, blockOwned)... }>
+		if o.Back != "" {
+			<a class="gp-pane-back" href={ o.Back } aria-label={ o.BackLabel }>
+				@Icon(IconBack)
+				<span aria-hidden="true">{ o.BackLabel }</span>
+			</a>
+		}
+		<div class="gp-pane-who">
+			<h2 class="gp-pane-title">{ o.Title }</h2>
+			if o.Aside != "" {
+				<a class="gp-pane-aside" href={ "#" + SplitAsideID }>
+					<span>{ o.Aside }</span>
+					@Icon(IconNext)
+				</a>
+			}
+			if o.Sub != "" || o.State != "" {
+				<p class="gp-pane-sub">
+					{ o.Sub }
+					if o.State != "" {
+						<strong>{ o.State }</strong>
+					}
+				</p>
+			}
+		</div>
+		{ children... }
+	</header>
+}
+
+// PaneBar is one row of controls under the head of the main pane, shown while the
+// aside that also holds them is folded. It scrolls sideways inside itself.
+templ PaneBar() {
+	<div class="gp-pane-bar">
+		{ children... }
+	</div>
+}
+
+// PaneBody is the part of a pane that scrolls.
+templ PaneBody() {
+	<div class="gp-pane-body">
+		{ children... }
+	</div>
+}
+
+// PaneSectionOpts declares one titled block of an aside. LinkLabel and Href add
+// one quiet link beside the title.
+type PaneSectionOpts struct {
+	Title           string
+	LinkLabel, Href string
+	// Attrs are extra attributes (an id for a fragment). PaneSection owns class.
+	Attrs templ.Attributes
+}
+
+// PaneSection is one block of an aside: a heading and its content, divided by a
+// hairline, on a phone an inset group of its own.
+templ PaneSection(o PaneSectionOpts) {
+	<section class="gp-pane-section" { mergeAttrs(nil, o.Attrs, blockOwned)... }>
+		if o.Title != "" || o.LinkLabel != "" {
+			<div class="gp-pane-section-head">
+				<h3>{ o.Title }</h3>
+				if o.LinkLabel != "" {
+					<a href={ o.Href }>{ o.LinkLabel }</a>
+				}
+			</div>
+		}
+		<div class="gp-pane-section-body">
+			{ children... }
+		</div>
+	</section>
+}
+
+// PaneRow is a name and, as children, its value at the far end: usually a Pick.
+templ PaneRow(label string) {
+	<div class="gp-pane-row">
+		<span>{ label }</span>
+		{ children... }
+	</div>
+}
+
+// PaneAction is one step of PaneActions.
+type PaneAction struct {
+	Label, Href string
+	Icon        IconName
+	Attrs       templ.Attributes
+}
+
+// PaneActions are the few pages that start from this item, as links: a grid of
+// buttons in the aside, on a phone a bar at its bottom edge, in reach of a thumb.
+// Up to five; the rest is dropped.
+templ PaneActions(label string, actions []PaneAction) {
+	if len(actions) > 0 {
+		<nav class="gp-pane-actions" aria-label={ label }>
+			for _, a := range actions[:min(len(actions), 5)] {
+				<a href={ a.Href } { mergeAttrs(nil, a.Attrs, rowActionOwned)... }>
+					@Icon(a.Icon)
+					<span>{ a.Label }</span>
+				</a>
+			}
+		</nav>
+	}
+}
+
+// ContactLink is one way to reach a person: "tel:", "mailto:" or a page.
+type ContactLink struct{ Label, Href string }
+
+// Contact is a person with their role and the ways to reach them. A link without
+// an Href renders as text.
+type Contact struct {
+	Name, Role string
+	Links      []ContactLink
+}
+
+// ContactList renders people one under another.
+templ ContactList(people []Contact) {
+	<ul class="gp-contacts">
+		for _, p := range people {
+			<li>
+				<p>
+					<strong>{ p.Name }</strong>
+					if p.Role != "" {
+						<span>{ p.Role }</span>
+					}
+				</p>
+				for _, l := range p.Links {
+					if l.Href != "" {
+						<a href={ l.Href }>{ l.Label }</a>
+					} else {
+						<span>{ l.Label }</span>
+					}
+				}
+			</li>
+		}
+	</ul>
+}

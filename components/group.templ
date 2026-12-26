@@ -21,6 +21,8 @@ type ListRow struct {
 	Href  string
 	// Secondary is the optional second line under the title, muted.
 	Secondary string
+	// Note is an optional third line, quieter than Secondary: a result, a count.
+	Note string
 	// Value is the trailing figure, right-aligned and tabular.
 	Value string
 	// Action is the trailing control (a link or a POST form). Wins over Value.
@@ -72,16 +74,19 @@ templ ListRowView(r ListRow) {
 			if r.Secondary != "" {
 				<div class="list-row-secondary">{ r.Secondary }</div>
 			}
+			if r.Note != "" {
+				<div class="list-row-note">{ r.Note }</div>
+			}
 		</div>
 		if r.Action != nil {
 			<div class="list-row-action">
 				if r.Action.Post != nil {
 					<form method="post" action={ r.Action.Post.URL } { postAttrs(*r.Action.Post, "closest .list-row")... }>
 						@postFields(*r.Action.Post)
-						<button type="submit" class={ btnClass(r.Action.Variant) }>{ r.Action.Label }</button>
+						<button type="submit" class={ btnClass(r.Action.Variant) } { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</button>
 					</form>
 				} else {
-					<a class={ btnClass(r.Action.Variant) } href={ r.Action.Href }>{ r.Action.Label }</a>
+					<a class={ btnClass(r.Action.Variant) } href={ r.Action.Href } { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</a>
 				}
 				if r.Href != "" {
 					@rowChevronLink(r.Href)

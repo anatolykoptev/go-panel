@@ -64,6 +64,8 @@ func btnClass(v Variant) string {
 		return "btn btn-ghost"
 	case VariantDestructive:
 		return "btn btn-danger"
+	case VariantSoft:
+		return "btn btn-soft"
 	default:
 		return "btn btn-secondary"
 	}

@@ -1,0 +1,121 @@
+package components
+
+// SheetOpts declares one Sheet.
+type SheetOpts struct {
+	// ID is what SheetTarget and Pick point at.
+	ID string
+	// Title names the sheet; on a phone it is its heading. Close is the text of the
+	// button beside it.
+	Title, Close string
+	// Attrs are extra attributes. Sheet owns class, id, popover and aria-label.
+	Attrs templ.Attributes
+}
+
+var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "role": true, "aria-label": true}
+
+// Sheet is a short choice over the page: a menu at the control that opened it, on
+// a phone a sheet at the bottom edge with a title and a close button. It is a
+// native popover, so the browser owns opening, Escape and a click outside. Its
+// children are one or more ActionList, or any short content.
+templ Sheet(o SheetOpts) {
+	<div class="gp-sheet" id={ o.ID } popover="auto" role="dialog" aria-label={ o.Title } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+		<div class="gp-sheet-head">
+			<h2>{ o.Title }</h2>
+			<button type="button" popovertarget={ o.ID } popovertargetaction="hide">{ o.Close }</button>
+		</div>
+		<div class="gp-sheet-body">
+			{ children... }
+		</div>
+	</div>
+}
+
+// SheetTarget is the attribute that makes a button open the Sheet with this id.
+func SheetTarget(id string) templ.Attributes {
+	return templ.Attributes{"popovertarget": id}
+}
+
+// Pick shows a value that opens the Sheet it is chosen in: a value with a chevron,
+// in a PaneBar a chip. name says what the value is, for a screen reader.
+templ Pick(sheetID, name, value string) {
+	<button type="button" class="gp-pick" popovertarget={ sheetID } aria-label={ name + ": " + value }>
+		<span>{ value }</span>
+		@Icon(IconDown)
+	</button>
+}
+
+// ActionItem is one line of an ActionList: a POST form (Post), a link (Href) or a
+// button that opens another sheet (Sheet), in this order of precedence. With none
+// of them it is a plain button for a caller's Attrs.
+type ActionItem struct {
+	Label string
+	// Detail is a quiet word at the far end: a reason, a hint.
+	Detail string
+	Icon   IconName
+	// Current marks the value in force; it gets a check mark.
+	Current bool
+	// Disabled shows the item without its action. Say why in Detail.
+	Disabled bool
+	Post     *PostAction
+	Href     string
+	Sheet    string
+	Attrs    templ.Attributes
+}
+
+var actionOwned = map[string]bool{"class": true, "type": true, "href": true, "disabled": true, "popovertarget": true}
+
+func actionAttrs(a ActionItem) templ.Attributes {
+	own := templ.Attributes{}
+	if a.Current {
+		own["aria-current"] = "true"
+	}
+	if a.Sheet != "" && a.Post == nil && a.Href == "" {
+		own["popovertarget"] = a.Sheet
+	}
+	return mergeAttrs(own, a.Attrs, actionOwned)
+}
+
+// ActionList is a group of choices in a Sheet. title may be empty.
+templ ActionList(title string, items []ActionItem) {
+	if title != "" {
+		<h3 class="gp-actions-title">{ title }</h3>
+	}
+	<ul class="gp-actions">
+		for _, a := range items {
+			<li>
+				if a.Disabled {
+					<button type="button" disabled { actionAttrs(a)... }>
+						@actionBody(a)
+					</button>
+				} else if a.Post != nil {
+					<form method="post" action={ a.Post.URL } { enhancedAttrs(*a.Post)... }>
+						@postFields(*a.Post)
+						<button type="submit" { actionAttrs(a)... }>
+							@actionBody(a)
+						</button>
+					</form>
+				} else if a.Href != "" {
+					<a href={ a.Href } { actionAttrs(a)... }>
+						@actionBody(a)
+					</a>
+				} else {
+					<button type="button" { actionAttrs(a)... }>
+						@actionBody(a)
+					</button>
+				}
+			</li>
+		}
+	</ul>
+}
+
+templ actionBody(a ActionItem) {
+	if a.Icon != "" {
+		@Icon(a.Icon)
+	}
+	<span class="gp-action-label">{ a.Label }</span>
+	if a.Detail != "" {
+		<small>{ a.Detail }</small>
+	}
+	if a.Current {
+		@Icon(IconCheck)
+	}
+}

@@ -1,0 +1,227 @@
+package components
+
+// LineKind says what a line of a Thread is. The zero value is a message.
+type LineKind int
+
+const (
+	LineMessage LineKind = iota
+	// LineDay separates days: only Body is read.
+	LineDay
+	// LineEvent is something that happened, not something said: Body, and Action
+	// when it can be undone.
+	LineEvent
+)
+
+// LineSide says whose message it is. The zero value is the other side.
+type LineSide int
+
+const (
+	SideTheirs LineSide = iota
+	SideOurs
+	// SideNote is our own note that the other side does not see. It never looks
+	// like a message to them.
+	SideNote
+)
+
+// ThreadLine is one line of a Thread, oldest first.
+type ThreadLine struct {
+	// ID, when set, becomes the DOM id of the line.
+	ID   string
+	Kind LineKind
+	Side LineSide
+	// Author is printed on the first line of a run: messages in a row by one person
+	// on one side.
+	Author string
+	// Via is the channel of a message ("Email"). It is printed when it differs from
+	// the message before. On a note it says who sees it, on every run.
+	Via string
+	// Title is an optional first line in bold (a subject). Body is plain text; line
+	// breaks are kept.
+	Title, Body string
+	// Detail is optional content under Body: links, files.
+	Detail templ.Component
+	// Time is shown inside the bubble; DateTime is its machine form.
+	Time, DateTime string
+	// State is one word under the bubble ("Read"); Failed gives it the danger colour.
+	State  string
+	Failed bool
+	// Action is the control of a LineEvent ("Undo").
+	Action *RowAction
+}
+
+// Thread is a conversation.
+type Thread struct {
+	// ID is the DOM id of the lines, the part a refresh replaces.
+	ID string
+	// Label names the scrolling region.
+	Label string
+	Lines []ThreadLine
+	// MoreHref and MoreLabel are the link above the first line, when there is more.
+	MoreHref, MoreLabel string
+	MoreAttrs           templ.Attributes
+	// Attrs go on the lines: hx-get, hx-trigger and hx-swap="outerHTML" for a
+	// refresh that answers with ThreadLines. Thread owns class and id.
+	Attrs templ.Attributes
+}
+
+var threadOwned = map[string]bool{"class": true, "id": true}
+
+// threadLine is a ThreadLine with what its neighbours decide.
+type threadLine struct {
+	ThreadLine
+	first, last bool
+	via         string
+}
+
+// threadRuns marks the first and last message of each run and the messages whose
+// channel is worth printing.
+func threadRuns(lines []ThreadLine) []threadLine {
+	out := make([]threadLine, len(lines))
+	via := ""
+	for i, l := range lines {
+		out[i] = threadLine{ThreadLine: l}
+		if l.Kind != LineMessage {
+			continue
+		}
+		switch {
+		case l.Side == SideNote:
+			out[i].via = l.Via
+		case l.Via != "" && l.Via != via:
+			out[i].via, via = l.Via, l.Via
+		}
+		out[i].first = i == 0 || !sameRun(lines[i-1], l) || (l.Side != SideNote && out[i].via != "")
+		if out[i].first && i > 0 {
+			out[i-1].last = true
+		}
+	}
+	if n := len(out); n > 0 {
+		out[n-1].last = true
+	}
+	return out
+}
+
+func sameRun(a, b ThreadLine) bool {
+	return a.Kind == LineMessage && b.Kind == LineMessage && a.Side == b.Side && a.Author == b.Author
+}
+
+func sideName(s LineSide) string {
+	switch s {
+	case SideOurs:
+		return "ours"
+	case SideNote:
+		return "note"
+	default:
+		return "theirs"
+	}
+}
+
+func threadAttrs(t Thread) templ.Attributes {
+	own := templ.Attributes{}
+	if t.ID != "" {
+		own["id"] = t.ID
+	}
+	return mergeAttrs(own, t.Attrs, threadOwned)
+}
+
+// ThreadView is a conversation that opens at its newest line and scrolls inside
+// its pane. The scroller is laid out from the bottom, so a new line, a refresh or
+// older lines added above never move what the reader is looking at, without a
+// script.
+templ ThreadView(t Thread) {
+	<div class="gp-thread" role="region" aria-label={ t.Label } tabindex="0">
+		@ThreadLines(t)
+	</div>
+}
+
+// ThreadLines is the inside of a ThreadView: what a refresh answers with.
+templ ThreadLines(t Thread) {
+	<ol class="gp-thread-lines" { threadAttrs(t)... }>
+		if t.MoreHref != "" {
+			<li class="gp-line-more">
+				<a href={ t.MoreHref } { mergeAttrs(nil, t.MoreAttrs, rowActionOwned)... }>{ t.MoreLabel }</a>
+			</li>
+		}
+		for _, l := range threadRuns(t.Lines) {
+			@threadLineView(l)
+		}
+	</ol>
+}
+
+templ threadLineView(l threadLine) {
+	switch l.Kind {
+		case LineDay:
+			<li class="gp-line-day">{ l.Body }</li>
+		case LineEvent:
+			<li
+				class="gp-line-event"
+				if l.ID != "" {
+					id={ l.ID }
+				}
+			>
+				<span>{ l.Body }</span>
+				if l.Action != nil {
+					if l.Action.Post != nil {
+						<form method="post" action={ l.Action.Post.URL } { enhancedAttrs(*l.Action.Post)... }>
+							@postFields(*l.Action.Post)
+							<button type="submit" { rowActionAttrs(*l.Action)... }>{ l.Action.Label }</button>
+						</form>
+					} else {
+						<a href={ l.Action.Href } { rowActionAttrs(*l.Action)... }>{ l.Action.Label }</a>
+					}
+				}
+			</li>
+		default:
+			<li
+				class="gp-line"
+				data-side={ sideName(l.Side) }
+				if l.ID != "" {
+					id={ l.ID }
+				}
+				if l.first {
+					data-first
+				}
+				if l.last {
+					data-last
+				}
+			>
+				if l.first && (l.Author != "" || l.via != "") {
+					<p class="gp-line-by">
+						if l.Author != "" {
+							<strong>{ l.Author }</strong>
+						}
+						if l.via != "" {
+							<span>{ l.via }</span>
+						}
+					</p>
+				} else if l.Author != "" {
+					<span class="gp-sr">{ l.Author }</span>
+				}
+				<div class="gp-bubble">
+					if l.Title != "" {
+						<strong class="gp-bubble-title">{ l.Title }</strong>
+					}
+					<span class="gp-bubble-text">{ l.Body }</span>
+					if l.Detail != nil {
+						<div class="gp-bubble-detail">
+							@l.Detail
+						</div>
+					}
+					if l.Time != "" {
+						<time
+							if l.DateTime != "" {
+								datetime={ l.DateTime }
+							}
+						>{ l.Time }</time>
+					}
+				</div>
+				if l.State != "" {
+					<p
+						class="gp-line-state"
+						if l.Failed {
+							data-failed
+						}
+					>{ l.State }</p>
+				}
+			</li>
+	}
+}
