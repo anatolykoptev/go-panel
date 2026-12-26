@@ -59,8 +59,8 @@
 :root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .queue-actions .btn[data-variant=primary]:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn[data-variant=primary]:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=oxfoundry] .btn-secondary,:root[data-skin=oxfoundry] .btn[data-variant=secondary]{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
 :root[data-skin=oxfoundry] .btn-secondary:hover,:root[data-skin=oxfoundry] .btn[data-variant=secondary]:hover{background:var(--bg-elevated);border-color:var(--border-control)}
-:root[data-skin=oxfoundry] .btn.btn-soft,:root[data-skin=oxfoundry] .btn[data-variant=soft]{background:var(--brand-soft);color:var(--brand-text)}
-:root[data-skin=oxfoundry] .btn.btn-soft:hover,:root[data-skin=oxfoundry] .btn[data-variant=soft]:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=oxfoundry] .btn.btn-soft,:root[data-skin=oxfoundry] .btn.btn[data-variant=soft]{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=oxfoundry] .btn.btn-soft:hover,:root[data-skin=oxfoundry] .btn.btn[data-variant=soft]:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=oxfoundry] .btn-ghost,:root[data-skin=oxfoundry] .btn[data-variant=ghost]{color:var(--brand-text)}
 :root[data-skin=oxfoundry] .btn:disabled,:root[data-skin=oxfoundry] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=oxfoundry] input.pm7-input,:root[data-skin=oxfoundry] select.pm7-input,:root[data-skin=oxfoundry] textarea.pm7-input,:root[data-skin=oxfoundry] input.input:not([type=checkbox]),:root[data-skin=oxfoundry] select.select,:root[data-skin=oxfoundry] textarea.textarea{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}

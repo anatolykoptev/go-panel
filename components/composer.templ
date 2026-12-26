@@ -165,11 +165,6 @@ templ ComposerView(c Composer) {
 					</div>
 				}
 			</div>
-			for _, ch := range c.Channels {
-				if ch.Disabled && ch.Reason != "" {
-					<p class="gp-composer-why">{ ch.Reason }</p>
-				}
-			}
 		}
 		<div class="gp-composer-line">
 			if c.MoreSheet != "" {
@@ -181,6 +176,16 @@ templ ComposerView(c Composer) {
 			}
 		</div>
 	</div>
+}
+
+func whyID(inputID string) string { return inputID + "-why" }
+
+// why ties a disabled channel to the sentence that says why it is off.
+func (ch ComposerChannel) why(inputID string) templ.Attributes {
+	if !ch.Disabled || ch.Reason == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-describedby": whyID(inputID)}
 }
 
 templ composerChannels(c Composer) {
@@ -200,9 +205,14 @@ templ composerChannels(c Composer) {
 		<legend>{ c.ChannelsLabel }</legend>
 		for i, ch := range c.Channels {
 			<label>
-				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() } disabled?={ ch.Disabled } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder }/>
+				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() } disabled?={ ch.Disabled } { ch.why(c.channelID(i))... } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder }/>
 				<span class="gp-chip">{ ch.Label }</span>
 			</label>
+		}
+		for i, ch := range c.Channels {
+			if ch.Disabled && ch.Reason != "" {
+				<p class="gp-composer-why" id={ whyID(c.channelID(i)) }>{ ch.Reason }</p>
+			}
 		}
 	</fieldset>
 }

@@ -56,6 +56,10 @@
 	--text-muted:var(--text-secondary);
 	--text-label:var(--text-secondary);
 	--text-on-soft:var(--text-secondary);
+	--positive-signal:var(--positive);
+	--warning-signal:var(--warning);
+	--special-signal:var(--special);
+	--gp-vh:100dvh;
 	--accent-link:var(--accent-text);
 	--accent-glow:rgba(0,95,184,.08);
 	--accent-dim:var(--accent-soft);

@@ -225,6 +225,7 @@ func InboxTalk(d inboxData) templ.Component {
 		templ_7745c5c3_Err = components.PaneHead(components.PaneHeadOpts{
 			Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true,
 			Back: inboxPath, BackLabel: "Conversations", Aside: "Customer",
+			Fact: components.TextLink{Label: "Place 5 to 14 January, 19 days", Href: "#placements"},
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -320,7 +321,7 @@ func InboxTalk(d inboxData) templ.Component {
 			var templ_7745c5c3_Var12 templ.SafeURL
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinURLErrs(inboxSendPath)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 59, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 60, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -333,7 +334,7 @@ func InboxTalk(d inboxData) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue(components.CSRFField)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 60, Col: 51}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 61, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -346,7 +347,7 @@ func InboxTalk(d inboxData) templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.ResolveAttributeValue(d.Token)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 60, Col: 69}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `example/inbox.templ`, Line: 61, Col: 69}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 			if templ_7745c5c3_Err != nil {
@@ -649,7 +650,7 @@ func InboxCustomer(d inboxData) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = components.PostButton(components.PostButtonOpts{Label: "Move to In review", Variant: components.VariantGhost, Size: components.SizeSm, Post: d.post(inboxSendPath)}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = components.Quiet(components.QuietOpts{Label: "Move to In review", Post: inboxAction(d)}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -761,7 +762,12 @@ func InboxCustomer(d inboxData) templ.Component {
 				}
 				ctx = templ.InitializeContext(ctx)
 				templ_7745c5c3_Err = components.PaneItems([]components.PaneItem{{
-					Title: "Pottery classes", Href: "#", Lines: []string{"Place 5, to 14 January, 19 days", "Views in 30 days: 1,240, +18%"},
+					Title: "Pottery classes", Href: "#", Lines: []components.PaneLine{
+						{Text: "Place 5, 14 December – 14 January"},
+						{Text: "Live, 19 days left, paid", Tone: components.ToneGreen},
+						{Text: "Then 15 January – 14 February, not paid", Tone: components.ToneYellow},
+						{Text: "Views in 30 days: 1,240, +18%"},
+					},
 					Beside: &components.RowAction{Label: "Renew", Href: "#"},
 				}}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
@@ -769,7 +775,7 @@ func InboxCustomer(d inboxData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.PaneSection(components.PaneSectionOpts{Title: "Placements"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.PaneSection(components.PaneSectionOpts{Title: "Placements", Attrs: templ.Attributes{"id": "placements"}}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

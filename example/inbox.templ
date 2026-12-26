@@ -40,6 +40,7 @@ templ InboxTalk(d inboxData) {
 	@components.PaneHead(components.PaneHeadOpts{
 		Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true,
 		Back: inboxPath, BackLabel: "Conversations", Aside: "Customer",
+		Fact: components.TextLink{Label: "Place 5 to 14 January, 19 days", Href: "#placements"},
 	}) {
 		@components.PostButton(components.PostButtonOpts{Label: "No answer needed", Variant: components.VariantSecondary, Size: components.SizeSm, Post: d.post(inboxSendPath), Attrs: components.At(components.PaneSeveral)})
 		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100", Attrs: components.At(components.PaneOne)})
@@ -105,7 +106,7 @@ templ InboxCustomer(d inboxData) {
 				@components.Pick(components.PickOpts{Sheet: "stage", Label: "Stage", Value: inboxStage, Tone: components.TonePurple})
 			}
 			@components.PaneUnder() {
-				@components.PostButton(components.PostButtonOpts{Label: "Move to In review", Variant: components.VariantGhost, Size: components.SizeSm, Post: d.post(inboxSendPath)})
+				@components.Quiet(components.QuietOpts{Label: "Move to In review", Post: inboxAction(d)})
 			}
 			@components.PaneRow("Write again") {
 				@components.Pick(components.PickOpts{Sheet: "follow", Label: "Write again", Value: "29 Nov, 10:00"})
@@ -128,9 +129,14 @@ templ InboxCustomer(d inboxData) {
 		@components.PaneSection(components.PaneSectionOpts{Title: "Offer"}) {
 			@components.PaneItems(inboxOffers())
 		}
-		@components.PaneSection(components.PaneSectionOpts{Title: "Placements"}) {
+		@components.PaneSection(components.PaneSectionOpts{Title: "Placements", Attrs: templ.Attributes{"id": "placements"}}) {
 			@components.PaneItems([]components.PaneItem{{
-				Title: "Pottery classes", Href: "#", Lines: []string{"Place 5, to 14 January, 19 days", "Views in 30 days: 1,240, +18%"},
+				Title: "Pottery classes", Href: "#", Lines: []components.PaneLine{
+					{Text: "Place 5, 14 December – 14 January"},
+					{Text: "Live, 19 days left, paid", Tone: components.ToneGreen},
+					{Text: "Then 15 January – 14 February, not paid", Tone: components.ToneYellow},
+					{Text: "Views in 30 days: 1,240, +18%"},
+				},
 				Beside: &components.RowAction{Label: "Renew", Href: "#"},
 			}})
 		}

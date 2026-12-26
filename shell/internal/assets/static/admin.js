@@ -791,14 +791,18 @@
   // The folded aside is a fragment. Its way back is the browser's when this page
   // opened it, so the history does not grow with every look at it.
   var opened=false;
-  function asideOpen(){return location.hash==='#gp-aside'&&!!document.querySelector('.gp-split-aside:target');}
+  function asideOpen(){return !!document.querySelector('.gp-split-aside:target,.gp-split-aside :target');}
   function closeAside(){
     if(opened){opened=false;history.back();}else location.hash='gp-main';
   }
   document.addEventListener('click',function(e){
-    var l=e.target.closest('a[href="#gp-aside"],a[href="#gp-main"]');
+    var l=e.target.closest('a[href^="#"]');
     if(!l||e.metaKey||e.ctrlKey) return;
-    if(l.hash==='#gp-aside'){opened=true;return;}
+    if(l.hash!=='#gp-main'){
+      var to=document.getElementById(l.hash.slice(1));
+      if(to&&to.closest('.gp-split-aside')&&!asideOpen()) opened=true;
+      return;
+    }
     if(!opened) return;
     e.preventDefault();
     closeAside();

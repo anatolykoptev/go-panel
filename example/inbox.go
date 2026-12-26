@@ -66,9 +66,9 @@ func inboxRows(d inboxData) []components.InboxRow {
 func inboxThread(d inboxData) components.Thread {
 	lines := []components.ThreadLine{
 		{Kind: components.LineDay, Body: "24 November"},
-		{Author: inboxCustomer, Via: "Email", Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
+		{Author: inboxCustomer, Via: "Email", Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
 		{Kind: components.LineEvent, Body: "Payment recorded: 180", Href: "#"},
-		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5", Href: "#"},
+		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5, 14 December – 14 January", Href: "#"},
 		{Kind: components.LineDay, Body: "Yesterday"},
 		{Author: inboxCustomer, Via: "Portal", Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
 		{Side: components.SideOurs, Author: inboxAgent, Via: "Portal", Body: "The second place in Where to go with children is free. Families read it.", Time: "17:52", State: "Read"},
@@ -147,8 +147,8 @@ func inboxOffers() []components.PaneItem {
 		return &components.RowAction{Label: label, Href: inboxPath + "?c=1", Attrs: components.InsertText("reply", text, components.HiddenField{Name: "offer", Value: code})}
 	}
 	return []components.PaneItem{
-		{Title: "Place 2 in Where to go with children", Lines: []string{"240 a month, free from 12 January.", "Offered yesterday, 17:52"}, Under: insert("Insert price and terms", "Second place, 12 January to 11 February, 240 a month.", "place-2")},
-		{Title: "Place 2 in place of 5 in Pottery classes", Lines: []string{"310 a month, now 180"}, Under: insert("Insert in reply", "Place 2 in Pottery classes is 310 a month, now you pay 180.", "raise")},
+		{Title: "Place 2 in Where to go with children", Lines: []components.PaneLine{{Text: "12 January – 11 February, 240"}, {Text: "Offered yesterday, 17:52"}}, Under: insert("Insert price and terms", "Second place, 12 January to 11 February, 240 a month.", "place-2")},
+		{Title: "Place 2 in place of 5 in Pottery classes", Lines: []components.PaneLine{{Text: "15 January – 14 February, 310, now 180"}}, Under: insert("Insert in reply", "Place 2 in Pottery classes is 310 a month, now you pay 180.", "raise")},
 	}
 }
 

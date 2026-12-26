@@ -13,6 +13,7 @@
 	--track:#e8ebef;
 	--text-primary:#111418;
 	--text-secondary:#2b3139;
+	--text-on-soft:var(--text-secondary);
 	--text-muted:#59626e;
 	--text-label:var(--text-muted);
 	--text-faint:#7d8794;
