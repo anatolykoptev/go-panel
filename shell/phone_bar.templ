@@ -21,7 +21,8 @@ const MaxBarItems = 5
 type NavBar struct {
 	// Label is the short word under the icon; "" uses NavItem.Label.
 	Label string
-	// Icon is the drawing above it.
+	// Icon is the drawing above it. The sidebar draws it too, instead of
+	// NavItem.Icon, so an entry looks the same on both.
 	Icon components.IconName
 	// Menu says that this entry's page leads to everything the sidebar offers,
 	// settings and sign-out included. The bar then replaces the menu button and

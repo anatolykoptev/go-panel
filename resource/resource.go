@@ -435,6 +435,7 @@ type Panel struct {
 	// profileName resolves the sidebar display name from the session user id;
 	// nil = show the id. See Config.ProfileName.
 	profileName func(ctx context.Context, userID string) string
+	roleLabel   func(role string) string // Config.RoleLabel; nil = show the code
 	// skin and defTheme are Config.Skin / Config.DefaultTheme, stored raw: the
 	// shell resolves them (total) at render time, so there is one resolution point.
 	skin, defTheme string
@@ -580,6 +581,10 @@ type Config struct {
 	// the request context, and only when no name was set via SetProfile. A
 	// panic inside it is recovered and logged; the page renders with the id.
 	ProfileName func(ctx context.Context, userID string) string
+	// RoleLabel words the operator's role in the sidebar profile block and in
+	// Settings; roles are the consumer's own codes. nil, or an empty return, shows
+	// the code. It changes no access check.
+	RoleLabel func(role string) string
 	// Skin selects the panel's visual skin: shell.SkinIris opts into the Iris
 	// skin (light-first, Inter + Manrope served from the panel). The zero value
 	// and any unrecognised value keep graphite, the canon every panel has
@@ -655,6 +660,7 @@ func New(cfg Config) *Panel {
 		locales:     cfg.Locales,
 		strings:     cfg.Strings.WithDefaults(),
 		profileName: cfg.ProfileName,
+		roleLabel:   cfg.RoleLabel,
 		skin:        cfg.Skin,
 		defTheme:    cfg.DefaultTheme,
 		brand:       cfg.Brand,

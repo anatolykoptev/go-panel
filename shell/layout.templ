@@ -405,7 +405,11 @@ templ navLink(item NavItem) {
 			aria-current="page"
 		}
 	>
-		if item.Icon != "" {
+		if item.Bar != nil && item.Bar.Icon != "" {
+			<span class="sidebar-icon">
+				@components.Icon(item.Bar.Icon)
+			</span>
+		} else if item.Icon != "" {
 			<span class="sidebar-icon">{ item.Icon }</span>
 		}
 		<span class="sidebar-label">{ item.Label }</span>

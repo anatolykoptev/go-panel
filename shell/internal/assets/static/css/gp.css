@@ -1820,6 +1820,7 @@ body:has(.gp-split){min-height:0}
    split view and data-gp-fullscreen take the bar away. data-menu: one entry leads
    to all the sidebar offers, so the drawer and its button go too. */
 .gp-bar,[data-gp-bar-only]{display:none}
+.sidebar-icon .gp-icon{display:block;width:1.25rem;height:1.25rem;margin:0 auto}
 @media(max-width:767px){
 	body:has(>.gp-bar){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 	body:has(>.gp-bar):not(:has(.gp-split[data-open],[data-gp-fullscreen])) .app{padding-bottom:calc(3.5rem + env(safe-area-inset-bottom))}

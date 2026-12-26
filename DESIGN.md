@@ -577,10 +577,10 @@ content slot; the login page is `shell.LoginPage`, the second factor
   using it panics in `Register`). `Visible` only hides the link; it is never a
   gate.
 - **Profile.** With `BcryptTOTPAuth` the block shows the operator's name (resolve
-  it with `Config.ProfileName`) and role; `Panel.SetProfile` sets `SettingsURL`
+  it with `Config.ProfileName`) and role (worded by `Config.RoleLabel`); `Panel.SetProfile` sets `SettingsURL`
   and `LogoutURL`. With `HMACAuth` it is a bare Sign out link.
 - **Phone bar.** `NavItem.Bar` puts an entry in a row of links at the bottom edge
-  below 768px: icon, short label, the entry's own `Badge`. Off until an item sets
+  below 768px: icon, short label, the entry's own `Badge`. The sidebar draws the same icon. Off until an item sets
   it, at most five. It hides while a `SplitView` has an item open and on a page
   whose content carries `data-gp-fullscreen`. `NavBar.Menu` says that the entry's
   page leads to everything the sidebar offers: the drawer and its button then go

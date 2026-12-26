@@ -100,3 +100,16 @@ func TestPhoneBar_LeavesTheEdgeToAConversation(t *testing.T) {
 		t.Errorf("rules that show the bar = %q, want one with %s", shown, guard)
 	}
 }
+
+// One entry, one drawing: the sidebar shows the bar's icon in place of the text
+// one. Falsification: drop the Bar branch in navLink.
+func TestPhoneBar_SidebarDrawsTheSameIcon(t *testing.T) {
+	it := barItem("chats", false, "")
+	it.Icon = "TEXTICON"
+	html := renderLayout(t, context.Background(), []shell.NavItem{it})
+	_, icon, _ := strings.Cut(html, `<span class="sidebar-icon">`)
+	icon, _, _ = strings.Cut(icon, "</span>")
+	if !strings.Contains(icon, `class="gp-icon"`) || strings.Contains(html, "TEXTICON") {
+		t.Errorf("sidebar icon = %s", icon)
+	}
+}

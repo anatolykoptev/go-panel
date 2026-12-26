@@ -581,7 +581,7 @@ func profileBody(a *settingsArea, r *http.Request, acct *auth.Account, _ setting
 	prof := a.panel.profileFor(r)
 	name, email, role := prof.Name, "", prof.Role
 	if acct != nil {
-		name, email, role = acct.Name, acct.Email, acct.Role
+		name, email, role = acct.Name, acct.Email, a.panel.roleName(acct.Role)
 		if name == "" {
 			name = prof.Name
 		}

@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/anatolykoptev/go-panel/auth"
+	"github.com/anatolykoptev/go-panel/resource"
 	"github.com/anatolykoptev/go-panel/shell"
 )
 
@@ -44,5 +46,23 @@ func TestNavView_ReshapesSidebarOnly(t *testing.T) {
 	}
 	if got := strings.Join(ids, " "); got != "one two" {
 		t.Errorf("SessionNav = %q, want every item the session may see", got)
+	}
+}
+
+// Falsification: show s.Role as it is in profileFor, or acct.Role in Settings.
+func TestRoleLabel_ProfileAndSettings(t *testing.T) {
+	store := newTestAccountStore()
+	a := i18nBcryptAuth(store, nil, auth.RateRule{})
+	i18nSeed(t, store, "u1", "op@example.com", "pw", "ops-code")
+	p := resource.New(resource.Config{Title: "T", BasePath: "/admin", Auth: a, CSRFKey: i18nCSRFKey,
+		RoleLabel: func(role string) string { return "word for " + role }})
+	h, ck := p.Handler(), bcryptLogin(t, a, "op@example.com", "pw")
+	req := httptest.NewRequest(http.MethodGet, "/admin/settings/profile/", nil)
+	req.AddCookie(ck)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if n := strings.Count(body, "word for ops-code"); rec.Code != http.StatusOK || n != 2 || strings.Count(body, "ops-code") != n {
+		t.Errorf("HTTP %d: the role is worded %d times of %d, want the sidebar and the page", rec.Code, n, strings.Count(body, "ops-code"))
 	}
 }

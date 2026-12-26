@@ -83,7 +83,7 @@ var Features = []Feature{
 		Call: "Panel.SetNavView(func(ctx, items) items); Panel.SessionNav(ctx) lists what the menu leaves out", OptOut: "-",
 		Why: "The full registry is the default menu.", Proof: "TestNavView_ReshapesSidebarOnly"},
 	{ID: "profile-block", Area: AreaAccount, Name: "Operator name and role in the sidebar", Default: On,
-		Call: "Config.ProfileName func(ctx, userID) string for a display name", OptOut: "-",
+		Call: "Config.ProfileName func(ctx, userID) string for a display name; Config.RoleLabel func(role) string for the role", OptOut: "-",
 		Why: "Needs a per-operator session (BcryptTOTPAuth); HMACAuth shows a bare Sign out.", Proof: "TestProfileBlock_DegradesToLogout_WhenNoSession"},
 	{ID: "sign-out", Area: AreaAccount, Name: "Sign out", Default: On,
 		Call: "ProfileConfig.LogoutURL to point it elsewhere", OptOut: "-",
