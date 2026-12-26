@@ -30,6 +30,8 @@ Read this before building a page in a consumer. **on** = works with no call from
 |---|---|---|---|---|---|
 | Dashboard and report layout | opt-in | `components.Stack, components.PageHeader, components.Toolbar, components.EmptyState` | - | Consumer pages supply the headings, controls and empty view. | `TestLayoutSlots` |
 | Sortable headers, filter chips, pagination, views | on | `declare Resource{Sort, Filter, Views, Lister}` | - | - | `TestPaginationPreservesFilterParams` |
+| Compact list rows on a phone instead of labelled cards | opt-in | `resource.Row{Compact: []components.InboxRow{{Title, Time, Preview}}}` | - | The application picks the two or three values that matter. | `TestCompactRows` |
+| A line between the filters and the rows | opt-in | `Resource.FilterNote func(ctx, r) templ.Component` | - | Nothing to show by default. | `TestFilterNote` |
 | Pagination for computed rows | opt-in | `resource.PageSlice(rows, q) in a Lister, or resource.Pager{BaseURL, Target}, pager.ListQuery() and resource.PagerView(pager)` | - | Filter and order rows first. Set pager.Total from PageSlice so stale pages can link back. | `TestComputedPager` |
 | URL-backed filters for computed rows | opt-in | `resource.FilterBar(resource.FilterBarOptions{BaseURL, Target, Groups})` | - | One GET form submits all live filters and resets the page. The application interprets the filters. | `TestComputedFilterBar` |
 | Embedded responsive table | opt-in | `resource.TableView(resource.TableSpec{Columns: cols, Rows: rows, Caption: title})` | - | The host page supplies the rows and columns. | `TestTableView` |

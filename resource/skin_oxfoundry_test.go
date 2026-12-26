@@ -324,14 +324,11 @@ func foregroundOnlyViolations(css string, base []cssRule, light, dark map[string
 func TestSkinOxfoundry_StackedTablesKeepTheirCompactSpacing(t *testing.T) {
 	want := map[string][2]string{} // selector -> {property, base value}
 	for _, r := range styleRules(t) {
-		switch strings.TrimSpace(r.sel) {
-		case ".crm-table[data-stack] thead th,.crm-table[data-stack] thead th:first-child":
-			want["thead th"] = [2]string{"padding", decl(r.body, "padding")}
-		case ".crm-table[data-stack] td,.crm-table[data-stack] td:first-child":
+		if strings.TrimSpace(r.sel) == ".crm-table[data-stack] td,.crm-table[data-stack] td:first-child" {
 			want["td"] = [2]string{"padding", decl(r.body, "padding")}
 		}
 	}
-	if len(want) != 2 {
+	if len(want) != 1 {
 		t.Fatalf("base stacked-table rules not found: %v", want)
 	}
 	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(oxfoundryRender(t), "")

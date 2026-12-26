@@ -46,6 +46,9 @@ func renderList(t *testing.T, res resource.Resource, query string) string {
 	lrec := httptest.NewRecorder()
 	a.LoginHandler().ServeHTTP(lrec, lreq)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/leads"+query, nil)
+	if strings.HasPrefix(query, "/rows") {
+		req.Header.Set("HX-Request", "true")
+	}
 	for _, c := range lrec.Result().Cookies() {
 		req.AddCookie(c)
 	}

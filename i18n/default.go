@@ -121,6 +121,7 @@ var english = Strings{
 	Undo:              "Вернуть",
 	DeleteRowLabel:    func(id string) string { return "Delete " + id },
 	Deleted:           func(label string) string { return label + " deleted" },
+	ApplyFilters:      "Show",
 	SearchPlaceholder: func(caption string) string { return "Search " + caption + "..." },
 	ViewsLabel:        "view",
 	NoResults:         "No results",

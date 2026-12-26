@@ -119,6 +119,7 @@ var russian = Strings{
 	Undo:              "Вернуть",
 	DeleteRowLabel:    func(id string) string { return "Удалить запись " + id },
 	Deleted:           func(label string) string { return "Удалено: " + label },
+	ApplyFilters:      "Показать",
 	SearchPlaceholder: func(caption string) string { return "Поиск: " + caption + "…" },
 	ViewsLabel:        "вид",
 	NoResults:         "Ничего не найдено",

@@ -3,6 +3,7 @@ package resource
 import (
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strconv"
 
 	"github.com/anatolykoptev/go-kit/admintable"
@@ -29,6 +30,8 @@ type listPageData struct {
 	ActionToken string
 	// HeaderComp is Resource.Header's result for this request, nil when unset.
 	HeaderComp templ.Component
+	// NoteComp is Resource.FilterNote's result for this request, nil when unset.
+	NoteComp templ.Component
 	// RestorableID carries the row just deleted from a DETAIL page, so the list
 	// can offer the same way back the table row does. Server-rendered rather
 	// than client state: it survives a reload and needs no script.
@@ -69,6 +72,29 @@ func rowDetailHref(d listPageData, row Row) string {
 		return ""
 	}
 	return rowPath(d, row.ID, "")
+}
+
+// compact reports whether the list has a second form for phones (Row.Compact).
+func (d listPageData) compact() bool {
+	return slices.ContainsFunc(d.Rows, func(r Row) bool { return len(r.Compact) > 0 })
+}
+
+// compactRows keeps a row that declares no Compact visible, by its first cell.
+func (d listPageData) compactRows() []components.InboxRow {
+	var out []components.InboxRow
+	for _, r := range d.Rows {
+		rows := r.Compact
+		if len(rows) == 0 && len(r.Cells) > 0 {
+			rows = []components.InboxRow{{Title: r.Cells[0].Value}}
+		}
+		for _, c := range rows {
+			if c.Href == "" {
+				c.Href = rowDetailHref(d, r)
+			}
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // listPageContent renders the full list page content (page header + filter bar + table + pagination).
@@ -114,6 +140,16 @@ templ listPageContent(d listPageData) {
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
 		@filterBar(d)
+		if d.NoteComp != nil {
+			<div class="filter-note">
+				@d.NoteComp
+			</div>
+		}
+		if d.compact() {
+			<div class="gp-compact" id={ d.Resource.Name + "-compact" }>
+				@components.InboxList(d.Resource.Title, d.compactRows())
+			</div>
+		}
 		@TableView(listSpec(d))
 	</div>
 }
@@ -123,6 +159,11 @@ templ listRowsFragment(d listPageData) {
 // counter and the Load-more link advance with the appended page.
 templ listRowsAppend(d listPageData) {
 	@tableRows(listSpec(d))
+	if d.compact() {
+		<ul hx-swap-oob={ "beforeend:#" + d.Resource.Name + "-compact>ul" }>
+			@components.InboxRows(d.compactRows())
+		</ul>
+	}
 	<div id={ d.Resource.Name + "-pagination" } hx-swap-oob="outerHTML">
 		@paginationInner(d)
 	</div>

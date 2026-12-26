@@ -376,7 +376,9 @@ One GET form holds the search fields and chip groups. The selected chip
 has a checked input and an active label. `AnyOf` filters and computed groups
 with `MultiSelect: true` use checkboxes. Other chip groups use radios.
 Only keys outside those groups travel as hidden fields, including sort and
-page size. Submitting resets the page. Without htmx, use the submit button.
+page size. Submitting resets the page. Every change submits; the submit button shows only
+without script, or when the bar has no `Target`. On a phone the search comes first
+and each chip group is one line that scrolls, with the chosen chip in front.
 
 The form, sort links and pager share the swap target as their htmx sync
 scope. A later request replaces an in-flight request. Sort and page clicks
@@ -728,8 +730,12 @@ height of the window.
 ### Lists on phones, emphasis, chip labels
 
 A list `<table class="crm-table" data-stack="cards">` becomes stacked cards at
-≤767px (each cell prints its `data-label` column header; the header row stays as
-sort links). `Row.Emphasis` bolds a row (unread). `Resource.FilterLabels`
+≤767px (each cell prints its `data-label` column header; the header row and its
+sort links go, the list keeps its default order). A list people open every day
+should set `Row.Compact` instead: one or more `InboxRow`s, each a whole-row link
+with a title, one short value at the end and one muted line. The compact form has
+no Edit, Delete or `RowActions`, so offer them on the page it opens.
+`Resource.FilterNote` puts a line between the filters and the rows. `Row.Emphasis` bolds a row (unread). `Resource.FilterLabels`
 separates a filter chip's text from the value it submits.
 
 ### Detail views — `.detail-page` / `.detail-section` / `.detail-items`

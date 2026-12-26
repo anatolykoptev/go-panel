@@ -43,6 +43,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-kit/admintable"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/csrf"
 	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/locale"
@@ -99,6 +100,13 @@ type Row struct {
 	// order. A row that omits a key renders no button for it; a key the
 	// resource never declared is skipped. nil (the default) renders nothing.
 	Actions []string
+	// Compact is what a phone shows of this row instead of a card of labelled
+	// cells: one link per entry (Title, Time as the short value, Preview as the
+	// second line). Several entries suit a row that holds several records. An
+	// empty Href is the row's own page. The phone form carries no Edit, Delete or
+	// RowActions, so the page it opens must offer them. nil (the default) keeps
+	// the card.
+	Compact []components.InboxRow
 }
 
 // DetailItem is one label-value row inside a DetailSection.
@@ -258,6 +266,11 @@ type Resource struct {
 	// the table region below it), after authentication. Nil (the default)
 	// renders nothing. Returning a nil component also renders nothing.
 	Header func(ctx context.Context, r *http.Request) templ.Component
+
+	// FilterNote renders a component between the filter bar and the rows, such as a
+	// link to a second way to search. Unlike Header it is part of the swapped
+	// region, so it runs for the htmx fragment too. Nil renders nothing.
+	FilterNote func(ctx context.Context, r *http.Request) templ.Component
 
 	// FilterLabels maps filter key -> submitted value -> chip text, for the
 	// closed-set (Allowed) filters. Without an entry a chip shows its submitted
@@ -2197,12 +2210,13 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		}
 
 		p.issueActionToken(r, req, &data)
+		data.NoteComp = resolveComponent(ctx, req, r.FilterNote)
 		if fragmentOnly || isFragmentRequest(req) {
 			renderListFragment(ctx, w, data, q.Get("append") == "1")
 			return
 		}
 		// Only a full-page render shows the header, so resolve it only now.
-		data.HeaderComp = r.listHeader(ctx, req)
+		data.HeaderComp = resolveComponent(ctx, req, r.Header)
 
 		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)

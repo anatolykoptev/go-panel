@@ -25,7 +25,8 @@ templ PaneSearch(o PaneSearchOpts) {
 	</form>
 }
 
-// InboxRow is one conversation in an InboxList.
+// InboxRow is one conversation in an InboxList, or one record of a resource list
+// on a phone (resource.Row.Compact): there Time is its one short value.
 type InboxRow struct {
 	// ID, when set, becomes the DOM id of the row.
 	ID, Href, Title string
@@ -44,33 +45,38 @@ type InboxRow struct {
 // InboxList is the list pane of an inbox. The caller sets the order.
 templ InboxList(label string, rows []InboxRow) {
 	<ul class="gp-inbox" aria-label={ label }>
-		for _, r := range rows {
-			<li
-				if r.ID != "" {
-					id={ r.ID }
+		@InboxRows(rows)
+	</ul>
+}
+
+// InboxRows is the rows alone, for a response that adds to an InboxList.
+templ InboxRows(rows []InboxRow) {
+	for _, r := range rows {
+		<li
+			if r.ID != "" {
+				id={ r.ID }
+			}
+		>
+			<a
+				href={ r.Href }
+				if r.Current {
+					aria-current="true"
 				}
 			>
-				<a
-					href={ r.Href }
-					if r.Current {
-						aria-current="true"
-					}
-				>
-					<strong>{ r.Title }</strong>
-					if r.Time != "" {
-						<span class={ "gp-inbox-time", templ.KV("gp-late", r.Late) }>
-							if r.TimeLabel != "" {
-								<span class="gp-sr">{ r.TimeLabel }</span>
-							}
-							{ r.Time }
-						</span>
-					}
-					<span class="gp-inbox-preview">{ r.Preview }</span>
-					if r.Meta != "" {
-						<small>{ r.Meta }</small>
-					}
-				</a>
-			</li>
-		}
-	</ul>
+				<strong>{ r.Title }</strong>
+				if r.Time != "" {
+					<span class={ "gp-inbox-time", templ.KV("gp-late", r.Late) }>
+						if r.TimeLabel != "" {
+							<span class="gp-sr">{ r.TimeLabel }</span>
+						}
+						{ r.Time }
+					</span>
+				}
+				<span class="gp-inbox-preview">{ r.Preview }</span>
+				if r.Meta != "" {
+					<small>{ r.Meta }</small>
+				}
+			</a>
+		</li>
+	}
 }

@@ -54,11 +54,12 @@ func renderCell(name string, c templ.Component, fallback string) string {
 	return b.String()
 }
 
-// listHeader resolves Resource.Header for one request: nil when the resource
-// declares none, or when it returns no component.
-func (r Resource) listHeader(ctx context.Context, req *http.Request) templ.Component {
-	if r.Header == nil {
+// resolveComponent calls an optional slot of a list page (Resource.Header,
+// Resource.FilterNote) for one request: nil when the resource declares none, or
+// when it returns no component.
+func resolveComponent(ctx context.Context, req *http.Request, slot func(context.Context, *http.Request) templ.Component) templ.Component {
+	if slot == nil {
 		return nil
 	}
-	return r.Header(ctx, req)
+	return slot(ctx, req)
 }

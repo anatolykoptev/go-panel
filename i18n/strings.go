@@ -149,6 +149,7 @@ type Strings struct {
 	DeleteRowLabel    func(id string) string      // aria-label of a row's Delete button
 	Deleted           func(label string) string   // "<label> deleted" (toast and dimmed row)
 	SearchPlaceholder func(caption string) string // text-search filter placeholder
+	ApplyFilters      string                      // submit button of the filter bar without script
 	ViewsLabel        string                      // caption beside the view chips
 	NoResults         string
 	Prev              string

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/anatolykoptev/go-kit/admintable"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
 )
 
@@ -144,8 +145,21 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 					}
 				</div>
 			}
-			<input type="submit" class="btn-secondary"/>
+			if nav.target != "" {
+				// htmx submits every change, so only a browser without script needs it.
+				<noscript>
+					@filterSubmit()
+				</noscript>
+			} else {
+				@filterSubmit()
+			}
 		</form>
+	}
+}
+
+templ filterSubmit() {
+	@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Type: "submit"}) {
+		{ i18n.From(ctx).ApplyFilters }
 	}
 }
 
