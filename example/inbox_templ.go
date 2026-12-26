@@ -216,14 +216,14 @@ func InboxTalk(d inboxData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100", Attrs: components.At(components.PaneOne)}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall, Attrs: components.At(components.PaneOne)}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
 		templ_7745c5c3_Err = components.PaneHead(components.PaneHeadOpts{
-			Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true,
+			Title: inboxCompany, Sub: inboxCustomer, State: "waits 3 h", Late: true,
 			Back: inboxPath, BackLabel: "Conversations", Aside: "Customer",
 			Fact: components.TextLink{Label: "Place 5 to 14 January, 19 days", Href: "#placements"},
 		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
@@ -389,7 +389,7 @@ func InboxTalk(d inboxData) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: "date", Title: "Pick a date", Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: "pick-date", Title: "Pick a date", Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -429,7 +429,7 @@ func InboxTalk(d inboxData) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: "offer", Title: "Offer", Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: inboxOffer, Title: "Offer", Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -471,7 +471,7 @@ func InboxTalk(d inboxData) templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = components.ActionList("", []components.ActionItem{
-				{Label: "Note", Detail: "not sent", Icon: components.IconNote, Attrs: components.WriteNote("composer")},
+				{Label: "Internal note", Detail: "not sent", Icon: components.IconNote, Attrs: components.WriteNote("composer")},
 				{Label: "No answer needed", Icon: components.IconSettle, Post: inboxAction(d)},
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -486,7 +486,7 @@ func InboxTalk(d inboxData) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: "more", Title: "Harbour Pottery Studio", Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.Sheet(components.SheetOpts{ID: "more", Title: inboxCompany, Close: "Close"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -535,7 +535,7 @@ func InboxSteps() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.Quiet(components.QuietOpts{Label: "Offer", Sheet: "offer", Main: true}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Quiet(components.QuietOpts{Label: "Offer", Sheet: inboxOffer, Main: true}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -582,13 +582,13 @@ func InboxCustomer(d inboxData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.PaneHead(components.PaneHeadOpts{Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true, Back: "#" + components.SplitMainID, BackLabel: "Conversation"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var23), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.PaneHead(components.PaneHeadOpts{Title: inboxCompany, Sub: inboxCustomer, State: "waits 3 h", Late: true, Back: "#" + components.SplitMainID, BackLabel: "Conversation"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var23), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

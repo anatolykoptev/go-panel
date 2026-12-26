@@ -96,7 +96,7 @@ func TestComposer_NoteIsAnotherForm(t *testing.T) {
 	if n := strings.Count(html, "<form"); n != 2 {
 		t.Fatalf("%d forms, want 2:\n%s", n, html)
 	}
-	note := html[strings.Index(html, `<form id="w-note"`):]
+	_, note, _ := strings.Cut(html, `<form id="w-note"`)
 	for _, want := range []string{`action="/note"`, "data-note", `id="note"`, `name="_csrf"`} {
 		if !strings.Contains(note, want) {
 			t.Errorf("the note's form lacks %s:\n%s", want, note)

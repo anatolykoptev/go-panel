@@ -12,7 +12,14 @@ const (
 	inboxPath     = "/admin/inbox/"
 	inboxSendPath = "/admin/inbox/send"
 	inboxStage    = "Offer sent"
+	inboxCompany  = "Harbour Pottery Studio"
 	inboxCustomer = "Dana Reyes"
+	inboxCall     = "tel:+15550100"
+	inboxChat     = "Chat"
+	inboxPortal   = "Portal"
+	inboxWaits    = "waiting"
+	inboxText     = "text"
+	inboxOffer    = "offer" // the sheet of offers, and the form field an inserted one fills
 	inboxAgent    = "Sam Lee"
 )
 
@@ -55,9 +62,9 @@ func mountInbox(p *resource.Panel) {
 func inboxRows(d inboxData) []components.InboxRow {
 	open := inboxPath + "?c=1"
 	return []components.InboxRow{
-		{Href: open, Title: "Harbour Pottery Studio", Time: "3 h", TimeLabel: "waiting", Late: true, Preview: "Could you send the price and the terms?", Meta: "Chat · " + inboxStage, Current: d.Open},
-		{Href: open, Title: "Northside Stretch Club", Time: "2 h", TimeLabel: "waiting", Late: true, Preview: "We moved. How do we change the address?", Meta: "Portal · Live"},
-		{Href: open, Title: "Corner Coffee", Time: "40 min", TimeLabel: "waiting", Preview: "We would like the first place in the breakfast guide", Meta: "Web form · New"},
+		{Href: open, Title: inboxCompany, Time: "3 h", TimeLabel: inboxWaits, Late: true, Preview: "Could you send the price and the terms?", Meta: "Chat · " + inboxStage, Current: d.Open},
+		{Href: open, Title: "Northside Stretch Club", Time: "2 h", TimeLabel: inboxWaits, Late: true, Preview: "We moved. How do we change the address?", Meta: "Portal · Live"},
+		{Href: open, Title: "Corner Coffee", Time: "40 min", TimeLabel: inboxWaits, Preview: "We would like the first place in the breakfast guide", Meta: "Web form · Received"},
 		{Href: open, Title: "Cipher Escape Rooms", Time: "10:20", Preview: "You: the contract is in your portal", Meta: "Email · In review"},
 		{Href: open, Title: "Quiet Yoga", Time: "yesterday", Preview: "Thank you, that is all for now", Meta: "Portal · Live"},
 	}
@@ -69,16 +76,16 @@ func inboxThread(d inboxData) components.Thread {
 		{Author: inboxCustomer, Via: "Email", Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
 		{Kind: components.LineEvent, Body: "Payment recorded: 180", Href: "#"},
 		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5, 14 December – 14 January", Href: "#"},
-		{Kind: components.LineDay, Body: "Yesterday"},
-		{Author: inboxCustomer, Via: "Portal", Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
-		{Side: components.SideOurs, Author: inboxAgent, Via: "Portal", Body: "The second place in Where to go with children is free. Families read it.", Time: "17:52", State: "Read"},
+		{Kind: components.LineDay, Body: "25 November"},
+		{Author: inboxCustomer, Via: inboxPortal, Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
+		{Side: components.SideOurs, Author: inboxAgent, Via: inboxPortal, Body: "The second place in Where to go with children is free. Families read it.", Time: "17:52", State: "Read"},
 		{Side: components.SideNote, Author: inboxAgent, Via: "Note, not sent", Body: "They paid monthly in autumn.", Time: "17:55"},
 		{Kind: components.LineEvent, Body: "Stage: Understood"},
-		{Kind: components.LineDay, Body: "Today"},
-		{Author: inboxCustomer, Via: "Chat", Body: "Agreed, from 12 January for a month.", Time: "11:28"},
-		{Author: inboxCustomer, Via: "Chat", Body: "Could you send the price and the terms?", Time: "11:29"},
+		{Kind: components.LineDay, Body: "26 November"},
+		{Author: inboxCustomer, Via: inboxChat, Body: "Agreed, from 12 January for a month.", Time: "11:28"},
+		{Author: inboxCustomer, Via: inboxChat, Body: "Could you send the price and the terms?", Time: "11:29"},
 	}
-	answer := components.ThreadLine{Side: components.SideOurs, Author: inboxAgent, Via: "Chat", Body: "Second place, 12 January to 11 February, 240 a month.", Time: "14:41"}
+	answer := components.ThreadLine{Side: components.SideOurs, Author: inboxAgent, Via: inboxChat, Body: "Second place, 12 January to 11 February, 240 a month.", Time: "14:41"}
 	switch {
 	case d.Failed:
 		answer.Failed, answer.State = true, "Not sent, the chat does not answer"
@@ -102,15 +109,15 @@ func inboxComposer(d inboxData) components.Composer {
 	c := components.Composer{
 		ID: "composer",
 		Message: components.ComposerForm{
-			Post: components.PostAction{URL: inboxSendPath, Token: d.Token, Fields: []components.HiddenField{{Name: "offer"}}}, FieldID: "reply", Name: "text",
+			Post: components.PostAction{URL: inboxSendPath, Token: d.Token, Fields: []components.HiddenField{{Name: inboxOffer}}}, FieldID: "reply", Name: inboxText,
 			Label: "Message", Placeholder: "Message to the customer", MaxLength: 2000, Submit: "Send",
 		},
-		Note:      &components.ComposerForm{Post: d.post(inboxSendPath), FieldID: "note", Name: "text", Label: "Note, not sent", Placeholder: "Only the team sees it", Submit: "Save note"},
-		NoteLabel: "Note", ReplyLabel: "Back to reply",
+		Note:      &components.ComposerForm{Post: d.post(inboxSendPath), FieldID: "note", Name: inboxText, Label: "Note, not sent", Placeholder: "Only the team sees it", Submit: "Save note"},
+		NoteLabel: "Internal note", ReplyLabel: "Back to reply",
 		ToLabel: "To:", To: "Dana", ChannelName: "channel", ChannelsLabel: "Send through",
 		Channels: []components.ComposerChannel{
-			{Value: "portal", Label: "Portal", Disabled: true, Reason: "Portal opens when the customer has signed in once."},
-			{Value: "chat", Label: "Chat", Selected: true, Placeholder: "Reply in the chat"},
+			{Value: "portal", Label: inboxPortal, Disabled: true, Reason: "Portal opens when the customer has signed in once."},
+			{Value: "chat", Label: inboxChat, Selected: true, Placeholder: "Reply in the chat"},
 			{Value: "email", Label: "Email", Letter: true, Placeholder: "Reply by email"},
 		},
 		Subject:   &components.ComposerSubject{Name: "subject", Label: "Subject", Value: "Re: Closing papers"},
@@ -128,23 +135,23 @@ func inboxComposer(d inboxData) components.Composer {
 func inboxDates(d inboxData, title string) components.QuickPicksOpts {
 	return components.QuickPicksOpts{
 		Title: title, Post: d.post(inboxSendPath), Name: "at",
-		Picks: []components.QuickPick{{Label: "Tomorrow", Value: "1d"}, {Label: "3 days", Value: "3d", Current: !d.Strip}, {Label: "Week", Value: "7d"}, {Label: "Date", Sheet: "date"}, {Label: "None", Value: "none"}},
+		Picks: []components.QuickPick{{Label: "Tomorrow", Value: "1d"}, {Label: "3 days", Value: "3d", Current: !d.Strip}, {Label: "Week", Value: "7d"}, {Label: "Date", Sheet: "pick-date"}, {Label: "None", Value: "none"}},
 	}
 }
 
 func inboxStages(d inboxData) []components.ActionItem {
 	return []components.ActionItem{
-		{Label: "New", Tone: components.ToneYellow, Post: inboxAction(d)},
+		{Label: "Received", Tone: components.ToneYellow, Post: inboxAction(d)},
 		{Label: "Understood", Tone: components.ToneBlue, Post: inboxAction(d)},
 		{Label: inboxStage, Tone: components.TonePurple, Current: true, Post: inboxAction(d)},
 		{Label: "Live", Tone: components.ToneGreen, Disabled: true, Detail: "after it is on the site"},
-		{Label: "Lost", Tone: components.ToneGray, Post: inboxAction(d)},
+		{Label: "Declined", Tone: components.ToneGray, Post: inboxAction(d)},
 	}
 }
 
 func inboxOffers() []components.PaneItem {
 	insert := func(label, text, code string) *components.RowAction {
-		return &components.RowAction{Label: label, Href: inboxPath + "?c=1", Attrs: components.InsertText("reply", text, components.HiddenField{Name: "offer", Value: code})}
+		return &components.RowAction{Label: label, Href: inboxPath + "?c=1", Attrs: components.InsertText("reply", text, components.HiddenField{Name: inboxOffer, Value: code})}
 	}
 	return []components.PaneItem{
 		{Title: "Place 2 in Where to go with children", Lines: []components.PaneLine{{Text: "12 January – 11 February, 240"}, {Text: "Offered yesterday, 17:52"}}, Under: insert("Insert price and terms", "Second place, 12 January to 11 February, 240 a month.", "place-2")},
@@ -154,7 +161,7 @@ func inboxOffers() []components.PaneItem {
 
 func inboxPeople() []components.Contact {
 	return []components.Contact{
-		{Name: inboxCustomer, Role: "owner", Links: []components.TextLink{{Label: "+1 555 0100", Href: "tel:+15550100"}, {Label: "dana@pottery.example", Href: "mailto:dana@pottery.example"}}},
+		{Name: inboxCustomer, Role: "owner", Links: []components.TextLink{{Label: "+1 555 0100", Href: inboxCall}, {Label: "dana@pottery.example", Href: "mailto:dana@pottery.example"}}},
 		{Name: "Lee Park", Role: "accounts"},
 	}
 }

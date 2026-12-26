@@ -38,12 +38,12 @@ templ InboxQueue(d inboxData) {
 
 templ InboxTalk(d inboxData) {
 	@components.PaneHead(components.PaneHeadOpts{
-		Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true,
+		Title: inboxCompany, Sub: inboxCustomer, State: "waits 3 h", Late: true,
 		Back: inboxPath, BackLabel: "Conversations", Aside: "Customer",
 		Fact: components.TextLink{Label: "Place 5 to 14 January, 19 days", Href: "#placements"},
 	}) {
 		@components.PostButton(components.PostButtonOpts{Label: "No answer needed", Variant: components.VariantSecondary, Size: components.SizeSm, Post: d.post(inboxSendPath), Attrs: components.At(components.PaneSeveral)})
-		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100", Attrs: components.At(components.PaneOne)})
+		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall, Attrs: components.At(components.PaneOne)})
 	}
 	@components.ThreadView(inboxThread(d))
 	@components.ComposerView(inboxComposer(d))
@@ -56,7 +56,7 @@ templ InboxTalk(d inboxData) {
 	@components.Sheet(components.SheetOpts{ID: "follow", Title: "Write again", Close: "Close"}) {
 		@components.QuickPicks(inboxDates(d, "Write again: 29 November, 10:00"))
 	}
-	@components.Sheet(components.SheetOpts{ID: "date", Title: "Pick a date", Close: "Close"}) {
+	@components.Sheet(components.SheetOpts{ID: "pick-date", Title: "Pick a date", Close: "Close"}) {
 		<form method="post" action={ inboxSendPath }>
 			<input type="hidden" name={ components.CSRFField } value={ d.Token }/>
 			@components.Input(components.InputOpts{ID: "at", Name: "at", Type: "date"})
@@ -65,7 +65,7 @@ templ InboxTalk(d inboxData) {
 			}
 		</form>
 	}
-	@components.Sheet(components.SheetOpts{ID: "offer", Title: "Offer", Close: "Close"}) {
+	@components.Sheet(components.SheetOpts{ID: inboxOffer, Title: "Offer", Close: "Close"}) {
 		@components.PaneSection(components.PaneSectionOpts{}) {
 			@components.PaneItems(inboxOffers())
 		}
@@ -76,9 +76,9 @@ templ InboxTalk(d inboxData) {
 			{Label: "Ask for billing details", Attrs: components.InsertText("reply", "Please send your billing details.")},
 		})
 	}
-	@components.Sheet(components.SheetOpts{ID: "more", Title: "Harbour Pottery Studio", Close: "Close"}) {
+	@components.Sheet(components.SheetOpts{ID: "more", Title: inboxCompany, Close: "Close"}) {
 		@components.ActionList("", []components.ActionItem{
-			{Label: "Note", Detail: "not sent", Icon: components.IconNote, Attrs: components.WriteNote("composer")},
+			{Label: "Internal note", Detail: "not sent", Icon: components.IconNote, Attrs: components.WriteNote("composer")},
 			{Label: "No answer needed", Icon: components.IconSettle, Post: inboxAction(d)},
 		})
 		@components.ActionList("", []components.ActionItem{
@@ -92,13 +92,13 @@ templ InboxSteps() {
 	@components.PickBar() {
 		@components.Pick(components.PickOpts{Sheet: "stage", Label: "Stage", Value: inboxStage, Tone: components.TonePurple})
 		@components.Pick(components.PickOpts{Sheet: "follow", Label: "Write again", Value: "29 Nov"})
-		@components.Quiet(components.QuietOpts{Label: "Offer", Sheet: "offer", Main: true})
+		@components.Quiet(components.QuietOpts{Label: "Offer", Sheet: inboxOffer, Main: true})
 	}
 }
 
 templ InboxCustomer(d inboxData) {
-	@components.PaneHead(components.PaneHeadOpts{Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true, Back: "#" + components.SplitMainID, BackLabel: "Conversation"}) {
-		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100"})
+	@components.PaneHead(components.PaneHeadOpts{Title: inboxCompany, Sub: inboxCustomer, State: "waits 3 h", Late: true, Back: "#" + components.SplitMainID, BackLabel: "Conversation"}) {
+		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall})
 	}
 	@components.PaneBody() {
 		@components.PaneSection(components.PaneSectionOpts{Title: "Deal", LinkLabel: "Request 214", Href: "#"}) {
