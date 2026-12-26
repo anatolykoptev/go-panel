@@ -1269,7 +1269,7 @@ a.list-title:hover{text-decoration:underline}
 	.crm-table[data-stack=figures] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 	/* The rows are already inside a container: a hairline divides them, they
 	   draw no card of their own. */
-	.crm-table[data-stack=figures] tbody tr{display:flex;flex-wrap:wrap;column-gap:.75rem;margin:0;padding:.5rem 0;background:transparent;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0}
+	.crm-table[data-stack=figures] tbody tr{display:flex;flex-wrap:wrap;column-gap:.75rem;margin:0;padding:.75rem 1rem;background:transparent;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0}
 	.crm-table[data-stack=figures] tbody tr:last-child{border-bottom:0}
 	/* :root and tr> outrank a skin's cell padding. */
 	:root .crm-table[data-stack=figures] tr>td,:root .crm-table[data-stack=figures] tr>td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
