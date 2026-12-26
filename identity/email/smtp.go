@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
@@ -118,9 +119,16 @@ func (s *SMTPSender) SendWithReplyTo(_ context.Context, to, replyTo, subject, ht
 		return err
 	}
 
+	_, err = s.deliver(to, msg)
+	return err
+}
+
+// deliver runs one TLS session that hands msg to the server for to. accepted says the server took the message
+// (the DATA block was acknowledged), whatever happened afterwards.
+func (s *SMTPSender) deliver(to string, msg []byte) (accepted bool, err error) {
 	c, encrypted, err := s.dial(s.cfg)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer func() { _ = c.Close() }()
 
@@ -129,37 +137,37 @@ func (s *SMTPSender) SendWithReplyTo(_ context.Context, to, replyTo, subject, ht
 		// cleartext. If the server does not advertise STARTTLS (or a MITM stripped
 		// the advertisement), fail closed instead of falling back to plaintext.
 		if ok, _ := c.Extension("STARTTLS"); !ok {
-			return errors.New("identity/email: server does not support STARTTLS; refusing to send over cleartext")
+			return false, errors.New("identity/email: server does not support STARTTLS; refusing to send over cleartext")
 		}
 		if err := c.StartTLS(tlsConfigFor(s.cfg.Host)); err != nil {
-			return fmt.Errorf("identity/email: starttls: %w", err)
+			return false, fmt.Errorf("identity/email: starttls: %w", err)
 		}
 	}
 
 	if s.cfg.Username != "" {
 		auth := smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)
 		if err := c.Auth(auth); err != nil {
-			return fmt.Errorf("identity/email: auth: %w", err)
+			return false, fmt.Errorf("identity/email: auth: %w", err)
 		}
 	}
 	if err := c.Mail(s.cfg.From); err != nil {
-		return fmt.Errorf("identity/email: mail: %w", err)
+		return false, fmt.Errorf("identity/email: mail: %w", err)
 	}
 	if err := c.Rcpt(to); err != nil {
-		return fmt.Errorf("identity/email: rcpt: %w", err)
+		return false, fmt.Errorf("identity/email: rcpt: %w", err)
 	}
 	w, err := c.Data()
 	if err != nil {
-		return fmt.Errorf("identity/email: data: %w", err)
+		return false, fmt.Errorf("identity/email: data: %w", err)
 	}
 	if _, err := w.Write(msg); err != nil {
 		_ = w.Close()
-		return fmt.Errorf("identity/email: write: %w", err)
+		return false, afterData("write", err)
 	}
 	if err := w.Close(); err != nil {
-		return fmt.Errorf("identity/email: close data: %w", err)
+		return false, afterData("close data", err)
 	}
-	return c.Quit()
+	return true, c.Quit()
 }
 
 const crlf = "\r\n"
@@ -213,6 +221,13 @@ const boundaryBytes = 16
 // header injection (RFC 5322 section 2.2). This is defense-in-depth behind
 // validEmail. replyTo goes through the same guard.
 func buildMessage(from, to, replyTo, subject, htmlBody, textBody string) ([]byte, error) {
+	return composeMessage(from, Message{To: to, ReplyTo: replyTo, Subject: subject, HTML: htmlBody, Text: textBody}, false)
+}
+
+// composeMessage is buildMessage with the threading headers of m. encoded writes the bodies as quoted-printable,
+// which keeps every line within SMTP's 998 octets whatever a person typed, and leaves out an empty HTML part.
+func composeMessage(from string, m Message, encoded bool) ([]byte, error) {
+	to, replyTo, subject, htmlBody, textBody := m.To, m.ReplyTo, m.Subject, m.HTML, m.Text
 	for _, h := range []string{from, to, replyTo, subject} {
 		if strings.ContainsAny(h, "\r\n") {
 			return nil, errors.New("identity/email: header value contains CR/LF")
@@ -236,18 +251,42 @@ func buildMessage(from, to, replyTo, subject, htmlBody, textBody string) ([]byte
 	}
 	sb.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", subject) + crlf)
 	sb.WriteString("Date: " + nowFn().Format(time.RFC1123Z) + crlf)
-	sb.WriteString("Message-ID: <" + hex.EncodeToString(id) + "@" + fromDomain(from) + ">" + crlf)
+	messageID := m.MessageID
+	if messageID == "" {
+		messageID = "<" + hex.EncodeToString(id) + "@" + fromDomain(from) + ">"
+	}
+	sb.WriteString("Message-ID: " + messageID + crlf)
+	if m.InReplyTo != "" {
+		sb.WriteString("In-Reply-To: " + m.InReplyTo + crlf)
+	}
+	if refs := strings.Fields(m.References); len(refs) > 0 {
+		sb.WriteString("References: " + strings.Join(refs, crlf+" ") + crlf) // folded: one id a line
+	}
 	sb.WriteString("MIME-Version: 1.0" + crlf)
+
+	part := func(kind, body string) {
+		sb.WriteString("Content-Type: text/" + kind + "; charset=UTF-8" + crlf)
+		if !encoded {
+			sb.WriteString(crlf + body)
+			return
+		}
+		sb.WriteString("Content-Transfer-Encoding: quoted-printable" + crlf + crlf)
+		qp := quotedprintable.NewWriter(&sb)
+		_, _ = qp.Write([]byte(body)) // a strings.Builder never fails
+		_ = qp.Close()
+	}
+	if encoded && htmlBody == "" {
+		part("plain", textBody)
+		sb.WriteString(crlf)
+		return []byte(sb.String()), nil
+	}
 	sb.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"" + crlf + crlf)
-
 	sb.WriteString("--" + boundary + crlf)
-	sb.WriteString("Content-Type: text/plain; charset=UTF-8" + crlf + crlf)
-	sb.WriteString(textBody + crlf + crlf)
-
+	part("plain", textBody)
+	sb.WriteString(crlf + crlf)
 	sb.WriteString("--" + boundary + crlf)
-	sb.WriteString("Content-Type: text/html; charset=UTF-8" + crlf + crlf)
-	sb.WriteString(htmlBody + crlf + crlf)
-
+	part("html", htmlBody)
+	sb.WriteString(crlf + crlf)
 	sb.WriteString("--" + boundary + "--" + crlf)
 	return []byte(sb.String()), nil
 }
