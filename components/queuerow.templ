@@ -11,6 +11,30 @@ type RowAction struct {
 	Variant Variant
 	Href    string
 	Post    *PostAction
+	// Attrs go on the link or the submit button (see InsertText). The row owns
+	// class, type and href.
+	Attrs templ.Attributes
+}
+
+var rowActionOwned = map[string]bool{"class": true, "type": true, "href": true}
+
+func rowActionAttrs(a RowAction) templ.Attributes {
+	return mergeAttrs(nil, a.Attrs, rowActionOwned)
+}
+
+// quietAction draws a RowAction as bold text without a frame, for a control inside
+// running content. The Variant does not apply.
+templ quietAction(a RowAction) {
+	if a.Post != nil {
+		<form class="gp-post" method="post" action={ a.Post.URL } { enhancedAttrs(*a.Post)... }>
+			@postFields(*a.Post)
+			<button type="submit" class="gp-quiet" { rowActionAttrs(a)... }>{ a.Label }</button>
+		</form>
+	} else if a.Href != "" {
+		<a class="gp-quiet" href={ a.Href } { rowActionAttrs(a)... }>{ a.Label }</a>
+	} else {
+		<button type="button" class="gp-quiet" { rowActionAttrs(a)... }>{ a.Label }</button>
+	}
 }
 
 // QueueRow is one item of an action queue. Rows are a list, never a table: each
@@ -32,6 +56,8 @@ type QueueRow struct {
 	Href     string
 	// Secondary is the one line of context under the title.
 	Secondary string
+	// Alert is a second line in the danger colour: what is wrong with the item.
+	Alert string
 	// Actions: at most three are rendered.
 	Actions []RowAction
 }
@@ -86,6 +112,9 @@ templ QueueRowView(r QueueRow) {
 			if r.Secondary != "" {
 				<div class="queue-secondary">{ r.Secondary }</div>
 			}
+			if r.Alert != "" {
+				<div class="queue-alert">{ r.Alert }</div>
+			}
 		</div>
 		if len(r.Actions) > 0 {
 			<div class="queue-actions">
@@ -93,10 +122,10 @@ templ QueueRowView(r QueueRow) {
 					if a.Post != nil {
 						<form method="post" action={ a.Post.URL } { postAttrs(*a.Post, "closest .queue-row")... }>
 							@postFields(*a.Post)
-							<button type="submit" class={ btnClass(a.Variant) }>{ a.Label }</button>
+							<button type="submit" class={ btnClass(a.Variant) } { rowActionAttrs(a)... }>{ a.Label }</button>
 						</form>
 					} else {
-						<a class={ btnClass(a.Variant) } href={ a.Href }>{ a.Label }</a>
+						<a class={ btnClass(a.Variant) } href={ a.Href } { rowActionAttrs(a)... }>{ a.Label }</a>
 					}
 				}
 			</div>

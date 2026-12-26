@@ -1,0 +1,229 @@
+package components
+
+// LineKind says what a line of a Thread is. The zero value is a message.
+type LineKind int
+
+const (
+	LineMessage LineKind = iota
+	// LineDay separates days: only Body is read.
+	LineDay
+	// LineEvent is something that happened, not something said: Body, and Actions
+	// when it can be taken back.
+	LineEvent
+)
+
+// LineSide says whose message it is. The zero value is the other side.
+type LineSide int
+
+const (
+	SideTheirs LineSide = iota
+	SideOurs
+	// SideNote is our own note that the other side does not see. It never looks
+	// like a message to them.
+	SideNote
+)
+
+// ThreadLine is one line of a Thread, oldest first.
+type ThreadLine struct {
+	// ID, when set, becomes the DOM id of the line.
+	ID   string
+	Kind LineKind
+	Side LineSide
+	// Author and Via, the channel ("Email"), are printed on the first line of a run:
+	// messages in a row by one person on one channel. On a note Via says who sees it.
+	Author, Via string
+	// Title is an optional first line in bold (a subject). Body is plain text; line
+	// breaks are kept. Links stand under it.
+	Title, Body string
+	Links       []TextLink
+	// Href, on a LineEvent, leads to what it is about.
+	Href string
+	// Time is shown inside the bubble; DateTime is its machine form.
+	Time, DateTime string
+	// State is a word under the bubble ("Read"). Failed marks a message that did not
+	// leave: its bubble and State take the danger colour.
+	State  string
+	Failed bool
+	// Actions stand beside a LineEvent ("Undo") or under a message ("Retry"), drawn
+	// quiet; the Variant does not apply.
+	Actions []RowAction
+}
+
+// ThreadLabels is the screen-reader text that says whose message a line is. Zero
+// values fall back to English; set all three for another language.
+type ThreadLabels struct {
+	Theirs, Ours, Note string
+}
+
+func (l ThreadLabels) of(s LineSide) string {
+	text, def := l.Theirs, "Received"
+	switch s {
+	case SideOurs:
+		text, def = l.Ours, "Sent"
+	case SideNote:
+		text, def = l.Note, "Internal note"
+	}
+	if text == "" {
+		return def
+	}
+	return text
+}
+
+// Thread is a conversation.
+type Thread struct {
+	// ID is the DOM id of the lines, the part a refresh replaces.
+	ID string
+	// Label names the conversation.
+	Label  string
+	Lines  []ThreadLine
+	Labels ThreadLabels
+	// MoreHref and MoreLabel are the link above the first line, when there is more.
+	MoreHref, MoreLabel string
+	MoreAttrs           templ.Attributes
+	// Attrs go on the lines: hx-get, hx-trigger and hx-swap="outerHTML" for a
+	// refresh that answers with ThreadLines. Thread owns class and id.
+	Attrs templ.Attributes
+}
+
+var threadOwned = map[string]bool{"class": true, "id": true}
+
+// threadLine is a ThreadLine with what its neighbours decide.
+type threadLine struct {
+	ThreadLine
+	first, last bool
+}
+
+// threadRuns marks the first and last message of each run.
+func threadRuns(lines []ThreadLine) []threadLine {
+	out := make([]threadLine, len(lines))
+	for i, l := range lines {
+		out[i] = threadLine{
+			ThreadLine: l,
+			first:      i == 0 || !sameRun(lines[i-1], l),
+			last:       i == len(lines)-1 || !sameRun(l, lines[i+1]),
+		}
+	}
+	return out
+}
+
+func sameRun(a, b ThreadLine) bool {
+	return a.Kind == LineMessage && b.Kind == LineMessage &&
+		a.Side == b.Side && a.Author == b.Author && a.Via == b.Via
+}
+
+func sideName(s LineSide) string {
+	switch s {
+	case SideOurs:
+		return "ours"
+	case SideNote:
+		return "note"
+	default:
+		return "theirs"
+	}
+}
+
+func threadAttrs(t Thread) templ.Attributes {
+	own := templ.Attributes{}
+	if t.ID != "" {
+		own["id"] = t.ID
+	}
+	return mergeAttrs(own, t.Attrs, threadOwned)
+}
+
+// ThreadView is a conversation that opens at its newest line and scrolls inside
+// its pane. The scroller is laid out from the bottom, so a new line, a refresh or
+// older lines added above never move what the reader is looking at, without a
+// script. It is a log: a screen reader hears the lines that a refresh adds.
+templ ThreadView(t Thread) {
+	<div class="gp-thread" role="log" aria-label={ t.Label } tabindex="0">
+		@ThreadLines(t)
+	</div>
+}
+
+// ThreadLines is the inside of a ThreadView: what a refresh answers with.
+templ ThreadLines(t Thread) {
+	<ol class="gp-thread-lines" { threadAttrs(t)... }>
+		if t.MoreHref != "" {
+			<li class="gp-line-more">
+				<a href={ t.MoreHref } { mergeAttrs(nil, t.MoreAttrs, rowActionOwned)... }>{ t.MoreLabel }</a>
+			</li>
+		}
+		for _, l := range threadRuns(t.Lines) {
+			@threadLineView(l, t.Labels)
+		}
+	</ol>
+}
+
+templ threadLineView(l threadLine, labels ThreadLabels) {
+	switch l.Kind {
+		case LineDay:
+			<li class="gp-line-day">{ l.Body }</li>
+		case LineEvent:
+			<li
+				class="gp-line-event"
+				if l.ID != "" {
+					id={ l.ID }
+				}
+			>
+				@textLink(TextLink{Label: l.Body, Href: l.Href})
+				@lineActions(l.Actions)
+			</li>
+		default:
+			<li
+				class="gp-line"
+				data-side={ sideName(l.Side) }
+				if l.ID != "" {
+					id={ l.ID }
+				}
+				data-first?={ l.first }
+				data-last?={ l.last }
+				data-failed?={ l.Failed }
+			>
+				<span class="gp-sr">{ labels.of(l.Side) }</span>
+				if l.first {
+					if l.Author != "" || l.Via != "" {
+						<p class="gp-line-by">
+							<strong>{ l.Author }</strong>
+							if l.Via != "" {
+								<span>{ l.Via }</span>
+							}
+						</p>
+					}
+				} else if l.Author != "" {
+					<span class="gp-sr">{ l.Author }</span>
+				}
+				<div class="gp-bubble">
+					if l.Title != "" {
+						<strong>{ l.Title }</strong>
+					}
+					<span class="gp-bubble-text">{ l.Body }</span>
+					for _, t := range l.Links {
+						<span class="gp-bubble-link">
+							@textLink(t)
+						</span>
+					}
+					if l.Time != "" {
+						<time
+							if l.DateTime != "" {
+								datetime={ l.DateTime }
+							}
+						>{ l.Time }</time>
+					}
+				</div>
+				if l.State != "" {
+					<p class="gp-line-state">{ l.State }</p>
+				}
+				@lineActions(l.Actions)
+			</li>
+	}
+}
+
+templ lineActions(actions []RowAction) {
+	if len(actions) > 0 {
+		<span class="gp-line-actions">
+			for _, a := range actions {
+				@quietAction(a)
+			}
+		</span>
+	}
+}

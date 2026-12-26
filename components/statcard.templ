@@ -102,7 +102,7 @@ templ statCardBody(c StatCard) {
 	<div class="stat-value">
 		{ c.Value }
 		if c.Trend != TrendNone && c.Delta != "" {
-			<span class={ "delta", trendClass(c.Trend) }>{ trendGlyph(c.Trend) }{ c.Delta }</span>
+			<span class={ "delta", trendClass(c.Trend) }>{ trendGlyph(c.Trend) + "\u00a0" + c.Delta }</span>
 		}
 	</div>
 	if len(c.Spark) > 0 {

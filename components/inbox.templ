@@ -1,0 +1,76 @@
+package components
+
+// PaneSearchOpts declares one PaneSearch: a GET form with one search field.
+type PaneSearchOpts struct {
+	Action string
+	// Label names the field and is its placeholder.
+	Label       string
+	Name, Value string
+	// Fields are carried along, such as the current view.
+	Fields []HiddenField
+	// Attrs are extra attributes of the form (hx-*).
+	Attrs templ.Attributes
+}
+
+var paneSearchOwned = map[string]bool{"class": true, "role": true, "method": true, "action": true}
+
+// PaneSearch is the search field at the top of a list. Enter submits it.
+templ PaneSearch(o PaneSearchOpts) {
+	<form class="gp-pane-search" role="search" method="get" action={ o.Action } { mergeAttrs(nil, o.Attrs, paneSearchOwned)... }>
+		for _, f := range o.Fields {
+			<input type="hidden" name={ f.Name } value={ f.Value }/>
+		}
+		@Icon(IconSearch)
+		<input type="search" name={ o.Name } value={ o.Value } aria-label={ o.Label } placeholder={ o.Label } autocomplete="off" enterkeyhint="search"/>
+	</form>
+}
+
+// InboxRow is one conversation in an InboxList.
+type InboxRow struct {
+	// ID, when set, becomes the DOM id of the row.
+	ID, Href, Title string
+	// Time stands at the end of the title's line: how long the other side waits
+	// ("3 h"), when to write again ("yesterday"), when the last message came. Late
+	// gives it the warning colour, TimeLabel is what a screen reader says before it
+	// ("waiting").
+	Time, TimeLabel string
+	Late            bool
+	// Preview is one line of the last message, Meta one quiet line under it.
+	Preview, Meta string
+	// Current marks the open conversation.
+	Current bool
+}
+
+// InboxList is the list pane of an inbox. The caller sets the order.
+templ InboxList(label string, rows []InboxRow) {
+	<ul class="gp-inbox" aria-label={ label }>
+		for _, r := range rows {
+			<li
+				if r.ID != "" {
+					id={ r.ID }
+				}
+			>
+				<a
+					href={ r.Href }
+					if r.Current {
+						aria-current="true"
+					}
+				>
+					<strong>{ r.Title }</strong>
+					if r.Time != "" {
+						<span class={ "gp-inbox-time", templ.KV("gp-late", r.Late) }>
+							if r.TimeLabel != "" {
+								<span class="gp-sr">{ r.TimeLabel }</span>
+							}
+							{ r.Time }
+						</span>
+					}
+					<span class="gp-inbox-preview">{ r.Preview }</span>
+					if r.Meta != "" {
+						<small>{ r.Meta }</small>
+					}
+				</a>
+			</li>
+		}
+	</ul>
+}

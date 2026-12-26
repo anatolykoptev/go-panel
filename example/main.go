@@ -235,6 +235,7 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 	resource.Register(p, archiveResource())
 
 	mountShowcase(p)
+	mountInbox(p)
 	role := ""
 	if settings.Store != nil {
 		role = auth.RoleOwner

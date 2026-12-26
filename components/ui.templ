@@ -16,6 +16,9 @@ const (
 	VariantPrimary
 	VariantGhost
 	VariantDanger
+	// VariantSoft is a tinted fill: the likely next step on a screen whose one
+	// filled button is taken (the send button of a Composer).
+	VariantSoft
 )
 
 // VariantDestructive is the Basecoat name for VariantDanger: the same value,
@@ -109,6 +112,7 @@ var variantAttr = map[Variant]string{
 	VariantPrimary:     "primary",
 	VariantGhost:       "ghost",
 	VariantDestructive: "destructive",
+	VariantSoft:        "soft",
 }
 
 // knownSizes is the validity set for Size: only these emit data-size, and the

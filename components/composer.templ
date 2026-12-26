@@ -1,0 +1,290 @@
+package components
+
+import (
+	"net/url"
+	"strconv"
+)
+
+// ComposerForm is one way to write: a field and its button, a form of its own.
+type ComposerForm struct {
+	Post PostAction
+	// FieldID and Name are the textarea's. A link to "#FieldID" leads to the field.
+	FieldID, Name string
+	// Label names the field; Placeholder is shown while it is empty.
+	Label, Placeholder string
+	Value              string
+	// MaxLength, when positive, is the browser's limit in UTF-16 units; the server
+	// has the last word.
+	MaxLength int
+	Submit    string
+	// Error is shown over the field; Value keeps what was typed.
+	Error string
+	// Attrs are extra attributes of the form (hx-*).
+	Attrs templ.Attributes
+}
+
+// ComposerChannel is one way to deliver a message.
+type ComposerChannel struct {
+	Value, Label string
+	Selected     bool
+	// Placeholder, when set, stands in the empty field while the channel is chosen.
+	Placeholder string
+	// Letter marks a channel of longer messages: the Subject shows, Enter breaks the
+	// line and Ctrl or Cmd with Enter sends.
+	Letter bool
+	// Disabled shows the channel without letting it be chosen; Reason says why, in a
+	// line under the row.
+	Disabled bool
+	Reason   string
+}
+
+// ComposerSubject is the first line of a letter.
+type ComposerSubject struct{ Name, Label, Value string }
+
+// Composer writes to the other side and, with Note, to ourselves. The two are
+// separate forms with their own field, address and button: a note is never one
+// forgotten switch away from being sent. Every other part is a slot of its own and
+// may be left out.
+type Composer struct {
+	// ID is the DOM id of the composer and the prefix of its controls.
+	ID      string
+	Message ComposerForm
+	Note    *ComposerForm
+	// NoteLabel switches to the note, ReplyLabel back to the message on a phone.
+	NoteLabel, ReplyLabel string
+	// Channels are the ways to deliver, under the form field ChannelName. ToLabel and
+	// To stand before them ("To:", a name). On a phone one chip says both and opens
+	// the same choice as a sheet titled ChannelsLabel. None draws no choice.
+	Channels                   []ComposerChannel
+	ChannelName, ChannelsLabel string
+	ToLabel, To                string
+	Subject                    *ComposerSubject
+	// Tools help to write a message, such as ready answers (a Quiet per tool). They
+	// hide while a note is written.
+	Tools templ.Component
+	// Steps is a PickBar over the field while the aside that also holds these steps
+	// is folded. On a phone it gives way to the channel and the tools as soon as the
+	// field is in use.
+	Steps templ.Component
+	// Strip is one question over the composer, such as QuickPicks after sending. On a
+	// phone it takes the place of Steps.
+	Strip templ.Component
+	// MoreSheet is the Sheet a plus button beside the field opens on a phone;
+	// MoreLabel is its name.
+	MoreSheet, MoreLabel string
+	// Hint is a quiet line beside the button, for a keyboard ("Enter sends");
+	// LetterHint replaces it on a Letter channel.
+	Hint, LetterHint string
+}
+
+func (c Composer) noteID() string    { return c.ID + "-to-note" }
+func (c Composer) messageID() string { return c.ID + "-message" }
+
+func (c Composer) channelID(i int) string { return c.ID + "-to-" + strconv.Itoa(i) }
+
+// chosen is the index of the channel in force, -1 when none can be used.
+func (c Composer) chosen() int {
+	first := -1
+	for i, ch := range c.Channels {
+		if ch.Disabled {
+			continue
+		}
+		if ch.Selected {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
+}
+
+func (c Composer) chosenText() string {
+	i := c.chosen()
+	switch {
+	case i < 0:
+		return ""
+	case c.To == "":
+		return c.Channels[i].Label
+	default:
+		return c.To + " · " + c.Channels[i].Label
+	}
+}
+
+// message is the message form with the placeholder of the channel in force.
+func (c Composer) message() ComposerForm {
+	f := c.Message
+	if i := c.chosen(); i >= 0 && c.Channels[i].Placeholder != "" {
+		f.Placeholder = c.Channels[i].Placeholder
+	}
+	return f
+}
+
+// check is the attribute of a button that turns on the switch with this id and
+// moves to its field.
+func check(id string) templ.Attributes { return templ.Attributes{"data-gp-check": id} }
+
+func composerFieldAttrs(f ComposerForm) templ.Attributes {
+	a := templ.Attributes{}
+	if f.MaxLength > 0 {
+		a["maxlength"] = strconv.Itoa(f.MaxLength)
+	}
+	if f.Error != "" {
+		a["aria-invalid"] = "true"
+		a["aria-describedby"] = fieldErrorID(f.FieldID)
+	}
+	return a
+}
+
+// ComposerView is the foot of a conversation. The field grows with the text. On a
+// device with a mouse Enter sends and Shift+Enter breaks the line; on a phone
+// Enter breaks the line. Without a script it is a plain form.
+templ ComposerView(c Composer) {
+	<div class="gp-composer" id={ c.ID }>
+		if c.Strip != nil {
+			<div class="gp-composer-strip">
+				@c.Strip
+			</div>
+		}
+		if c.Steps != nil {
+			<div class="gp-composer-steps">
+				@c.Steps
+			</div>
+		}
+		if len(c.Channels) > 0 || c.Note != nil || c.Tools != nil {
+			<div class="gp-composer-to">
+				if len(c.Channels) > 0 {
+					@composerChannels(c)
+				}
+				if c.Note != nil {
+					@composerNoteSwitch(c)
+				}
+				if c.Tools != nil {
+					<div class="gp-composer-tools">
+						@c.Tools
+					</div>
+				}
+			</div>
+		}
+		<div class="gp-composer-line">
+			if c.MoreSheet != "" {
+				@IconButton(IconButtonOpts{Icon: IconPlus, Label: c.MoreLabel, Attrs: SheetTarget(c.MoreSheet)})
+			}
+			@composerForm(c.message(), c.messageID(), &c)
+			if c.Note != nil {
+				@composerForm(*c.Note, c.ID+"-note", nil)
+			}
+		</div>
+	</div>
+}
+
+func whyID(inputID string) string { return inputID + "-why" }
+
+// why ties a disabled channel to the sentence that says why it is off.
+func (ch ComposerChannel) why(inputID string) templ.Attributes {
+	if !ch.Disabled || ch.Reason == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-describedby": whyID(inputID)}
+}
+
+templ composerChannels(c Composer) {
+	if c.To != "" {
+		<span class="gp-composer-who">
+			{ c.ToLabel }
+			<strong>{ c.To }</strong>
+		</span>
+	}
+	if t := c.chosenText(); t != "" {
+		<button type="button" class="gp-pick" popovertarget={ c.ID + "-channels" } data-gp-chosen={ c.To }>
+			<span>{ t }</span>
+			@Icon(IconDown)
+		</button>
+	}
+	<fieldset class="gp-composer-channels" id={ c.ID + "-channels" } popover="auto" tabindex="-1">
+		<legend>{ c.ChannelsLabel }</legend>
+		for i, ch := range c.Channels {
+			<label>
+				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() } disabled?={ ch.Disabled } { ch.why(c.channelID(i))... } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder }/>
+				<span class="gp-chip">{ ch.Label }</span>
+			</label>
+		}
+		for i, ch := range c.Channels {
+			if ch.Disabled && ch.Reason != "" {
+				<p class="gp-composer-why" id={ whyID(c.channelID(i)) }>{ ch.Reason }</p>
+			}
+		}
+	</fieldset>
+}
+
+templ composerNoteSwitch(c Composer) {
+	<label class="gp-composer-note">
+		if i := c.chosen(); i >= 0 {
+			<input class="gp-sr" id={ c.noteID() } data-gp-note type="radio" form={ c.messageID() } name={ c.ChannelName } value=""/>
+		} else {
+			<input class="gp-sr" id={ c.noteID() } data-gp-note type="checkbox"/>
+		}
+		<span class="gp-chip">{ c.NoteLabel }</span>
+	</label>
+	if i := c.chosen(); i >= 0 {
+		<span class="gp-composer-noting">
+			<span>{ c.Note.Label }</span>
+			<button type="button" { check(c.channelID(i))... }>{ c.ReplyLabel }</button>
+		</span>
+	}
+}
+
+templ composerForm(f ComposerForm, id string, message *Composer) {
+	<form id={ id } method="post" action={ f.Post.URL } data-note?={ message == nil } { formAttrs(f.Post, f.Attrs)... }>
+		@postFields(f.Post)
+		if f.Error != "" {
+			<p class="gp-composer-error" id={ fieldErrorID(f.FieldID) } role="alert">{ f.Error }</p>
+		}
+		if message != nil && message.Subject != nil {
+			<label class="gp-composer-subject">
+				<span>{ message.Subject.Label }</span>
+				<input type="text" name={ message.Subject.Name } value={ message.Subject.Value } autocomplete="off"/>
+			</label>
+		}
+		<textarea id={ f.FieldID } name={ f.Name } rows="1" required aria-label={ f.Label } placeholder={ f.Placeholder } data-gp-enter { composerFieldAttrs(f)... }>{ textareaValue(f.Value) }</textarea>
+		<div class="gp-composer-bar">
+			if message != nil {
+				<small>{ message.Hint }</small>
+				if message.LetterHint != "" {
+					<small data-letter>{ message.LetterHint }</small>
+				}
+			}
+			<button class="btn" type="submit" data-variant="primary" aria-label={ f.Submit }>
+				<span>{ f.Submit }</span>
+				if message != nil {
+					@Icon(IconSend)
+				} else {
+					@Icon(IconCheck)
+				}
+			</button>
+		</div>
+	</form>
+}
+
+// InsertText is the attributes that put a ready text into the field with this id,
+// at the cursor and never over what is typed, and move there. They never send. Put
+// them on a link whose Href does the same on the server, so it works without a
+// script. with are values for hidden fields the form already has (ComposerForm.Post
+// .Fields), such as what the text is about; emptying the field empties them.
+func InsertText(fieldID, text string, with ...HiddenField) templ.Attributes {
+	a := templ.Attributes{"data-gp-insert": fieldID, "data-gp-text": text}
+	if len(with) > 0 {
+		v := url.Values{}
+		for _, f := range with {
+			v.Set(f.Name, f.Value)
+		}
+		a["data-gp-with"] = v.Encode()
+	}
+	return a
+}
+
+// WriteNote is the attribute that switches the Composer with this id to its note,
+// for an item of its MoreSheet.
+func WriteNote(composerID string) templ.Attributes {
+	return check(composerID + "-to-note")
+}

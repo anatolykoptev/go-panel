@@ -55,6 +55,11 @@
 	--bg-surface:var(--bg-raised);
 	--text-muted:var(--text-secondary);
 	--text-label:var(--text-secondary);
+	--text-on-soft:var(--text-secondary);
+	--positive-signal:var(--positive);
+	--warning-signal:var(--warning);
+	--special-signal:var(--special);
+	--gp-vh:100dvh;
 	--accent-link:var(--accent-text);
 	--accent-glow:rgba(0,95,184,.08);
 	--accent-dim:var(--accent-soft);
@@ -166,6 +171,7 @@
 	--brand:#0078d4;
 	--brand-text:#4daafc;
 	--brand-soft:#04395e;
+	--text-on-soft:#b4c6d4;
 	--positive:#52d99a;--positive-bg:#113327;
 	--warning:#e8b04f;--warning-bg:#332711;
 	--negative:#f28b82;--negative-bg:#3a1d1a;

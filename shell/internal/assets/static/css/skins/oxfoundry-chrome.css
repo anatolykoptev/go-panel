@@ -16,7 +16,7 @@
 :root[data-skin=oxfoundry] .sidebar-profile{padding:.5rem .75rem .25rem}
 :root[data-skin=oxfoundry] .sidebar-profile-avatar{font-family:var(--font-sans);font-weight:600;text-transform:none}
 :root[data-skin=oxfoundry] .sidebar-tooltip{box-shadow:var(--shadow-pop)}
-:root[data-skin=oxfoundry] .pm7-card,:root[data-skin=oxfoundry] .stat-card,:root[data-skin=oxfoundry] .kpi-strip,:root[data-skin=oxfoundry] .crm-table,:root[data-skin=oxfoundry] .occ-board,:root[data-skin=oxfoundry] .occ-pos ul,:root[data-skin=oxfoundry] .fit-card,:root[data-skin=oxfoundry] .market-card,:root[data-skin=oxfoundry] .undo-toast{background:var(--bg-raised);border:0;border-radius:var(--radius-lg);box-shadow:none}
+:root[data-skin=oxfoundry] .pm7-card,:root[data-skin=oxfoundry] .stat-card,:root[data-skin=oxfoundry] .kpi-strip,:root[data-skin=oxfoundry] .crm-table,:root[data-skin=oxfoundry] .occ-board,:root[data-skin=oxfoundry] .occ-pos ul,:root[data-skin=oxfoundry] .fit-card,:root[data-skin=oxfoundry] .market-card,:root[data-skin=oxfoundry] .undo-toast,:root[data-skin=oxfoundry] .gp-split-panes{background:var(--bg-raised);border:0;border-radius:var(--radius-lg);box-shadow:none}
 :root[data-skin=oxfoundry] .stat-card{padding:1.5rem}
 :root[data-skin=oxfoundry] a.stat-card-link:hover{background:var(--bg-elevated);box-shadow:0 0 0 1px var(--brand)}
 :root[data-skin=oxfoundry] a.stat-card-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -42,10 +42,12 @@
 :root[data-skin=oxfoundry] .kpi-cell{padding:clamp(.75rem,3cqi,1.5rem)}
 :root[data-skin=oxfoundry] .row-sub,:root[data-skin=oxfoundry] .queue-meta,:root[data-skin=oxfoundry] .funnel-pct,:root[data-skin=oxfoundry] .occ-range,:root[data-skin=oxfoundry] .timeline-meta,:root[data-skin=oxfoundry] .job-detail-meta,:root[data-skin=oxfoundry] .market-disclaimer{font-family:var(--font-sans)}
 :root[data-skin=oxfoundry] .stat-value,:root[data-skin=oxfoundry] .kpi-value,:root[data-skin=oxfoundry] .kpi-delta,:root[data-skin=oxfoundry] .funnel-count,:root[data-skin=oxfoundry] .funnel-pct,:root[data-skin=oxfoundry] .delta,:root[data-skin=oxfoundry] .sidebar-count,:root[data-skin=oxfoundry] .occ-head,:root[data-skin=oxfoundry] .occ-range,:root[data-skin=oxfoundry] .fit-chip,:root[data-skin=oxfoundry] .suc-chip,:root[data-skin=oxfoundry] .ou-glyph{font-variant-numeric:tabular-nums}
+:root[data-skin=oxfoundry] :is(.gp-pane-title h1,.gp-pane-who h2){font-weight:600}
 :root[data-skin=oxfoundry] pre,:root[data-skin=oxfoundry] code,:root[data-skin=oxfoundry] kbd,:root[data-skin=oxfoundry] samp{font-family:var(--font-code)}
 :root[data-skin=oxfoundry] textarea.gp-form-json{font-family:var(--font-code)!important}
 :root[data-skin=oxfoundry] .funnel-count{font-family:var(--font-sans);font-weight:600}
 :root[data-skin=oxfoundry] .queue-row{padding:1.25rem 1.5rem;gap:1.5rem}
+:root[data-skin=oxfoundry] .group .queue-row{padding-left:0;padding-right:0}
 :root[data-skin=oxfoundry] .queue-title{font-size:.9375rem;font-weight:500}
 :root[data-skin=oxfoundry] .filter-bar{padding:0;background:transparent;border:0}
 :root[data-skin=oxfoundry] .filter-chip{padding:.3125rem .875rem;border:0;background:var(--bg-raised);font-size:.8125rem;color:var(--text-secondary)}
@@ -58,8 +60,8 @@
 :root[data-skin=oxfoundry] .queue-actions .btn-primary:hover,:root[data-skin=oxfoundry] .queue-actions .btn[data-variant=primary]:hover,:root[data-skin=oxfoundry] .crm-table .btn-primary:hover,:root[data-skin=oxfoundry] .crm-table .btn[data-variant=primary]:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=oxfoundry] .btn-secondary,:root[data-skin=oxfoundry] .btn[data-variant=secondary]{background:var(--bg-raised);color:var(--text-primary);border-color:var(--border)}
 :root[data-skin=oxfoundry] .btn-secondary:hover,:root[data-skin=oxfoundry] .btn[data-variant=secondary]:hover{background:var(--bg-elevated);border-color:var(--border-control)}
-:root[data-skin=oxfoundry] .btn.btn-soft{background:var(--brand-soft);color:var(--brand-text)}
-:root[data-skin=oxfoundry] .btn.btn-soft:hover{background:var(--brand-soft);filter:brightness(.96)}
+:root[data-skin=oxfoundry] .btn.btn-soft,:root[data-skin=oxfoundry] .btn.btn[data-variant=soft]{background:var(--brand-soft);color:var(--brand-text)}
+:root[data-skin=oxfoundry] .btn.btn-soft:hover,:root[data-skin=oxfoundry] .btn.btn[data-variant=soft]:hover{background:var(--brand-soft);filter:brightness(.96)}
 :root[data-skin=oxfoundry] .btn-ghost,:root[data-skin=oxfoundry] .btn[data-variant=ghost]{color:var(--brand-text)}
 :root[data-skin=oxfoundry] .btn:disabled,:root[data-skin=oxfoundry] .btn[aria-disabled="true"]{background:var(--bg-elevated);color:var(--text-muted);border-color:var(--border)}
 :root[data-skin=oxfoundry] input.pm7-input,:root[data-skin=oxfoundry] select.pm7-input,:root[data-skin=oxfoundry] textarea.pm7-input,:root[data-skin=oxfoundry] input.input:not([type=checkbox]),:root[data-skin=oxfoundry] select.select,:root[data-skin=oxfoundry] textarea.textarea{background-color:var(--bg-raised);border-color:var(--border-control);border-radius:var(--radius);color:var(--text-primary)}
@@ -81,4 +83,5 @@
 	:root[data-skin=oxfoundry] .btn{min-height:2.75rem}
 	:root[data-skin=oxfoundry] .btn-sm,:root[data-skin=oxfoundry] .btn[data-size=sm]{min-height:2.25rem}
 	:root[data-skin=oxfoundry] .queue-row{padding:1rem 1.25rem}
+	:root[data-skin=oxfoundry] .group .queue-row{padding-left:0;padding-right:0}
 }

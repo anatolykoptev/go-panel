@@ -214,6 +214,8 @@ on the left, use the right; do not rebuild it.
 | A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
 | Metric tiles; a slim metric strip | `components.Grid` + `StatCardView`; `components.KPIStrip` (cell `KPI`); both take `Href` to open the list behind the number; `components.Sparkline` for a bare trend line | Stat cards |
 | An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
+| A shared inbox: conversations, the open one, the customer | `components.SplitView` with `InboxList`, `ThreadView`, `ComposerView` and the pane parts | [Inbox pages](#inbox-pages--componentssplitview) |
+| A choice or a short form that opens from one control | `components.Sheet` with `ActionList` or `QuickPicks` | same |
 | A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
 | Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
 | A share of a total as a donut; rows scaled to a GIVEN total; counts over time | `components.RingView` (`Ring`), `BarListView` (`BarList`, `BarRow`), `ColumnsView` (`Columns`, `Column`) | [Charts](#charts--componentsring--barlist--columns) |
@@ -293,6 +295,15 @@ scroll region takes its name from `Label`, then `Caption`, then the first
 column label. Optional `Empty` and `Pager` components replace the translated
 empty message and supply navigation below the scroll area, respectively.
 Embedded tables have no automatic routes. Set `Row.Href` for a row link.
+
+A table whose rows are compared by their figures sets `PhoneFigures`. On a
+phone each row is then a card: the first cell, the right-aligned cells side by
+side with their column labels above, and the other cells below. Rows are divided
+by a hairline and draw no card of their own. The header row is visually hidden
+there. Resource lists ignore the field.
+`PhoneLabels` renames a column on the phone (by key; "" shows no label), and
+`gp-phone-only` marks words a cell needs there but not under a desktop heading.
+`QueueRow.Alert` is a second line in the danger colour.
 
 Cells render the first applicable choice in this order.
 
@@ -440,6 +451,8 @@ states the same severity with the whole element. No `rgba`.
 `Group(title, subtitle)` is the one container: a `--bg-raised` rounded panel
 (radius 14, **no border**), padding 24px (18px at ≤640px), the title a
 sentence-case heading and one muted subtitle line. Never nested.
+`ActionGroup(title, subtitle, action)` is the same panel with one link at the
+right of the title, for what is done with the section as a whole.
 
 `ListRow{Title, Href, Secondary, Value, Action}` is one row of the plain
 grouped list inside it: title (medium weight, becomes a link when `Href` is
@@ -658,6 +671,48 @@ the CSRF token comes from `Panel.CSRFToken(r)` (an empty token renders no
   dashboard. `Trend` is `TrendUp|Down|New|None` (arrow plus text plus colour).
 - **`Sparkline(values []int)`**: the bare inline-SVG trend line `StatCard.Spark`
   and `KPI.Spark` draw; oldest to newest, any length.
+
+### Inbox pages — `components.SplitView`
+
+A list, the open item and an aside, each scrolling on its own. The page itself never
+scrolls: the split view must be the direct child of `#content`, which then takes the
+height of the window.
+
+| Room (width of the split view) | What shows |
+|---|---|
+| under 44rem | one pane: the list, or with `Open` the item; the aside covers it |
+| from 44rem | list and item; the aside covers the item |
+| from 62rem | all three |
+
+- **The item is an address, the aside a fragment.** An open item is its own page
+  (`Open: true`). The folded aside is `#gp-aside`, or the id of a section in it, so
+  `PaneHeadOpts.Fact` can lead to that section. Both work without a script.
+- **On a laptop the sidebar starts as its rail** beside a split view, so that three
+  panes fit. The operator's own choice wins and nothing is stored.
+- **One filled button per screen: the composer's.** The likely next step is
+  `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
+- **Late is a word and a colour.** `Late` adds `--warning` to text that already says
+  how long. A tone in `PaneLine` puts a dot before a line that names the state.
+- **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
+  right on `--warning-bg` with its own words, never colour alone. Author and channel
+  stand once per run; a change of side, author, channel or day starts a new one. The
+  thread is laid out from its bottom, so it opens at the newest line. It is a
+  `role="log"`: after a refresh a screen reader hears only the lines that are new.
+  Every line also says whose it is in hidden text; `Thread.Labels` translates it.
+- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
+  drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
+  mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
+  Enter sends. A disabled channel says why. A form on its way takes no second
+  submit. In a pane under 30rem high the composer takes its phone form, and scrolls
+  from its bottom when even that does not fit, so the button stays in reach.
+- **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
+  and keeps the draft.
+- **Phone.** Controls are 44 px high. The row above the field shows the next steps,
+  and the channel and tools while the field is in use; Tab reaches both. Chips that do
+  not fit scroll sideways. Of three buttons in a `PaneFoot` the first is full width. A `Sheet`
+  with `Stay` remains open after a choice. A sheet closes when Tab leaves it.
+- **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
+  below 4.5:1 on `--brand-soft`.
 
 ### Lists on phones, emphasis, chip labels
 

@@ -151,8 +151,8 @@ func TestFunnel_BarsTextAndAria(t *testing.T) {
 		Note: "Conversion 13%",
 	}))
 	for _, want := range []string{
-		`class="funnel-bar tone-orange" style="width:100%;"`,
-		`class="funnel-bar tone-green" style="width:50%;"`,
+		`class="funnel-bar tone-orange" style="width:100%;min-width:3px;"`,
+		`class="funnel-bar tone-green" style="width:50%;min-width:3px;"`,
 		`class="funnel-bar tone-gray" style="width:0%;"`,
 		`role="img" aria-label="New: 4 (27%)"`,
 		`<span class="funnel-count">4</span><span class="funnel-pct">27%</span>`,
@@ -170,7 +170,7 @@ func TestFunnel_TinyNonZeroKeepsSliver(t *testing.T) {
 		{Label: "Big", Count: 1000, Tone: components.ToneBlue},
 		{Label: "Tiny", Count: 1, Tone: components.ToneRed},
 	}}))
-	if !strings.Contains(html, `tone-red" style="width:2%;"`) {
+	if !strings.Contains(html, `tone-red" style="width:0.1%;min-width:3px;"`) {
 		t.Errorf("tiny bar lost its sliver:\n%s", html)
 	}
 }
@@ -291,8 +291,8 @@ func TestKPIStrip_DeltaIsArrowTextAndColour(t *testing.T) {
 	}))
 	for _, want := range []string{
 		`class="kpi-strip"`, `class="kpi-label">Revenue`,
-		`class="kpi-delta kpi-delta-up"`, `↑12%`, `class="kpi-note"> vs Sep`,
-		`class="kpi-delta kpi-delta-down"`, `↓1 slot`, `class="sparkline`,
+		`class="kpi-delta kpi-delta-up"`, `↑ 12%`, `class="kpi-note"> vs Sep`,
+		`class="kpi-delta kpi-delta-down"`, `↓ 1 slot`, `class="sparkline`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q in:\n%s", want, html)

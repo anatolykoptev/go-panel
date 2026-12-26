@@ -44,7 +44,7 @@ func TestStatCardView_HrefWrapsCard(t *testing.T) {
 // Without Href the markup is byte-identical to the pre-Href card.
 func TestStatCardView_NoHrefUnchanged(t *testing.T) {
 	out := statCardHTML(t, components.StatCard{Label: "Seats", Value: "6 / 42", Delta: "1", Trend: components.TrendDown})
-	want := `<div class="stat-card"><div class="stat-label">Seats</div><div class="stat-value">6 / 42 <span class="delta delta-down">↓1</span></div></div>`
+	want := `<div class="stat-card"><div class="stat-label">Seats</div><div class="stat-value">6 / 42 <span class="delta delta-down">↓ 1</span></div></div>`
 	if out != want {
 		t.Errorf("markup drifted:\n got: %s\nwant: %s", out, want)
 	}

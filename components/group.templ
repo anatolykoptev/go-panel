@@ -49,6 +49,23 @@ templ Group(title, subtitle string) {
 	</section>
 }
 
+// ActionGroup is Group with one link at the right of its title: the thing to do
+// with the section as a whole. A POST action is not supported there.
+templ ActionGroup(title, subtitle string, action RowAction) {
+	<section class="group">
+		<div class="group-head">
+			<div>
+				<h3 class="group-title">{ title }</h3>
+				if subtitle != "" {
+					<p class="group-subtitle">{ subtitle }</p>
+				}
+			</div>
+			<a class={ btnClass(action.Variant) } href={ action.Href }>{ action.Label }</a>
+		</div>
+		{ children... }
+	</section>
+}
+
 // ListRows renders rows inside .list-rows.
 templ ListRows(rows []ListRow) {
 	<div class="list-rows" role="list">
@@ -78,10 +95,10 @@ templ ListRowView(r ListRow) {
 				if r.Action.Post != nil {
 					<form method="post" action={ r.Action.Post.URL } { postAttrs(*r.Action.Post, "closest .list-row")... }>
 						@postFields(*r.Action.Post)
-						<button type="submit" class={ btnClass(r.Action.Variant) }>{ r.Action.Label }</button>
+						<button type="submit" class={ btnClass(r.Action.Variant) } { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</button>
 					</form>
 				} else {
-					<a class={ btnClass(r.Action.Variant) } href={ r.Action.Href }>{ r.Action.Label }</a>
+					<a class={ btnClass(r.Action.Variant) } href={ r.Action.Href } { rowActionAttrs(*r.Action)... }>{ r.Action.Label }</a>
 				}
 				if r.Href != "" {
 					@rowChevronLink(r.Href)
