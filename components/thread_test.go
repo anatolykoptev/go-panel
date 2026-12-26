@@ -66,6 +66,24 @@ func TestThread_AuthorOncePerRun(t *testing.T) {
 	}
 }
 
+// TestThread_SaysWhoseItIs: colour and place are not the only signs of a side. Every
+// line says it in words, also inside a run and without an author or a channel.
+//
+// Falsification: render the words only on the first line of a run, or drop l.Labels.
+func TestThread_SaysWhoseItIs(t *testing.T) {
+	lines := []components.ThreadLine{{Body: "a"}, {Body: "b"}, {Side: components.SideOurs, Body: "c"}, {Side: components.SideNote, Body: "d"}, {Side: components.SideNote, Body: "e"}}
+	html := threadHTML(t, lines...)
+	for word, n := range map[string]int{"Received": 2, "Sent": 1, "Internal note": 2} {
+		if got := strings.Count(html, `<span class="gp-sr">`+word+`</span>`); got != n {
+			t.Errorf("%q stands on %d lines, want %d:\n%s", word, got, n, html)
+		}
+	}
+	html = render(t, components.ThreadView(components.Thread{Lines: lines, Labels: components.ThreadLabels{Theirs: "Recibido", Ours: "Enviado", Note: "Nota"}}))
+	if strings.Count(html, ">Recibido<") != 2 || strings.Count(html, ">Enviado<") != 1 || strings.Count(html, ">Nota<") != 2 || strings.Contains(html, "Sent") {
+		t.Errorf("the words are not the caller's:\n%s", html)
+	}
+}
+
 // TestThread_StateAndActions: the word under a message, a failed message and what can
 // be done about it.
 //
@@ -111,13 +129,18 @@ func TestThread_TextIsText(t *testing.T) {
 // TestThread_LinesAreARefresh: ThreadLines is exactly the part of ThreadView that a
 // refresh replaces, with the id and the attributes it needs to go on refreshing.
 //
-// Falsification: put threadAttrs on the outer region.
+// The log around them stays, so that a screen reader hears what a refresh adds.
+//
+// Falsification: put threadAttrs or role="log" on the other element.
 func TestThread_LinesAreARefresh(t *testing.T) {
 	th := components.Thread{ID: "lines", Label: "Messages", Lines: []components.ThreadLine{{Body: "hello"}}, MoreHref: "/c?before=7", MoreLabel: "Show earlier",
 		Attrs: map[string]any{"hx-get": "/c/lines", "class": "other", "id": "other"}}
 	lines, view := render(t, components.ThreadLines(th)), render(t, components.ThreadView(th))
 	if !strings.Contains(view, lines) {
 		t.Fatalf("ThreadView does not hold ThreadLines as it is:\n%s\n%s", view, lines)
+	}
+	if !strings.Contains(view, `role="log" aria-label="Messages"`) || strings.Contains(lines, "role=") {
+		t.Errorf("the log with its name is not the part that stays:\n%s", view)
 	}
 	for _, want := range []string{`id="lines"`, `hx-get="/c/lines"`, `<a href="/c?before=7">Show earlier</a>`} {
 		if !strings.Contains(lines, want) {

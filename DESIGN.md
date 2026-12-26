@@ -693,16 +693,20 @@ height of the window.
 - **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
   right on `--warning-bg` with its own words, never colour alone. Author and channel
   stand once per run; a change of side, author, channel or day starts a new one. The
-  thread is laid out from its bottom, so it opens at the newest line.
+  thread is laid out from its bottom, so it opens at the newest line. It is a
+  `role="log"`: after a refresh a screen reader hears only the lines that are new.
+  Every line also says whose it is in hidden text; `Thread.Labels` translates it.
 - **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
   drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
-  Enter sends. A disabled channel says why.
+  Enter sends. A disabled channel says why. A form on its way takes no second
+  submit. In a pane under 30rem high the composer takes its phone form, and scrolls
+  from its bottom when even that does not fit, so the button stays in reach.
 - **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
-  and the channel and tools while the field is in use. A `Sheet` with `Stay` remains
-  open after a choice.
+  and the channel and tools while the field is in use; Tab reaches both. A `Sheet`
+  with `Stay` remains open after a choice. A sheet closes when Tab leaves it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 

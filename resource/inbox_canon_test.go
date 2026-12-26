@@ -54,7 +54,7 @@ func TestInbox_ContrastAA(t *testing.T) {
 func TestInbox_PanesByOwnWidth(t *testing.T) {
 	css := renderedStyles(t)
 	for _, want := range []string{
-		".gp-split{container:gp-split/inline-size;",
+		".gp-split{container:gp-split/size;",
 		"@container gp-split (width<44rem){",
 		"@container gp-split (width<62rem){",
 		"@container gp-split (min-width:44rem){",
@@ -69,5 +69,46 @@ func TestInbox_PanesByOwnWidth(t *testing.T) {
 	// The aside opens for its own fragment and for a section in it.
 	if !regexp.MustCompile(`\.gp-split-aside:is\(:target,:has\(:target\)\)\{visibility:visible\}`).MatchString(css) {
 		t.Error("a link to a section of the folded aside does not open it")
+	}
+}
+
+// TestInbox_LowOrNarrow: in a low window the button that sends stays in reach, on a
+// phone nothing is cut, and Tab reaches the row of the composer that waits.
+//
+// Falsification: put back any of the rules named in a message.
+func TestInbox_LowOrNarrow(t *testing.T) {
+	css := cssText(t, "css/gp.css")
+	rule := func(selector string) string {
+		t.Helper()
+		m := regexp.MustCompile(`(?m)^\s*` + regexp.QuoteMeta(selector) + `\{([^}]*)\}`).FindStringSubmatch(css)
+		if m == nil {
+			t.Fatalf("no rule for %s", selector)
+		}
+		return m[1]
+	}
+	if !strings.Contains(css, "@container gp-split (width<44rem) or (height<30rem){\n\t.gp-composer{") {
+		t.Error("a low pane does not get the compact composer")
+	}
+	for _, c := range []struct{ selector, want, why string }{
+		{".gp-composer", "min-height:0;", "the composer cannot shrink"},
+		{".gp-composer", "overflow-y:auto", "the composer does not scroll"},
+		{".gp-composer", "flex-direction:column-reverse", "a composer that scrolls opens at its top, without its button"},
+		{".gp-thread", "min-height:2.5rem", "the thread can vanish"},
+		{".gp-thread-lines", "overflow-wrap:anywhere", "a long name scrolls the thread sideways"},
+		{".gp-line-by", "flex-wrap:wrap", "a long name pushes the channel out"},
+		{".gp-composer-who", "max-width:50%", "a long receiver pushes the channels out"},
+		{".gp-composer-subject:focus-within", "border-color:var(--brand)", "the subject shows no focus"},
+	} {
+		if !strings.Contains(rule(c.selector), c.want) {
+			t.Errorf("%s: no %s in %s", c.why, c.want, c.selector)
+		}
+	}
+	if strings.Contains(css, ".gp-picks div{flex:1 1 100%;flex-wrap:nowrap}") {
+		t.Error("the answers of QuickPicks are cut on a narrow phone")
+	}
+	// An element with display:none cannot take the focus that would show it.
+	if regexp.MustCompile(`:is\(\.gp-composer-steps,\.gp-composer-strip\)(~\.gp-composer-to)?\{display:none`).MatchString(css) ||
+		strings.Contains(css, ".gp-composer-steps~.gp-composer-to") {
+		t.Error("the waiting row of the composer is out of reach of Tab")
 	}
 }

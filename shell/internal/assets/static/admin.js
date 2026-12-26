@@ -790,7 +790,7 @@
 
   // The folded aside is a fragment. Its way back is the browser's when this page
   // opened it, so the history does not grow with every look at it.
-  var opened=false;
+  var opened=false, opener=null;
   function asideOpen(){return !!document.querySelector('.gp-split-aside:target,.gp-split-aside :target');}
   function closeAside(){
     if(opened){opened=false;history.back();}else location.hash='gp-main';
@@ -800,30 +800,82 @@
     if(!l||e.metaKey||e.ctrlKey) return;
     if(l.hash!=='#gp-main'){
       var to=document.getElementById(l.hash.slice(1));
-      if(to&&to.closest('.gp-split-aside')&&!asideOpen()) opened=true;
+      if(to&&to.closest('.gp-split-aside')&&!asideOpen()){ opened=true; opener=l; }
       return;
     }
     if(!opened) return;
     e.preventDefault();
     closeAside();
   });
+  // However it closed, focus goes back to the link that opened it.
+  window.addEventListener('hashchange',function(){
+    if(asideOpen()) return;
+    if(opener) opener.focus();
+    opened=false; opener=null;
+  });
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open')) closeAside();
+  });
+
+  // A refresh replaces every line of a thread. A screen reader hears only the new
+  // ones: not those it had, nor older ones added above them.
+  var had=null;
+  function lines(t){return Array.prototype.slice.call(t.querySelectorAll('.gp-thread-lines>li'));}
+  function text(li){return li.textContent;}
+  document.addEventListener('htmx:beforeSwap',function(e){
+    var t=e.detail.target&&e.detail.target.closest('.gp-thread');
+    had=t&&lines(t).map(text);
+  });
+  document.addEventListener('htmx:afterSwap',function(e){
+    var t=had&&e.target.closest('.gp-thread');
+    if(!t) return;
+    var seen=!had.length;
+    lines(t).forEach(function(li){
+      var at=had.indexOf(text(li));
+      if(at>=0) had.splice(at,1);
+      if(at>=0&&!li.matches('.gp-line-more')) seen=true;
+      if(at>=0||!seen) li.setAttribute('aria-live','off');
+    });
   });
 
   // A phone's sheet takes the focus, which also puts the keyboard away. toggle does
   // not bubble, hence the capture.
   document.addEventListener('toggle',function(e){
     var s=e.target;
-    if(e.newState==='open'&&s.matches&&s.matches('.gp-sheet,.gp-composer-channels')&&phone.matches) s.focus({preventScroll:true});
+    if(e.newState==='open'&&s.matches&&(s.matches('.gp-composer-channels')||s.matches('.gp-sheet')&&phone.matches)) s.focus({preventScroll:true});
   },true);
   function closeSheet(el){
     var s=el.closest('.gp-sheet,.gp-composer-channels');
     if(s&&s.matches(':popover-open')) s.hidePopover();
   }
+  // Tab out of a sheet closes it, and a sheet it was opened from.
+  document.addEventListener('focusout',function(e){
+    var s=e.target.closest('.gp-sheet,.gp-composer-channels'), to=e.relatedTarget;
+    if(!s||!to||to.closest(':popover-open')) return;
+    document.querySelectorAll('.gp-sheet:popover-open,.gp-composer-channels:popover-open').forEach(function(o){o.hidePopover();});
+  });
   document.addEventListener('submit',function(e){
     var s=e.target.closest('.gp-sheet');
     if(s&&!(phone.matches&&s.hasAttribute('data-gp-stay'))) closeSheet(e.target);
+  });
+
+  // One message is sent once: a form that is on its way takes no second submit, by a
+  // double click or by Enter. htmx says when it is back; a plain form leaves the page,
+  // and pageshow frees it when Back restores that page as it was.
+  var SENDING='data-gp-sending';
+  document.addEventListener('submit',function(e){
+    if(e.target.hasAttribute(SENDING)){ e.preventDefault(); e.stopImmediatePropagation(); }
+  },true);
+  function talks(f){return f.matches('.gp-composer form,.gp-thread form');}
+  document.addEventListener('submit',function(e){
+    if(!e.defaultPrevented&&talks(e.target)) e.target.setAttribute(SENDING,'');
+  });
+  document.addEventListener('htmx:beforeSend',function(e){
+    if(talks(e.detail.elt)) e.detail.elt.setAttribute(SENDING,'');
+  });
+  document.addEventListener('htmx:afterRequest',function(e){e.detail.elt.removeAttribute(SENDING);});
+  window.addEventListener('pageshow',function(){
+    document.querySelectorAll('['+SENDING+']').forEach(function(f){f.removeAttribute(SENDING);});
   });
 
   // Writing.
@@ -843,13 +895,15 @@
     var letter=c&&!f.form.hasAttribute('data-note')&&c.querySelector('[data-gp-letter]:checked');
     if(!mod&&(e.shiftKey||letter||!keys.matches)) return;
     e.preventDefault();
-    if(f.value.trim()) f.form.requestSubmit();
+    if(!e.repeat&&f.value.trim()) f.form.requestSubmit();
   });
   // A press on a control of the composer leaves the caret in the field: the row of
-  // controls is there only while the field is in use.
+  // controls is there only while the field is in use. So does a press in a sheet
+  // opened from that row: the menu would move with it from under the pointer.
   document.addEventListener('mousedown',function(e){
-    var c=e.target.closest('.gp-composer'), f=document.activeElement;
-    if(c&&f&&f.matches('textarea')&&c.contains(f)&&e.target.closest('button,label:not(.gp-composer-subject)')) e.preventDefault();
+    var t=e.target, c=t.closest('.gp-composer'), f=document.activeElement;
+    if(!f||!f.matches('.gp-composer textarea')) return;
+    if(c?c.contains(f)&&t.closest('button,label:not(.gp-composer-subject)'):t.closest('.gp-sheet')&&!t.closest('input,select,textarea,label')) e.preventDefault();
   });
   document.addEventListener('change',function(e){
     var i=e.target, c=i.closest&&i.closest('.gp-composer');
@@ -858,7 +912,18 @@
     if(p) p.firstElementChild.textContent=to?to+' · '+name:name;
     var hint=i.getAttribute('data-gp-placeholder');
     if(hint) c.querySelector('form:not([data-note]) textarea').placeholder=hint;
-    closeSheet(i);
+  });
+  // A press on a channel, or Enter or Space, chooses it and closes the sheet. The
+  // arrow keys only move through the channels; their click has no detail.
+  document.addEventListener('click',function(e){
+    var l=e.detail&&e.target.closest('.gp-composer-channels label');
+    if(l&&!l.control.disabled) closeSheet(l);
+  });
+  document.addEventListener('keydown',function(e){
+    if((e.key!=='Enter'&&e.key!==' ')||!e.target.matches('.gp-composer-channels:popover-open input')) return;
+    e.preventDefault();
+    turnOn(e.target.id);
+    closeSheet(e.target);
   });
   document.addEventListener('click',function(e){
     var b=e.target.closest('[data-gp-insert],[data-gp-check]');
