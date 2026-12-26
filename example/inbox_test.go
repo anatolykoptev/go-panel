@@ -57,6 +57,15 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 			t.Errorf("%s: failed %v", target, got)
 		}
 	}
+	closed := inboxGet(t, "/admin/inbox/?c=1&show=closed")
+	if i := strings.Index(closed, `class="gp-pane-foot"`); i < 0 || strings.Contains(closed, `class="gp-composer"`) {
+		t.Error("the closed conversation has no foot, or a composer beside it")
+	} else if n := strings.Count(closed[i:i+strings.Index(closed[i:], `class="gp-sheet"`)], `data-variant="`); n != 3 {
+		t.Errorf("%d buttons in the foot, want 3", n)
+	}
+	if !strings.Contains(open, "<p data-strong> 12 January – 11 February, 240</p>") {
+		t.Error("no strong line in an offer")
+	}
 	if list := inboxGet(t, "/admin/inbox/"); strings.Contains(list, "data-open") || strings.Contains(list, "<textarea") {
 		t.Error("the list alone holds an open conversation")
 	}

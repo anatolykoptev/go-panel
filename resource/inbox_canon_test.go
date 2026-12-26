@@ -97,6 +97,10 @@ func TestInbox_LowOrNarrow(t *testing.T) {
 		{".gp-thread-lines", "overflow-wrap:anywhere", "a long name scrolls the thread sideways"},
 		{".gp-line-by", "flex-wrap:wrap", "a long name pushes the channel out"},
 		{".gp-composer-who", "max-width:50%", "a long receiver pushes the channels out"},
+		{".gp-pick-bar", "overflow-x:auto", "chips that do not fit are cut"},
+		{".gp-pick-bar>*", "flex:none", "chips are squeezed instead of scrolled"},
+		{".gp-pick-bar :focus-visible", "outline-offset:-2px", "the scroller cuts the focus ring of a chip"},
+		{".gp-pane-foot>div>.btn:first-child:nth-last-child(3),.gp-pane-foot>div>.gp-post:first-child:nth-last-child(3)>.btn", "flex-basis:100%", "three buttons share one line of a phone"},
 		{".gp-composer-subject:focus-within", "border-color:var(--brand)", "the subject shows no focus"},
 	} {
 		if !strings.Contains(rule(c.selector), c.want) {

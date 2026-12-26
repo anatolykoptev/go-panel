@@ -31,6 +31,8 @@ type inboxData struct {
 	// Strip shows the question asked after a message has been sent, Failed a message
 	// that did not leave.
 	Strip, Failed bool
+	// Closed shows what stands in place of the composer when nobody can be written to.
+	Closed bool
 }
 
 func (d inboxData) post(url string) components.PostAction {
@@ -44,7 +46,7 @@ func mountInbox(p *resource.Panel) {
 		Path: "inbox",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			q := r.URL.Query()
-			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed"}
+			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed"}
 			if err := p.RenderPage(w, r, "Inbox", "inbox", Inbox(d)); err != nil {
 				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
@@ -154,7 +156,7 @@ func inboxOffers() []components.PaneItem {
 		return &components.RowAction{Label: label, Href: inboxPath + "?c=1", Attrs: components.InsertText("reply", text, components.HiddenField{Name: inboxOffer, Value: code})}
 	}
 	return []components.PaneItem{
-		{Title: "Place 2 in Where to go with children", Lines: []components.PaneLine{{Text: "12 January – 11 February, 240"}, {Text: "Offered yesterday, 17:52"}}, Under: insert("Insert price and terms", "Second place, 12 January to 11 February, 240 a month.", "place-2")},
+		{Title: "Place 2 in Where to go with children", Lines: []components.PaneLine{{Text: "12 January – 11 February, 240", Strong: true}, {Text: "Offered yesterday, 17:52"}}, Under: insert("Insert price and terms", "Second place, 12 January to 11 February, 240 a month.", "place-2")},
 		{Title: "Place 2 in place of 5 in Pottery classes", Lines: []components.PaneLine{{Text: "15 January – 14 February, 310, now 180"}}, Under: insert("Insert in reply", "Place 2 in Pottery classes is 310 a month, now you pay 180.", "raise")},
 	}
 }

@@ -848,6 +848,11 @@
     var s=el.closest('.gp-sheet,.gp-composer-channels');
     if(s&&s.matches(':popover-open')) s.hidePopover();
   }
+  // Tab brings a chip of a scrolled row fully into view; the browser leaves one that
+  // shows in part where it is.
+  document.addEventListener('focusin',function(e){
+    if(e.target.matches('.gp-pick-bar :focus-visible')) e.target.scrollIntoView({block:'nearest',inline:'nearest'});
+  });
   // Tab out of a sheet closes it, and a sheet it was opened from.
   document.addEventListener('focusout',function(e){
     var s=e.target.closest('.gp-sheet,.gp-composer-channels'), to=e.relatedTarget;

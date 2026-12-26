@@ -705,7 +705,8 @@ height of the window.
 - **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
-  and the channel and tools while the field is in use; Tab reaches both. A `Sheet`
+  and the channel and tools while the field is in use; Tab reaches both. Chips that do
+  not fit scroll sideways. Of three buttons in a `PaneFoot` the first is full width. A `Sheet`
   with `Stay` remains open after a choice. A sheet closes when Tab leaves it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.

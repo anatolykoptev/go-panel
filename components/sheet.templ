@@ -64,8 +64,8 @@ templ toneDot(t Tone) {
 	}
 }
 
-// PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. The
-// first takes the free width and is cut when it does not fit.
+// PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. On a phone
+// the first takes the free width. Chips that do not fit scroll sideways.
 templ PickBar() {
 	<div class="gp-pick-bar">
 		{ children... }

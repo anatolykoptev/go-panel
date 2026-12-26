@@ -46,7 +46,17 @@ templ InboxTalk(d inboxData) {
 		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall, Attrs: components.At(components.PaneOne)})
 	}
 	@components.ThreadView(inboxThread(d))
-	@components.ComposerView(inboxComposer(d))
+	if d.Closed {
+		@components.PaneFoot("This customer left no way to answer here.") {
+			@components.PostButton(components.PostButtonOpts{Label: "Take the request", Variant: components.VariantPrimary, Post: d.post(inboxSendPath)})
+			@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: inboxCall}) {
+				Call
+			}
+			@components.PostButton(components.PostButtonOpts{Label: "Decline", Variant: components.VariantSecondary, Post: d.post(inboxSendPath)})
+		}
+	} else {
+		@components.ComposerView(inboxComposer(d))
+	}
 	@components.Sheet(components.SheetOpts{ID: "stage", Title: "Stage", Close: "Done", Stay: true}) {
 		@components.ActionList("", inboxStages(d))
 		<div { components.At(components.PaneOne)... }>

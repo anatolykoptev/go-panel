@@ -105,6 +105,16 @@ func TestPaneItems_StateLine(t *testing.T) {
 	}
 }
 
+// TestPaneItems_StrongLine: only the line that asks for it stands out.
+//
+// Falsification: drop data-strong from PaneItems, or set it on every line.
+func TestPaneItems_StrongLine(t *testing.T) {
+	html := render(t, components.PaneItems([]components.PaneItem{{Title: "Room 5", Lines: []components.PaneLine{{Text: "A month, 240", Strong: true}, {Text: "Offered today"}}}}))
+	if !strings.Contains(html, "<p data-strong> A month, 240</p>") || !strings.Contains(html, "<p> Offered today</p>") {
+		t.Errorf("the strong line is not the one that asked:\n%s", html)
+	}
+}
+
 // TestPaneActions_ShortWord: a phone's bar has room for one word, a wider screen
 // shows the whole label; both are in the markup and the link has one name.
 //

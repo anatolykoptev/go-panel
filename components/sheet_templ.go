@@ -295,8 +295,8 @@ func toneDot(t Tone) templ.Component {
 	})
 }
 
-// PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. The
-// first takes the free width and is cut when it does not fit.
+// PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. On a phone
+// the first takes the free width. Chips that do not fit scroll sideways.
 func PickBar() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
