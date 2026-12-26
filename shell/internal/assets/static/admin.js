@@ -1009,3 +1009,19 @@
     f.form.querySelectorAll('[data-gp-filled]').forEach(function(h){h.value='';h.removeAttribute('data-gp-filled');});
   });
 })();
+
+// The chips of a list keep their order, so on a phone the chosen one may stand outside
+// its scrolling line. Only the line moves, never the page.
+(function(){
+  function show(){
+    document.querySelectorAll('.filter-group').forEach(function(line){
+      var chip=line.scrollWidth>line.clientWidth&&line.querySelector('input:checked+.filter-chip,a.filter-chip.active');
+      if(!chip) return;
+      var l=line.getBoundingClientRect(), c=chip.getBoundingClientRect();
+      line.scrollLeft+=c.left+c.width/2-l.left-l.width/2;
+    });
+  }
+  show();
+  document.addEventListener('htmx:afterSettle',show);
+  document.addEventListener('htmx:historyRestore',show);
+})();

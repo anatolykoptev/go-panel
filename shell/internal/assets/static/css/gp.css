@@ -1874,9 +1874,10 @@ body:has(.gp-split){min-height:0}
 /* ── Resource lists on a phone ────────────────────────────────────────
    .gp-compact is the InboxList of Row.Compact. It carries the name of the split
    view's container, so its rows take the inbox's phone sizes. The filter bar puts
-   the search first and each chip group on one line that scrolls; the chosen chip
-   leads, so the line never hides it. */
-.gp-compact{display:none}
+   the search first and each chip group on one line that scrolls, in the order of the
+   markup; admin.js brings the chosen chip into view. .list-sort stands in for the
+   header row's sort links. */
+.gp-compact,.list-sort{display:none}
 .filter-note{margin:-.5rem 0 1rem}
 .filter-note summary{list-style:none;cursor:pointer}
 .filter-note summary.gp-quiet{margin-left:-.625rem}
@@ -1884,6 +1885,9 @@ body:has(.gp-split){min-height:0}
 @media(max-width:767px){
 	.gp-compact{display:block;container:gp-split/inline-size;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
 	.gp-compact+.crm-table-scroll{display:none}
+	.list-sort{display:flex;min-height:2.75rem;margin:-.75rem 0 .5rem;padding:0 .75rem}
+	.list-sort .filter-chip{position:relative;display:inline-flex;flex:none;gap:.25rem;text-decoration:none}
+	.list-sort .filter-chip::after{content:"";position:absolute;inset:-.625rem 0}
 	.gp-compact a{color:var(--text-primary)}
 	.gp-compact .gp-inbox-preview{color:var(--text-secondary)}
 	.filter-bar{flex-flow:column;align-items:stretch;gap:.25rem}
@@ -1892,7 +1896,6 @@ body:has(.gp-split){min-height:0}
 	.filter-search{flex:1;min-width:0;min-height:2.75rem;font-size:1rem}
 	.filter-caption{order:-2}
 	.filter-group label{flex:none;align-items:center;min-height:2.75rem}
-	.filter-group label:has(:checked){order:-1}
 	.filter-chip{white-space:nowrap}
 	.filter-note{margin:-.75rem 0 .5rem}
 	.filter-note :is(summary,input,button){min-height:2.75rem}

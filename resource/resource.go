@@ -1161,7 +1161,7 @@ func rowsHandler(listPath string, listHandler func(http.ResponseWriter, *http.Re
 		// The response differs by HX-Request; keep shared caches honest.
 		w.Header().Add("Vary", "HX-Request")
 		vals := req.URL.Query()
-		appendMode := vals.Get("append") == "1"
+		appendMode := isAppend(vals)
 		pageURL := listPath
 		if enc := bookmarkValues(vals).Encode(); enc != "" {
 			pageURL += "?" + enc
@@ -2212,7 +2212,7 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		p.issueActionToken(r, req, &data)
 		data.NoteComp = resolveComponent(ctx, req, r.FilterNote)
 		if fragmentOnly || isFragmentRequest(req) {
-			renderListFragment(ctx, w, data, q.Get("append") == "1")
+			renderListFragment(ctx, w, data, isAppend(q))
 			return
 		}
 		// Only a full-page render shows the header, so resolve it only now.

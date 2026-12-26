@@ -150,6 +150,7 @@ type Strings struct {
 	Deleted           func(label string) string   // "<label> deleted" (toast and dimmed row)
 	SearchPlaceholder func(caption string) string // text-search filter placeholder
 	ApplyFilters      string                      // submit button of the filter bar without script
+	SortLabel         string                      // caption beside the sort links of a list on a phone
 	ViewsLabel        string                      // caption beside the view chips
 	NoResults         string
 	Prev              string

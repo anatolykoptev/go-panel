@@ -28,7 +28,7 @@ templ PaneSearch(o PaneSearchOpts) {
 // InboxRow is one conversation in an InboxList, or one record of a resource list
 // on a phone (resource.Row.Compact): there Time is its one short value.
 type InboxRow struct {
-	// ID, when set, becomes the DOM id of the row.
+	// ID, when set, becomes the DOM id of the row. Without Href the row is no link.
 	ID, Href, Title string
 	// Time stands at the end of the title's line: how long the other side waits
 	// ("3 h"), when to write again ("yesterday"), when the last message came. Late
@@ -58,7 +58,9 @@ templ InboxRows(rows []InboxRow) {
 			}
 		>
 			<a
-				href={ r.Href }
+				if r.Href != "" {
+					href={ r.Href }
+				}
 				if r.Current {
 					aria-current="true"
 				}

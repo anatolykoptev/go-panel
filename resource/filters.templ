@@ -14,10 +14,10 @@ import (
 // serve the replacement region for htmx requests.
 templ PagerView(p Pager) {
 	{{ nav, w := p.navigation() }}
-	@pager(nav, w, p.Total, "")
+	@pager(nav, w, p.Total, "", "")
 }
 
-templ pager(nav listNavigation, w paginationWindow, total int, appendTarget string) {
+templ pager(nav listNavigation, w paginationWindow, total int, appendTarget, appendMode string) {
 	if nav.path != "" && (total > w.size || (w.page > 1 && total > 0)) {
 		{{ pages := min(w.maxPage, 1+(total-1)/w.size) }}
 		<nav class="pagination">
@@ -30,7 +30,7 @@ templ pager(nav listNavigation, w paginationWindow, total int, appendTarget stri
 				{{ next := nav.pageQuery(w.page + 1) }}
 				@pagerLink(nav.path+next, nav.fragment+next, nav.target, false)
 				if appendTarget != "" {
-					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=1" } hx-target={ appendTarget } hx-sync={ nav.target + ":drop" } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
+					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=" + appendMode } hx-target={ appendTarget } hx-sync={ nav.target + ":drop" } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
 				}
 			}
 		</nav>

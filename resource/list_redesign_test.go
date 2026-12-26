@@ -68,7 +68,7 @@ func renderList(t *testing.T, res resource.Resource, query string) string {
 // `{ filterChipLabel(...) }` -> RED (label absent).
 func TestFilterLabels_ChipShowsLabelSubmitsValue(t *testing.T) {
 	body := renderList(t, statusResource(nil, map[string]map[string]string{"status": {"new": "Новая"}}), "?status=new&status=won")
-	if strings.Count(body, "filter-chip active") != 1 {
+	if strings.Count(body, `<span class="filter-chip active"`) != 1 {
 		t.Errorf("only the first status should be active:\n%s", chipSnippet(body))
 	}
 	if !regexp.MustCompile(`name="status"\s+value="new"[^>]*checked[^>]*>\s*<span class="filter-chip active">Новая</span>`).MatchString(body) {

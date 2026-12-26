@@ -190,7 +190,7 @@ func TableView(t TableSpec) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if t.list != nil && col.Sortable {
-				templ_7745c5c3_Err = listSortLink(*t.list, col).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = listSortLink(*t.list, col, "crm-th-sort").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

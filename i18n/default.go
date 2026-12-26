@@ -123,6 +123,7 @@ var english = Strings{
 	Deleted:           func(label string) string { return label + " deleted" },
 	ApplyFilters:      "Show",
 	SearchPlaceholder: func(caption string) string { return "Search " + caption + "..." },
+	SortLabel:         "sort",
 	ViewsLabel:        "view",
 	NoResults:         "No results",
 	Prev:              "Prev",

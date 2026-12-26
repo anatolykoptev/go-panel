@@ -121,6 +121,7 @@ var russian = Strings{
 	Deleted:           func(label string) string { return "Удалено: " + label },
 	ApplyFilters:      "Показать",
 	SearchPlaceholder: func(caption string) string { return "Поиск: " + caption + "…" },
+	SortLabel:         "сортировка",
 	ViewsLabel:        "вид",
 	NoResults:         "Ничего не найдено",
 	Prev:              "Назад",

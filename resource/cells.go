@@ -6,6 +6,8 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"regexp"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -52,6 +54,31 @@ func renderCell(name string, c templ.Component, fallback string) string {
 		return html.EscapeString(fallback)
 	}
 	return b.String()
+}
+
+var htmlTag = regexp.MustCompile(`<[^>]*>`)
+
+// rowText names a row in plain text: its first cell that has any, whatever the cell is
+// made of, or its ID.
+func rowText(ctx context.Context, r Row) string {
+	for _, c := range r.Cells {
+		text := c.Value
+		if c.Content != nil && text == "" {
+			var b bytes.Buffer
+			if err := c.Content.Render(ctx, &b); err != nil {
+				slog.ErrorContext(ctx, "resource: cell render failed", "err", err)
+				continue
+			}
+			text = b.String()
+		}
+		if c.HTML || c.Content != nil && c.Value == "" {
+			text = html.UnescapeString(htmlTag.ReplaceAllString(text, " "))
+		}
+		if text = strings.Join(strings.Fields(text), " "); text != "" {
+			return text
+		}
+	}
+	return r.ID
 }
 
 // resolveComponent calls an optional slot of a list page (Resource.Header,
