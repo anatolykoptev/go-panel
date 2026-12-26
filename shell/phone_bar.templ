@@ -22,11 +22,14 @@ type NavBar struct {
 	// Label is the short word under the icon; "" uses NavItem.Label.
 	Label string
 	// Icon is the drawing above it. The sidebar draws it too, instead of
-	// NavItem.Icon, so an entry looks the same on both.
+	// NavItem.Icon, so an entry looks the same on both. An empty or unknown
+	// name draws nothing.
 	Icon components.IconName
 	// Menu says that this entry's page leads to everything the sidebar offers,
 	// settings and sign-out included. The bar then replaces the menu button and
-	// the drawer on a phone. Leave it false and both stay.
+	// the drawer on a phone, and the drawer also holds the theme toggle and the
+	// notifications bell: that page must offer them too. Leave it false and both
+	// stay.
 	Menu bool
 }
 
