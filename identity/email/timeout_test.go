@@ -6,12 +6,13 @@ import (
 	"errors"
 	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
 
-// stallingServer accepts connections, answers the given lines one per turn and then
-// falls silent without closing.
+// stallingServer accepts connections, answers the given lines one per turn (after a 354
+// the turn is the whole message) and then falls silent without closing.
 func stallingServer(t *testing.T, answers ...string) SMTPConfig {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -30,7 +31,12 @@ func stallingServer(t *testing.T, answers ...string) SMTPConfig {
 				in := bufio.NewReader(conn)
 				for _, a := range answers {
 					_, _ = conn.Write([]byte(a + "\r\n"))
-					_, _ = in.ReadString('\n')
+					for {
+						line, err := in.ReadString('\n')
+						if err != nil || !strings.HasPrefix(a, "354") || line == ".\r\n" {
+							break
+						}
+					}
 				}
 			}()
 		}
@@ -108,5 +114,44 @@ func TestSend_Cancellation(t *testing.T) {
 	stop = cancel2
 	if _ = s.SendMessage(ctx2, Message{To: "a@example.test", Subject: "s", Text: "t"}); !errors.Is(seen, context.Canceled) {
 		t.Errorf("SendMessage does not pass the cancellation on: %v", seen)
+	}
+}
+
+// TestSend_ServerFallsSilentLate: the limit holds to the end of the session. TLS is
+// left out here, the rest is the real client on a real connection.
+//
+// Falsification: put the deadline on the connection for the dial and the greeting only.
+func TestSend_ServerFallsSilentLate(t *testing.T) {
+	toData := []string{"220 ready", "250 hello", "250 sender", "250 recipient"}
+	for where, c := range map[string]struct {
+		answers  []string
+		accepted bool // the server has said that it took the message
+		unknown  bool
+	}{
+		"before DATA is answered": {toData, false, false},
+		"after DATA":              {append(toData[:4:4], "354 go on"), false, true},
+		"at QUIT":                 {append(toData[:4:4], "354 go on", "250 taken"), true, false},
+	} {
+		t.Run(where, func(t *testing.T) {
+			cfg := stallingServer(t, c.answers...)
+			cfg.Timeout = 150 * time.Millisecond
+			s := NewSMTPSender(cfg)
+			s.dial = func(ctx context.Context, cfg SMTPConfig) (smtpClient, bool, error) {
+				c, _, err := dialSMTP(ctx, cfg)
+				return c, true, err
+			}
+			done := make(chan error, 1)
+			go func() {
+				done <- s.SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t"})
+			}()
+			select {
+			case err := <-done:
+				if c.accepted != (err == nil) || !c.accepted && !errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, ErrDeliveryUnknown) != c.unknown {
+					t.Errorf("err = %v, want accepted %v, delivery unknown %v", err, c.accepted, c.unknown)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("still waiting")
+			}
+		})
 	}
 }
