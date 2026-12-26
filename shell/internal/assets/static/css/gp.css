@@ -1269,10 +1269,11 @@ a.list-title:hover{text-decoration:underline}
 	/* :root and tr> outrank a skin's cell padding. */
 	:root .crm-table[data-stack=figures] tr>td,:root .crm-table[data-stack=figures] tr>td:first-child{flex:1 0 100%;order:1;padding:.3125rem 0}
 	.crm-table[data-stack=figures] td:first-child{order:0}
-	.crm-table[data-stack=figures] td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start;overflow-wrap:normal}
+	:root .crm-table[data-stack=figures] tr>td.col-numeric{flex:1 1 4.5rem;order:0;align-self:flex-start;overflow-wrap:normal}
 	.crm-table[data-stack=figures] td:first-child[data-label]:not([data-label=""])::before{content:none}
 	.crm-table[data-stack=figures] td.col-numeric[data-label]:not([data-label=""])::before{content:attr(data-label);display:block}
-	.crm-table[data-stack=figures] td:not([colspan]):empty{display:none}
+	/* A cell with nothing in it would show its label over a blank. */
+	:root .crm-table[data-stack=figures] tr>td:has(>.cell-text:empty:only-child){display:none}
 }
 @media(max-width:640px){
 	.kpi-strip{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;scroll-snap-type:none}
