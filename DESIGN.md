@@ -214,6 +214,8 @@ on the left, use the right; do not rebuild it.
 | A page-level message (estimate, blocked, caveat) | `components.NoticeView` | Notices |
 | Metric tiles; a slim metric strip | `components.Grid` + `StatCardView`; `components.KPIStrip` (cell `KPI`); both take `Href` to open the list behind the number; `components.Sparkline` for a bare trend line | Stat cards |
 | An action queue (leads, renewals, unpaid invoices) | `components.QueueList` / `QueueRowView` (`QueueRow`, `RowAction`) | Work-queue components |
+| A shared inbox: conversations, the open one, the customer | `components.SplitView` with `InboxList`, `ThreadView`, `ComposerView` and the pane parts | [Inbox pages](#inbox-pages--componentssplitview) |
+| A choice or a short form that opens from one control | `components.Sheet` with `ActionList` or `QuickPicks` | same |
 | A lifecycle ("new → won", one step to advance) | `components.StepperView` (`Stepper`, `Step`, optional `Terminal`) | same |
 | Labelled bars (funnel, share by stage) | `components.FunnelView` (`Funnel`, `FunnelBar`) | same |
 | A share of a total as a donut; rows scaled to a GIVEN total; counts over time | `components.RingView` (`Ring`), `BarListView` (`BarList`, `BarRow`), `ColumnsView` (`Columns`, `Column`) | [Charts](#charts--componentsring--barlist--columns) |
@@ -658,6 +660,43 @@ the CSRF token comes from `Panel.CSRFToken(r)` (an empty token renders no
   dashboard. `Trend` is `TrendUp|Down|New|None` (arrow plus text plus colour).
 - **`Sparkline(values []int)`**: the bare inline-SVG trend line `StatCard.Spark`
   and `KPI.Spark` draw; oldest to newest, any length.
+
+### Inbox pages — `components.SplitView`
+
+A list, the open item and an aside, each scrolling on its own. The page itself never
+scrolls: the split view must be the direct child of `#content`, which then takes the
+height of the window.
+
+| Room (width of the split view) | What shows |
+|---|---|
+| under 44rem | one pane: the list, or with `Open` the item; the aside covers it |
+| from 44rem | list and item; the aside covers the item |
+| from 62rem | all three |
+
+- **The item is an address, the aside a fragment.** An open item is its own page
+  (`Open: true`). The folded aside is `#gp-aside`, or the id of a section in it, so
+  `PaneHeadOpts.Fact` can lead to that section. Both work without a script.
+- **On a laptop the sidebar starts as its rail** beside a split view, so that three
+  panes fit. The operator's own choice wins and nothing is stored.
+- **One filled button per screen: the composer's.** The likely next step is
+  `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
+- **Late is a word and a colour.** `Late` adds `--warning` to text that already says
+  how long. A tone in `PaneLine` puts a dot before a line that names the state.
+- **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
+  right on `--warning-bg` with its own words, never colour alone. Author and channel
+  stand once per run; a change of side, author, channel or day starts a new one. The
+  thread is laid out from its bottom, so it opens at the newest line.
+- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
+  drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
+  mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
+  Enter sends. A disabled channel says why.
+- **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
+  and keeps the draft.
+- **Phone.** Controls are 44 px high. The row above the field shows the next steps,
+  and the channel and tools while the field is in use. A `Sheet` with `Stay` remains
+  open after a choice.
+- **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
+  below 4.5:1 on `--brand-soft`.
 
 ### Lists on phones, emphasis, chip labels
 
