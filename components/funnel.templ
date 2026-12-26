@@ -49,7 +49,8 @@ type Funnel struct {
 	Note string
 }
 
-const funnelMinWidthPct = 2
+// funnelMinWidth keeps a count too small for the scale visible.
+const funnelMinWidth = "3px"
 
 func funnelMax(bars []FunnelBar) int {
 	m := 0
@@ -60,16 +61,19 @@ func funnelMax(bars []FunnelBar) int {
 }
 
 // funnelWidth is the bar width percent, clamped to [0,100].
-func funnelWidth(count, maxCount int) int {
+func funnelWidth(count, maxCount int) float64 {
 	if count <= 0 || maxCount <= 0 {
 		return 0
 	}
-	w := count * 100 / maxCount
-	return min(100, max(funnelMinWidthPct, w))
+	return min(100, float64(count)*100/float64(maxCount))
 }
 
-func funnelStyle(w int) templ.SafeCSS {
-	return templ.SafeCSS("width:" + strconv.Itoa(w) + "%")
+func funnelStyle(w float64) templ.SafeCSS {
+	s := "width:" + strconv.FormatFloat(w, 'f', -1, 32) + "%"
+	if w > 0 {
+		s += ";min-width:" + funnelMinWidth
+	}
+	return templ.SafeCSS(s)
 }
 
 func funnelAria(b FunnelBar) string {
