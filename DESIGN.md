@@ -716,8 +716,10 @@ height of the window.
   drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
   Enter sends. A disabled channel says why. A form on its way takes no second
-  submit. In a pane under 30rem high the composer takes its phone form, and scrolls
-  from its bottom when even that does not fit, so the button stays in reach.
+  submit. A submit handler of the page that runs after `admin.js` and cancels the
+  submit has to remove `data-gp-sending` from the form, or the form stays locked. In a
+  pane under 30rem high the composer takes its phone form, and scrolls from its bottom
+  when even that does not fit, so the button stays in reach.
 - **A channel is never a dead control.** One that cannot be used is `Blocked`: it can
   be chosen, and its reason stands in place of the field with the `Way` out. One that is
   written to in another program has `Away`: the link takes the typed text along, and

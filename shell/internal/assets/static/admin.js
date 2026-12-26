@@ -818,25 +818,34 @@
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
-  // ones: not those it had, nor older ones added above them.
-  var had=null;
+  // ones: not those it had, nor older ones added above them. An out-of-band swap runs
+  // inside a normal one and fires its event for every element settled so far, so each
+  // kind keeps its own lines and spends them once, on the thread they came from.
   function lines(t){return Array.prototype.slice.call(t.querySelectorAll('.gp-thread-lines>li'));}
   function text(li){return li.textContent;}
-  document.addEventListener('htmx:beforeSwap',function(e){
-    var t=e.detail.target&&e.detail.target.closest('.gp-thread');
-    had=t&&lines(t).map(text);
-  });
-  document.addEventListener('htmx:afterSwap',function(e){
-    var t=had&&e.target.closest('.gp-thread');
-    if(!t) return;
-    var seen=!had.length;
-    lines(t).forEach(function(li){
-      var at=had.indexOf(text(li));
-      if(at>=0) had.splice(at,1);
-      if(at>=0&&!li.matches('.gp-line-more')) seen=true;
-      if(at>=0||!seen) li.setAttribute('aria-live','off');
+  function listID(t){var l=t.querySelector('.gp-thread-lines');return l&&l.id;}
+  function hearNew(before,after){
+    var had=null, id;
+    document.addEventListener(before,function(e){
+      var t=e.detail.target&&e.detail.target.closest('.gp-thread');
+      had=t&&lines(t).map(text);
+      id=t&&listID(t);
     });
-  });
+    document.addEventListener(after,function(e){
+      var t=had&&e.target.closest('.gp-thread');
+      if(!t||listID(t)!==id) return;
+      var seen=!had.length;
+      lines(t).forEach(function(li){
+        var at=had.indexOf(text(li));
+        if(at>=0) had.splice(at,1);
+        if(at>=0&&!li.matches('.gp-line-more')) seen=true;
+        if(at>=0||!seen) li.setAttribute('aria-live','off');
+      });
+      had=null;
+    });
+  }
+  hearNew('htmx:beforeSwap','htmx:afterSwap');
+  hearNew('htmx:oobBeforeSwap','htmx:oobAfterSwap');
 
   // A phone's sheet takes the focus, which also puts the keyboard away. toggle does
   // not bubble, hence the capture.
