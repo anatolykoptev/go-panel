@@ -141,7 +141,7 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 							</label>
 						}
 					} else {
-						<input type="search" class="filter-search" name={ g.Key } value={ nav.values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
+						<input type="search" enterkeyhint="search" class="filter-search" name={ g.Key } value={ nav.values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
 					}
 				</div>
 			}
