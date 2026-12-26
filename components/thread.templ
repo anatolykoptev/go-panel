@@ -7,8 +7,8 @@ const (
 	LineMessage LineKind = iota
 	// LineDay separates days: only Body is read.
 	LineDay
-	// LineEvent is something that happened, not something said: Body, and Action
-	// when it can be undone.
+	// LineEvent is something that happened, not something said: Body, and Actions
+	// when it can be taken back.
 	LineEvent
 )
 

@@ -48,6 +48,10 @@ Read this before building a page in a consumer. **on** = works with no call from
 | Native checkbox | opt-in | `components.Checkbox(components.CheckboxOpts{...})` | - | Choose a field name and label. | `TestCheckbox_LabelAndState` |
 | Multiline text field | opt-in | `components.Textarea(components.TextareaOpts{...})` | - | Supply the field name and initial text. | `TestTextarea_EscapedBody` |
 | Rich status or urgent message | opt-in | `components.Alert(components.AlertOpts{...})` | - | Supply the message as children. | `TestAlert_Announcement` |
+| Inbox page: list, open item and aside, one at a time on a phone | opt-in | `components.SplitView(components.SplitViewOpts{List, Main, Aside, Open})` | - | Supply the panes; it must be the page's only content. | `TestSplitView_Panes` |
+| Conversation of two sides with notes, days and events | opt-in | `components.ThreadView(components.Thread{Label, Lines})` | - | Supply the lines, oldest first. | `TestThread_Sides` |
+| Message field with channels, a separate note and slots for steps | opt-in | `components.ComposerView(components.Composer{ID, Message})` | - | Supply the form that sends; every other part is optional. | `TestComposer_PlainForm` |
+| Menu at its control, a bottom sheet on a phone | opt-in | `components.Sheet(components.SheetOpts{ID, Title, Close}) opened by components.Pick or components.SheetTarget` | - | Supply the choices as children. | `TestSheet_NativePopover` |
 | Page navigation links | opt-in | `components.TabsNav(components.TabsNavOpts{...})` | - | Supply a landmark label and destinations. | `TestTabsNav_PageLinks` |
 
 ## Access and scope

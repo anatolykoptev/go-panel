@@ -1702,7 +1702,7 @@ body:has(.gp-split){min-height:0}
 	:is(.gp-pick-bar,.gp-composer-tools) .gp-quiet .gp-icon{display:none}
 	:is(.gp-pick-bar,.gp-composer-to) .gp-pick .gp-icon{width:.75rem;height:.75rem}
 	.gp-composer-tools{position:static}
-	.gp-composer-who,.gp-composer-note{display:none}
+	.gp-composer-who,.gp-composer-channels~.gp-composer-note{display:none}
 	/* The two rows take turns: next steps while reading, channel and tools while
 	   the field is in use. Both are 44px, so nothing moves under a finger. */
 	.gp-composer-steps~.gp-composer-to,.gp-composer-strip~.gp-composer-to{display:none}
