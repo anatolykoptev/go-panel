@@ -79,7 +79,7 @@ func (w *capturingWriteCloser) Close() error { return nil }
 func senderWith(c *fakeSMTPClient, encrypted bool) *SMTPSender {
 	return &SMTPSender{
 		cfg: SMTPConfig{Host: "smtp.example.com", Port: 587, Username: "u", Password: "p", From: "from@example.com"},
-		dial: func(SMTPConfig) (smtpClient, bool, error) {
+		dial: func(context.Context, SMTPConfig) (smtpClient, bool, error) {
 			return c, encrypted, nil
 		},
 	}
@@ -274,7 +274,7 @@ func TestSendPropagatesDialError(t *testing.T) {
 	sentinel := errors.New("dial refused")
 	s := &SMTPSender{
 		cfg:  SMTPConfig{Host: "h", Port: 587, From: "f@x"},
-		dial: func(SMTPConfig) (smtpClient, bool, error) { return nil, false, sentinel },
+		dial: func(context.Context, SMTPConfig) (smtpClient, bool, error) { return nil, false, sentinel },
 	}
 	if err := s.Send(context.Background(), "a@b.com", "s", "<p>h</p>", "h"); !errors.Is(err, sentinel) {
 		t.Fatalf("Send err = %v, want wrapped %v", err, sentinel)
@@ -290,7 +290,7 @@ func TestDialSMTPPlaintextDialError(t *testing.T) {
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	_ = ln.Close()
-	if _, _, derr := dialSMTP(SMTPConfig{Host: "127.0.0.1", Port: port}); derr == nil {
+	if _, _, derr := dialSMTP(context.Background(), SMTPConfig{Host: "127.0.0.1", Port: port}); derr == nil {
 		t.Fatal("dialSMTP succeeded against a closed port; want a connection error")
 	}
 }
@@ -299,7 +299,7 @@ func TestDialSMTPPlaintextDialError(t *testing.T) {
 // branch and tlsConfigFor: with no TLS server listening the tls.Dial is
 // refused and the error is wrapped.
 func TestDialSMTPImplicitTLSDialError(t *testing.T) {
-	if _, _, err := dialSMTP(SMTPConfig{Host: "127.0.0.1", Port: implicitTLSPort}); err == nil {
+	if _, _, err := dialSMTP(context.Background(), SMTPConfig{Host: "127.0.0.1", Port: implicitTLSPort}); err == nil {
 		t.Fatal("dialSMTP(465) succeeded with no TLS server; want a connection error")
 	}
 }

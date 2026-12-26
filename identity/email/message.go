@@ -85,8 +85,8 @@ func afterData(step string, err error) error {
 
 // SendMessage sends m over the same TLS-only session as Send. A nil error means the server accepted the letter, even
 // if closing the session failed afterwards. A header value that holds CR or LF, or is not what its field asks for, is
-// refused before a connection is made. The context only stops a send that has not started: net/smtp has no
-// context-aware API.
+// refused before a connection is made. The end of the context stops a send at any point; once the message is being
+// handed over that is ErrDeliveryUnknown.
 func (s *SMTPSender) SendMessage(ctx context.Context, m Message) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -98,7 +98,7 @@ func (s *SMTPSender) SendMessage(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	accepted, err := s.deliver(m.To, msg)
+	accepted, err := s.deliver(ctx, m.To, msg)
 	if accepted {
 		return nil
 	}

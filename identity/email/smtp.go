@@ -22,6 +22,9 @@ import (
 // (no STARTTLS upgrade). Any other port uses mandatory STARTTLS.
 const implicitTLSPort = 465
 
+// defaultTimeout is SMTPConfig.Timeout when unset.
+const defaultTimeout = 30 * time.Second
+
 // SMTPConfig holds the SMTP delivery settings, injected by go-grad from env.
 //
 // Transport encryption is MANDATORY and not configurable: magic-link emails carry
@@ -44,6 +47,9 @@ type SMTPConfig struct {
 	// (MAIL FROM) always stays the bare From address (RFC 5321 addr-spec).
 	// Empty preserves the previous bare-address header.
 	FromName string
+	// Timeout bounds one whole send, from the connection to the server's last answer.
+	// Zero means 30 seconds. An earlier deadline of the context wins.
+	Timeout time.Duration
 }
 
 // smtpClient is the subset of *smtp.Client that Send drives. It is an interface
@@ -63,7 +69,7 @@ type smtpClient interface {
 // dialFunc opens a connection to the SMTP server and reports whether the
 // transport is ALREADY encrypted (implicit TLS / port 465). It is a seam for
 // tests.
-type dialFunc func(cfg SMTPConfig) (client smtpClient, encrypted bool, err error)
+type dialFunc func(ctx context.Context, cfg SMTPConfig) (client smtpClient, encrypted bool, err error)
 
 // SMTPSender delivers mail via net/smtp with mandatory transport encryption.
 type SMTPSender struct {
@@ -77,26 +83,34 @@ func NewSMTPSender(cfg SMTPConfig) *SMTPSender {
 }
 
 // dialSMTP is the production dialer: implicit TLS on port 465, otherwise a
-// plaintext TCP connection that Send upgrades via mandatory STARTTLS.
-func dialSMTP(cfg SMTPConfig) (smtpClient, bool, error) {
+// plaintext TCP connection that Send upgrades via mandatory STARTTLS. The end of
+// ctx, by its deadline or by cancellation, ends every later read and write too.
+func dialSMTP(ctx context.Context, cfg SMTPConfig) (smtpClient, bool, error) {
+	encrypted := cfg.Port == implicitTLSPort
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
-	if cfg.Port == implicitTLSPort {
-		conn, err := tls.Dial("tcp", addr, tlsConfigFor(cfg.Host)) //nolint:noctx // net/smtp (smtp.Dial + client ops below) has no context-aware API; a ctx-aware TLS dial alone yields no cancellation benefit. See Send.
-		if err != nil {
+	var conn net.Conn
+	var err error
+	if encrypted {
+		if conn, err = (&tls.Dialer{Config: tlsConfigFor(cfg.Host)}).DialContext(ctx, "tcp", addr); err != nil {
 			return nil, false, fmt.Errorf("identity/email: tls dial: %w", err)
 		}
-		c, err := smtp.NewClient(conn, cfg.Host)
-		if err != nil {
-			_ = conn.Close()
-			return nil, false, fmt.Errorf("identity/email: smtp client: %w", err)
-		}
-		return c, true, nil
-	}
-	c, err := smtp.Dial(addr)
-	if err != nil {
+	} else if conn, err = (&net.Dialer{}).DialContext(ctx, "tcp", addr); err != nil {
 		return nil, false, fmt.Errorf("identity/email: dial: %w", err)
 	}
-	return c, false, nil
+	// net/smtp takes no context: a deadline in the past wakes what waits.
+	context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	c, err := smtp.NewClient(conn, cfg.Host)
+	if err != nil {
+		_ = conn.Close()
+		return nil, false, fmt.Errorf("identity/email: smtp client: %w", err)
+	}
+	// net/smtp would send this greeting by itself, but hides its failure behind "no
+	// STARTTLS".
+	if err := c.Hello("localhost"); err != nil {
+		_ = c.Close()
+		return nil, false, fmt.Errorf("identity/email: hello: %w", err)
+	}
+	return c, encrypted, nil
 }
 
 // tlsConfigFor is the shared TLS posture: verified server identity, TLS 1.2 floor.
@@ -105,28 +119,41 @@ func tlsConfigFor(host string) *tls.Config {
 }
 
 // Send composes a multipart/alternative message and delivers it over a TLS-
-// protected SMTP session. The context is accepted for interface symmetry;
-// net/smtp has no context-aware API.
+// protected SMTP session. A deadline of the context counts, its cancellation does
+// not: a login link asked for by a request goes out when the visitor closes the page.
 func (s *SMTPSender) Send(ctx context.Context, to, subject, htmlBody, textBody string) error {
 	return s.SendWithReplyTo(ctx, to, "", subject, htmlBody, textBody)
 }
 
 // SendWithReplyTo is Send plus a Reply-To header (ReplyToSender). An empty
 // replyTo produces byte-identical output to Send.
-func (s *SMTPSender) SendWithReplyTo(_ context.Context, to, replyTo, subject, htmlBody, textBody string) error {
+func (s *SMTPSender) SendWithReplyTo(ctx context.Context, to, replyTo, subject, htmlBody, textBody string) error {
 	msg, err := buildMessage(s.headerFrom(), to, replyTo, subject, htmlBody, textBody)
 	if err != nil {
 		return err
 	}
 
-	_, err = s.deliver(to, msg)
+	sendCtx := context.WithoutCancel(ctx)
+	if d, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		sendCtx, cancel = context.WithDeadline(sendCtx, d)
+		defer cancel()
+	}
+	_, err = s.deliver(sendCtx, to, msg)
 	return err
 }
 
 // deliver runs one TLS session that hands msg to the server for to. accepted says the server took the message
-// (the DATA block was acknowledged), whatever happened afterwards.
-func (s *SMTPSender) deliver(to string, msg []byte) (accepted bool, err error) {
-	c, encrypted, err := s.dial(s.cfg)
+// (the DATA block was acknowledged), whatever happened afterwards. It returns within SMTPConfig.Timeout.
+func (s *SMTPSender) deliver(ctx context.Context, to string, msg []byte) (accepted bool, err error) {
+	timeout := s.cfg.Timeout
+	if timeout <= 0 {
+		timeout = defaultTimeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	c, encrypted, err := s.dial(ctx, s.cfg)
 	if err != nil {
 		return false, err
 	}

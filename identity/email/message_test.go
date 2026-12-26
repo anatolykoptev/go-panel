@@ -32,7 +32,7 @@ func (failingQuit) Quit() error { return errors.New("connection reset") }
 
 func senderOn(c smtpClient) *SMTPSender {
 	s := NewSMTPSender(SMTPConfig{Host: "h", Port: 587, From: "noreply@example.test"})
-	s.dial = func(SMTPConfig) (smtpClient, bool, error) { return c, true, nil }
+	s.dial = func(context.Context, SMTPConfig) (smtpClient, bool, error) { return c, true, nil }
 	return s
 }
 
