@@ -196,12 +196,12 @@ templ composerChannels(c Composer) {
 			@Icon(IconDown)
 		</button>
 	}
-	<fieldset class="gp-composer-channels" id={ c.ID + "-channels" } popover="auto">
+	<fieldset class="gp-composer-channels" id={ c.ID + "-channels" } popover="auto" tabindex="-1">
 		<legend>{ c.ChannelsLabel }</legend>
 		for i, ch := range c.Channels {
 			<label>
 				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() } disabled?={ ch.Disabled } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder }/>
-				<span class="filter-chip">{ ch.Label }</span>
+				<span class="gp-chip">{ ch.Label }</span>
 			</label>
 		}
 	</fieldset>
@@ -214,7 +214,7 @@ templ composerNoteSwitch(c Composer) {
 		} else {
 			<input class="gp-sr" id={ c.noteID() } data-gp-note type="checkbox"/>
 		}
-		<span class="filter-chip">{ c.NoteLabel }</span>
+		<span class="gp-chip">{ c.NoteLabel }</span>
 	</label>
 	if i := c.chosen(); i >= 0 {
 		<span class="gp-composer-noting">

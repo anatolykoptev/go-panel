@@ -22,7 +22,7 @@ var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "ro
 // native popover, so the browser owns opening, Escape and a click outside. Its
 // children are one or more ActionList, or any short content.
 templ Sheet(o SheetOpts) {
-	<div class="gp-sheet" id={ o.ID } popover="auto" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+	<div class="gp-sheet" id={ o.ID } popover="auto" tabindex="-1" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
 		<div class="gp-sheet-head">
 			<h2>{ o.Title }</h2>
 			<button type="button" popovertarget={ o.ID } popovertargetaction="hide">{ o.Close }</button>

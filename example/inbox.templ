@@ -1,0 +1,141 @@
+package main
+
+import "github.com/anatolykoptev/go-panel/components"
+
+// Inbox is a shared inbox on one screen: who waits, the conversation, and what is
+// known about the customer with the steps that follow.
+templ Inbox(d inboxData) {
+	if d.Open {
+		@components.SplitView(components.SplitViewOpts{
+			List: InboxQueue(d), Main: InboxTalk(d), Aside: InboxCustomer(d), Open: true,
+			ListLabel: "Conversations", MainLabel: "Conversation", AsideLabel: "Customer",
+		})
+	} else {
+		@components.SplitView(components.SplitViewOpts{
+			List: InboxQueue(d), Main: InboxNothing(), ListLabel: "Conversations", MainLabel: "Conversation",
+		})
+	}
+}
+
+templ InboxNothing() {
+	@components.PaneBody() {
+		@components.EmptyState(components.EmptyStateOpts{Title: "Choose a conversation"})
+	}
+}
+
+templ InboxQueue(d inboxData) {
+	@components.PaneTitle("Messages") {
+		@components.Quiet(components.QuietOpts{Label: "Write", Icon: components.IconWrite, Href: inboxPath})
+	}
+	@components.PaneSearch(components.PaneSearchOpts{Action: inboxPath, Label: "Find a customer", Name: "q"})
+	@components.TabsNav(components.TabsNavOpts{Label: "Which conversations", Tabs: []components.Tab{
+		{Label: "Answer 3", Href: inboxPath, Current: true}, {Label: "Follow up 4", Href: inboxPath}, {Label: "All", Href: inboxPath},
+	}})
+	@components.PaneBody() {
+		@components.InboxList("Conversations", inboxRows(d))
+	}
+}
+
+templ InboxTalk(d inboxData) {
+	@components.PaneHead(components.PaneHeadOpts{
+		Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true,
+		Back: inboxPath, BackLabel: "Conversations", Aside: "Customer",
+	}) {
+		@components.PostButton(components.PostButtonOpts{Label: "No answer needed", Variant: components.VariantSecondary, Size: components.SizeSm, Post: d.post(inboxSendPath), Attrs: components.At(components.PaneSeveral)})
+		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100", Attrs: components.At(components.PaneOne)})
+	}
+	@components.ThreadView(inboxThread(d))
+	@components.ComposerView(inboxComposer(d))
+	@components.Sheet(components.SheetOpts{ID: "stage", Title: "Stage", Close: "Done", Stay: true}) {
+		@components.ActionList("", inboxStages(d))
+		<div { components.At(components.PaneOne)... }>
+			@components.QuickPicks(inboxDates(d, "Write again: 29 November, 10:00"))
+		</div>
+	}
+	@components.Sheet(components.SheetOpts{ID: "follow", Title: "Write again", Close: "Close"}) {
+		@components.QuickPicks(inboxDates(d, "Write again: 29 November, 10:00"))
+	}
+	@components.Sheet(components.SheetOpts{ID: "date", Title: "Pick a date", Close: "Close"}) {
+		<form method="post" action={ inboxSendPath }>
+			<input type="hidden" name={ components.CSRFField } value={ d.Token }/>
+			@components.Input(components.InputOpts{ID: "at", Name: "at", Type: "date"})
+			@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+				Save
+			}
+		</form>
+	}
+	@components.Sheet(components.SheetOpts{ID: "offer", Title: "Offer", Close: "Close"}) {
+		@components.PaneSection(components.PaneSectionOpts{}) {
+			@components.PaneItems(inboxOffers())
+		}
+	}
+	@components.Sheet(components.SheetOpts{ID: "ready", Title: "Ready answers", Close: "Close"}) {
+		@components.ActionList("", []components.ActionItem{
+			{Label: "Send the terms", Attrs: components.InsertText("reply", "The terms: a month at least, paid in advance.")},
+			{Label: "Ask for billing details", Attrs: components.InsertText("reply", "Please send your billing details.")},
+		})
+	}
+	@components.Sheet(components.SheetOpts{ID: "more", Title: "Harbour Pottery Studio", Close: "Close"}) {
+		@components.ActionList("", []components.ActionItem{
+			{Label: "Note", Detail: "not sent", Icon: components.IconNote, Attrs: components.WriteNote("composer")},
+			{Label: "No answer needed", Icon: components.IconSettle, Post: inboxAction(d)},
+		})
+		@components.ActionList("", []components.ActionItem{
+			{Label: "Book a place", Icon: components.IconCalendar, Href: "#"},
+			{Label: "New contract", Icon: components.IconDocument, Href: "#"},
+		})
+	}
+}
+
+templ InboxSteps() {
+	@components.PickBar() {
+		@components.Pick(components.PickOpts{Sheet: "stage", Label: "Stage", Value: inboxStage, Tone: components.TonePurple})
+		@components.Pick(components.PickOpts{Sheet: "follow", Label: "Write again", Value: "29 Nov"})
+		@components.Quiet(components.QuietOpts{Label: "Offer", Sheet: "offer", Main: true})
+	}
+}
+
+templ InboxCustomer(d inboxData) {
+	@components.PaneHead(components.PaneHeadOpts{Title: "Harbour Pottery Studio", Sub: inboxCustomer, State: "waits 3 h", Late: true, Back: "#" + components.SplitMainID, BackLabel: "Conversation"}) {
+		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: "tel:+15550100"})
+	}
+	@components.PaneBody() {
+		@components.PaneSection(components.PaneSectionOpts{Title: "Deal", LinkLabel: "Request 214", Href: "#"}) {
+			@components.PaneRow("Stage") {
+				@components.Pick(components.PickOpts{Sheet: "stage", Label: "Stage", Value: inboxStage, Tone: components.TonePurple})
+			}
+			@components.PaneUnder() {
+				@components.PostButton(components.PostButtonOpts{Label: "Move to In review", Variant: components.VariantGhost, Size: components.SizeSm, Post: d.post(inboxSendPath)})
+			}
+			@components.PaneRow("Write again") {
+				@components.Pick(components.PickOpts{Sheet: "follow", Label: "Write again", Value: "29 Nov, 10:00"})
+			}
+			@components.PaneRow("Total") {
+				<span>240, not paid</span>
+			}
+			@components.Checklist([]components.CheckItem{
+				{Label: "Billing details", Href: "#", State: components.StepDone},
+				{Label: "Customer accepts the contract", Href: "#", State: components.StepCurrent},
+				{Label: "Payment", Href: "#"},
+			}, components.StepperLabels{})
+		}
+		@components.PaneActions("Next steps", []components.PaneAction{
+			{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: "#", Main: true},
+			{Label: "New contract", Short: "Contract", Icon: components.IconDocument, Href: "#"},
+			{Label: "Record payment", Short: "Payment", Icon: components.IconCard, Href: "#"},
+			{Label: "New task", Short: "Task", Icon: components.IconTask, Href: "#"},
+		})
+		@components.PaneSection(components.PaneSectionOpts{Title: "Offer"}) {
+			@components.PaneItems(inboxOffers())
+		}
+		@components.PaneSection(components.PaneSectionOpts{Title: "Placements"}) {
+			@components.PaneItems([]components.PaneItem{{
+				Title: "Pottery classes", Href: "#", Lines: []string{"Place 5, to 14 January, 19 days", "Views in 30 days: 1,240, +18%"},
+				Beside: &components.RowAction{Label: "Renew", Href: "#"},
+			}})
+		}
+		@components.PaneSection(components.PaneSectionOpts{Title: "People", LinkLabel: "Customer card", Href: "#"}) {
+			@components.ContactList(inboxPeople())
+		}
+	}
+}
