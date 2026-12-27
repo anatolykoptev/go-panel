@@ -583,3 +583,20 @@ func TestSkinIris_NoMonoSurfaceOutsideCode(t *testing.T) {
 		}
 	}
 }
+
+// TestSkinIris_StackedCardHasOneEdge: the skin moves the first column's edge (24px in a list, 0 in a section or a
+// card). In a stacked card that cell stands above the others, so the phone block gives it their edge back. It must come
+// after the desktop rules, which have the same specificity, and leave the figures kind alone.
+//
+// Falsification: delete the .crm-table[data-stack=cards] rule in iris-chrome.css, or move it above the desktop rules -> RED.
+func TestSkinIris_StackedCardHasOneEdge(t *testing.T) {
+	css := cssText(t, "css/skins/iris-chrome.css")
+	_, cells, ok := strings.Cut(cssText(t, "css/gp.css"), ".crm-table[data-stack] td,.crm-table[data-stack] td:first-child{")
+	if !ok || !strings.HasPrefix(cells, "display:block;padding:.3125rem 1rem;") {
+		t.Fatal("the base rule of a stacked cell moved")
+	}
+	rule := strings.Index(css, ":root[data-skin=iris] .crm-table[data-stack=cards] td:first-child{padding-left:1rem}")
+	if rule < strings.LastIndex(css, "@media(max-width:767px){") || rule < strings.LastIndex(css, ".crm-table td:first-child") {
+		t.Error("a stacked card's first cell does not get the edge of its other cells")
+	}
+}
