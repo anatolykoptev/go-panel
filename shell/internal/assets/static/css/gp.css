@@ -1991,9 +1991,10 @@ html:has(.gp-sheet[open]){overflow:hidden}
 
 /* ── Resource lists on a phone ────────────────────────────────────────
    .gp-compact is the InboxList of Row.Compact. It carries the name of the split
-   view's container, so its rows take the inbox's phone sizes. The filter bar puts
-   the search first and each chip group on one line that scrolls, in the order of the
-   markup; admin.js brings the chosen chip into view. .list-sort stands in for the
+   view's container, so its rows take the inbox's phone sizes. A filter bar of groups
+   puts the search first and each chip group on one line that scrolls, in the order of
+   the markup; admin.js brings the chosen chip into view. A bar with chips of its own,
+   such as the tabs of a record, wraps as on a wide screen. .list-sort stands in for the
    header row's sort links. */
 .gp-compact,.list-sort{display:none}
 .filter-note{margin:-.5rem 0 1rem}
@@ -2008,13 +2009,18 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.list-sort .filter-chip::after{content:"";position:absolute;inset:-.625rem 0}
 	.gp-compact a{color:var(--text-primary)}
 	.gp-compact .gp-inbox-preview{color:var(--text-secondary)}
-	.filter-bar{flex-flow:column;align-items:stretch;gap:.25rem}
+	.filter-bar:has(>.filter-group){flex-flow:column;align-items:stretch;gap:.25rem}
+	/* 44 px to press; the areas of two rows meet between them. */
+	.filter-bar{row-gap:1.25rem}
+	.filter-bar>.filter-chip{position:relative;overflow-wrap:anywhere}
+	.filter-bar>.filter-chip::after{content:"";position:absolute;inset:-.625rem -.25rem}
 	.filter-group{flex-wrap:nowrap;gap:.375rem;overflow-x:auto;scrollbar-width:none}
 	.filter-group:has(.filter-search){order:-1}
-	.filter-search{flex:1;min-width:0;min-height:2.75rem;font-size:1rem}
-	.filter-caption{order:-2}
+	.filter-group>.filter-search{flex:1;min-width:0}
+	.filter-search{min-height:2.75rem;font-size:1rem}
+	.filter-group>.filter-caption{order:-2}
 	.filter-group label{flex:none;align-items:center;min-height:2.75rem}
-	.filter-chip{white-space:nowrap}
+	.filter-group .filter-chip{white-space:nowrap}
 	.filter-note{margin:-.75rem 0 .5rem}
 	.filter-note :is(summary,input,button){min-height:2.75rem}
 	.filter-note input{font-size:1rem}
