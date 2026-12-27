@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/locale"
 	"github.com/anatolykoptev/go-panel/tenant"
 )
@@ -33,6 +34,10 @@ const (
 	FieldCheckbox
 	// FieldJSON is a textarea with json.Valid validation.
 	FieldJSON
+	// FieldLookup picks one record out of many by typing: a search on the server
+	// instead of a FieldSelect with every record. Its value is the record's id. Set
+	// Search and Record.
+	FieldLookup
 )
 
 // checkboxTrue is the canonical normalised value for a checked checkbox.
@@ -71,12 +76,22 @@ type Field struct {
 	// with a silently empty select.
 	// Mutually exclusive with Options.
 	OptionsFunc func(ctx context.Context, t tenant.Tenant) ([]Option, error)
+	// Search answers what is typed in a FieldLookup: ten records at most, and a Note
+	// that says how many more match. The text is empty when a form opens and when a
+	// choice was taken back; answer it with recent records or with none.
+	Search func(ctx context.Context, t tenant.Tenant, text string) (components.LookupFound, error)
+	// Record is the record of a FieldLookup with this id. It shows the stored value by
+	// name and checks a posted one: the id comes from the browser, so return
+	// ErrDetailNotFound for a record that this tenant does not have.
+	Record      func(ctx context.Context, t tenant.Tenant, id string) (components.LookupOption, error)
 	Placeholder string
 	Help        string // optional helper text shown below the field
 	// Validate is an optional per-field hook run after the Kind-based check
 	// passes. Return "" for valid, or a non-empty inline error message.
 	// Lets a consumer add domain rules (e.g. int-only) without a new Kind.
 	Validate func(val string) string
+
+	lookup components.LookupOpts // set for one render by withLookups
 }
 
 // FormSpec declares the form structure for a Writer.
@@ -86,7 +101,8 @@ type FormSpec struct {
 
 // Valid reports whether the FormSpec is correctly configured.
 // Returns a non-nil error for: duplicate keys, empty Key/Label,
-// FieldSelect with neither Options nor OptionsFunc, or both set simultaneously.
+// FieldSelect with neither Options nor OptionsFunc or with both, FieldLookup without
+// Search or Record or with another field under the name of its text.
 func (f FormSpec) Valid() error {
 	seen := make(map[string]bool, len(f.Fields))
 	for i, fld := range f.Fields {
@@ -111,7 +127,7 @@ func (f FormSpec) Valid() error {
 			}
 		}
 	}
-	return nil
+	return validLookups(f.Fields, seen)
 }
 
 // localeFields returns the fields to render, collect, and validate for the

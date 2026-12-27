@@ -202,7 +202,7 @@ on the left, use the right; do not rebuild it.
 | A link from a list row to its record | `Row.ID` (plain first cell links to `{base}/{name}/{id}` when the resource has a `Detailer` or `FetchRow`); `Row.Href` overrides, for another resource's page | [Links and history](#links-and-history) |
 | A link from a cell to another resource | `Resource.Relations` (BelongsTo; batch `ResolveLabels` / `ResolveTargets`), or `resource.CrossLinkCell`, `CrossLinkCellInt`, `FilterLinkCell` (these take `resource.BasePathFrom(ctx)`) | [Links and history](#links-and-history) |
 | A record page | `Resource.Detailer` / `FetchRow` → `DetailSection` (`DetailItem`, `DetailTable`, `Content`, `RawHTML`) | Detail views |
-| Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`; per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
+| Create / edit / delete form | `Resource.Writer` + `FormSpec`; field kinds `FieldText`, `FieldTextarea`, `FieldNumber`, `FieldDate`, `FieldDateTime`, `FieldSelect`, `FieldCheckbox`, `FieldJSON`, `FieldLookup` (one record out of many, by typing); per-locale fields via `Field.Translatable`; inline error via `resource.NewSaveError` | `resource/form.go`, `resource/save_error.go` |
 | Soft delete and undo | `Writer.Delete` + `Writer.Restore` (+ `Resource.TrashLister`): the Trash page and the undo toast appear on their own | `resource/trash.go` |
 | A page that is not a list (dashboard, wizard, preview) | `Panel.MountPage` + `Panel.RenderPage` | [What NOT to do](#what-not-to-do) |
 | Dashboard or report layout | `components.Stack`, `PageHeader`, `Toolbar`, `EmptyState` | [Page layout](#page-layout) |
@@ -517,6 +517,10 @@ hundreds, use `Lookup` inside a `Field` with the same ID.
 - **Without a script** the text is posted with the form, and the refused form shows what
   matches as radio buttons.
 - All words are options; set them in the page's language.
+
+In a resource form it is a field kind: `FieldLookup` with `Search`, which answers the
+text, and `Record`, which finds one id. The panel mounts the search under the resource's
+role, checks the posted id with `Record`, draws the refused form and brings the words.
 
 ### Alerts
 

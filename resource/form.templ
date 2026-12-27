@@ -263,6 +263,8 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 						<option value={ opt.Value } selected?={ opt.Value == value }>{ opt.Label }</option>
 					}
 				</select>
+			case FieldLookup:
+				@components.Lookup(lookupOpts(ctx, fld, id, errMsg))
 			default:
 				@components.Input(fieldInput(fld, id, value, errMsg))
 		}

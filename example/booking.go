@@ -103,11 +103,7 @@ func mountBooking(p *resource.Panel) {
 		}
 		id, typed := components.LookupPosted(r.PostForm, bookingCustomer)
 		b := booking{Typed: typed, Note: strings.TrimSpace(r.PostForm.Get(bookingFor))}
-		for _, c := range bookingCustomers {
-			if c.Value == id {
-				b.Customer = c
-			}
-		}
+		b.Customer, _ = findCustomer(id)
 		switch {
 		case typed != "":
 			b.Err = "Choose the customer from the list."

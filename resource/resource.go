@@ -1416,6 +1416,7 @@ func mountWriterRoutes(p *Panel, r Resource) {
 		p.mux.HandleFunc("GET "+newPath, p.guard(r.RequiredRole, newFormHandler(p, r)))
 	}
 	p.mux.HandleFunc("GET "+editPath, p.guard(r.RequiredRole, editFormHandler(p, r)))
+	mountLookups(p, r)
 	p.mux.HandleFunc("POST "+savePath, p.guard(r.RequiredRole, saveHandler(p, r)))
 
 	if r.Writer.Delete != nil {
@@ -1486,6 +1487,11 @@ func newFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			Locales:      p.locales,
 			ActiveLocale: p.locales.Default,
 		}
+		if d, err = withLookups(ctx, d); err != nil {
+			slog.Error("resource: lookups of new form", "resource", r.Name, "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
 		formContent, req := p.inSettingsFrame(req, rr, formPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, formContent)
 		if err := layoutComp.Render(shell.ContextWithChrome(ctx, p.pageChrome(req)), w); err != nil {
@@ -1542,6 +1548,11 @@ func editFormHandler(p *Panel, r Resource) http.HandlerFunc {
 			BasePath:     p.basePath,
 			Locales:      p.locales,
 			ActiveLocale: loc,
+		}
+		if d, err = withLookups(ctx, d); err != nil {
+			slog.Error("resource: lookups of edit form", "resource", r.Name, "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
 		}
 		formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
 		layoutComp := shell.Layout(p.title, nav, formContent)
@@ -1603,6 +1614,11 @@ func saveHandler(p *Panel, r Resource) http.HandlerFunc {
 
 		// Server-side validation over the active locale's field set.
 		errs := validateFields(p.strings, fields, values)
+		if err := checkLookups(ctx, p.strings, fields, values, errs); err != nil {
+			slog.Error("resource: check lookups", "resource", r.Name, "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
 		if errs.hasErrors() {
 			renderValidationErrors(w, req, p, rr, id, loc, values, errs)
 			return
@@ -1653,6 +1669,11 @@ func mergePresetValues(r Resource, ctx context.Context, t tenant.Tenant, creatin
 	}
 	for k, v := range preset {
 		values[k] = v
+	}
+	for _, fld := range r.Writer.Form.Fields {
+		if _, ok := preset[fld.Key]; ok && fld.Kind == FieldLookup {
+			delete(values, components.LookupText(fld.Key))
+		}
 	}
 	return nil
 }
@@ -1891,14 +1912,22 @@ func handleDeleteError(w http.ResponseWriter, r Resource, ctx context.Context, i
 func collectFormValues(req *http.Request, fields []Field) map[string]string {
 	values := make(map[string]string, len(fields))
 	for _, fld := range fields {
-		if fld.Kind == FieldCheckbox {
+		switch fld.Kind {
+		case FieldCheckbox:
 			val := req.FormValue(fld.Key)
 			if checkboxChecked(val) {
 				values[fld.Key] = checkboxTrue
 			} else {
 				values[fld.Key] = "false"
 			}
-		} else {
+		case FieldLookup:
+			// The text is kept for the refused form only, so Save never gets it.
+			id, typed := components.LookupPosted(req.Form, fld.Key)
+			values[fld.Key] = id
+			if typed != "" {
+				values[components.LookupText(fld.Key)] = typed
+			}
+		default:
 			values[fld.Key] = req.FormValue(fld.Key)
 		}
 	}
@@ -1909,8 +1938,6 @@ func collectFormValues(req *http.Request, fields []Field) map[string]string {
 // loc is the active locale so the re-rendered form (and its POST action) stay on
 // the locale the editor submitted.
 func renderValidationErrors(w http.ResponseWriter, req *http.Request, p *Panel, r Resource, id string, loc locale.Locale, values map[string]string, errs formErrors) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusUnprocessableEntity)
 	nav := p.activeNav(req.Context(), r.Name)
 	tok := csrf.Issue(p.csrfKey, p.sessionValue(req), csrf.DefaultTTL)
 	d := formPageData{
@@ -1923,6 +1950,14 @@ func renderValidationErrors(w http.ResponseWriter, req *http.Request, p *Panel, 
 		Locales:      p.locales,
 		ActiveLocale: loc,
 	}
+	d, err := withLookups(locale.WithLocale(req.Context(), loc), d)
+	if err != nil {
+		slog.Error("resource: lookups of refused form", "resource", r.Name, "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusUnprocessableEntity)
 	formContent, req := p.inSettingsFrame(req, r, formPageContent(d))
 	layoutComp := shell.Layout(p.title, nav, formContent)
 	if err := layoutComp.Render(shell.ContextWithChrome(req.Context(), p.pageChrome(req)), w); err != nil {

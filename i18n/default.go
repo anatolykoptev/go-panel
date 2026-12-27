@@ -141,6 +141,13 @@ var english = Strings{
 		return "Editing the " + active + " translation. Shared fields are edited on the " + def + " version."
 	},
 	SelectPlaceholder: "— select —",
+	LookupChange:      "Change",
+	LookupNone:        "None",
+	LookupUnchosen:    "Choose one from the list, or clear the field.",
+	LookupFailed:      "The search did not answer. Type again.",
+	LookupSignedOut:   "You are signed out. Sign in, come back and type again.",
+	LookupNothing:     "Nothing found.",
+	LookupCount:       func(n int) string { return strconv.Itoa(n) + " found" },
 
 	FieldRequired:    func(label string) string { return label + " is required" },
 	FieldNotNumber:   func(label string) string { return label + " must be a number" },
