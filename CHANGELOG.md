@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.25.6](https://github.com/anatolykoptev/go-panel/compare/v0.25.5...v0.25.6) (2026-12-27)
+
+
+### Added
+
+* **actions:** support bounded multipart uploads in MountAction ([#318](https://github.com/anatolykoptev/go-panel/issues/318)) ([4c5f5f0](https://github.com/anatolykoptev/go-panel/commit/4c5f5f0d1d7985e5f45c447ac54532703c700bcf))
+* **components:** add Basecoat cards, form controls, alerts and page tabs ([#311](https://github.com/anatolykoptev/go-panel/issues/311)) ([8bad616](https://github.com/anatolykoptev/go-panel/commit/8bad616966f302925afaa19f37697dc9fcee915e))
+* **components:** add PageHeader, Toolbar, EmptyState and Stack ([#314](https://github.com/anatolykoptev/go-panel/issues/314)) ([306f4bb](https://github.com/anatolykoptev/go-panel/commit/306f4bb61c93120816de11faa1ffac28d4a4d320))
+* **components:** inbox parts and compact figure tables ([#321](https://github.com/anatolykoptev/go-panel/issues/321)) ([6d8550b](https://github.com/anatolykoptev/go-panel/commit/6d8550b900e623c92bc8c38537d694f84ddea685))
+* **lists:** share paging and URL-backed filters with computed rows ([#315](https://github.com/anatolykoptev/go-panel/issues/315)) ([9ee9648](https://github.com/anatolykoptev/go-panel/commit/9ee9648ee25766755491673507484c9110663be5))
+* phone lists, navigation and composer channels; mail with thread headers ([#322](https://github.com/anatolykoptev/go-panel/issues/322)) ([6e46ad8](https://github.com/anatolykoptev/go-panel/commit/6e46ad8978ec83372f097c9d287b4315b96a49b4))
+* **resource:** add typed cell and detail content and share TableView ([#312](https://github.com/anatolykoptev/go-panel/issues/312)) ([5c9bfeb](https://github.com/anatolykoptev/go-panel/commit/5c9bfeb2f382b68096b579813da03d1d7f5f5b4a))
+* **resource:** form, settings and list controls use components.Button / Input and Basecoat classes ([#300](https://github.com/anatolykoptev/go-panel/issues/300)) ([eee9daa](https://github.com/anatolykoptev/go-panel/commit/eee9daace564b3559a097e2dd0d3f2f0fc80e4ca))
+* **shell:** add StandalonePage for public forms ([#317](https://github.com/anatolykoptev/go-panel/issues/317)) ([321609a](https://github.com/anatolykoptev/go-panel/commit/321609afc83ecd302280b7ad2e9de4d1a8a83edc))
+
+
+### Fixed
+
+* **css:** give inputs, cards and alerts their paddings back ([#323](https://github.com/anatolykoptev/go-panel/issues/323)) ([550fd9b](https://github.com/anatolykoptev/go-panel/commit/550fd9b5827dde02d179c70ce4fe701fb4115f5f))
+* **css:** give the fields of a form their size back ([#324](https://github.com/anatolykoptev/go-panel/issues/324)) ([0c2c74f](https://github.com/anatolykoptev/go-panel/commit/0c2c74ff0e6b5b79ecd797e9ff50b36b51f321aa))
+* **render:** buffer pages before committing the HTTP response ([#316](https://github.com/anatolykoptev/go-panel/issues/316)) ([0651f01](https://github.com/anatolykoptev/go-panel/commit/0651f0116ca4fc95ee7aa4eb0253bb76e67e534d))
+* **resource:** keep filter chips in their declared selection mode ([#320](https://github.com/anatolykoptev/go-panel/issues/320)) ([d570ebd](https://github.com/anatolykoptev/go-panel/commit/d570ebdb10eef84bfca12564586adbcd58fe74da))
+* **resource:** reject null numeric fields and prevent pagination overflow ([#301](https://github.com/anatolykoptev/go-panel/issues/301)) ([46713b9](https://github.com/anatolykoptev/go-panel/commit/46713b960d570d6b1cad27c9c9bedaf1d03efa12))
+
 ## [0.25.5](https://github.com/anatolykoptev/go-panel/compare/v0.25.4...v0.25.5) (2026-12-15)
 
 
