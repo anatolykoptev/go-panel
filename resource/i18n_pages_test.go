@@ -30,6 +30,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-kit/admintable"
 	"github.com/anatolykoptev/go-panel/auth"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/csrf"
 	"github.com/anatolykoptev/go-panel/locale"
 	"github.com/anatolykoptev/go-panel/resource"
@@ -123,9 +124,21 @@ func i18nKitchen(mode *trashMode) resource.Resource {
 				{Key: "kind", Label: "Вид", Kind: resource.FieldSelect, Options: []resource.Option{{Value: "a", Label: "Первый"}}},
 				{Key: "meta", Label: "Данные", Kind: resource.FieldJSON},
 				{Key: "flag", Label: "Флаг", Kind: resource.FieldCheckbox},
+				{
+					Key: "who", Label: "Кто", Kind: resource.FieldLookup,
+					Search: func(_ context.Context, _ tenant.Tenant, text string) (components.LookupFound, error) {
+						if text == "" {
+							return components.LookupFound{Options: []components.LookupOption{{Value: "2", Title: "Гамма"}}}, nil
+						}
+						return components.LookupFound{}, nil
+					},
+					Record: func(context.Context, tenant.Tenant, string) (components.LookupOption, error) {
+						return components.LookupOption{Title: "Альфа"}, nil
+					},
+				},
 			}},
 			Load: func(context.Context, tenant.Tenant, string) (map[string]string, error) {
-				return map[string]string{"name": "Альфа"}, nil
+				return map[string]string{"name": "Альфа", "who": "1"}, nil
 			},
 			Save:    func(context.Context, tenant.Tenant, string, map[string]string) error { return nil },
 			Delete:  noop,
@@ -310,7 +323,8 @@ func i18nResourcePages(t *testing.T, rec *i18nRecorder, o i18nOpts, mode *trashM
 	get("form-edit", "/admin/items/1/edit", false)
 	get("form-edit-secondary-locale", "/admin/items/1/edit?locale=en", false)
 	post("form-invalid", "/admin/items/new/save", url.Values{
-		"name": {""}, "qty": {"abc"}, "day": {"x"}, "at": {"x"}, "kind": {"zzz"}, "meta": {"{"}, "flag": {"maybe"},
+		"who_text": {"Бета"},
+		"name":     {""}, "qty": {"abc"}, "day": {"x"}, "at": {"x"}, "kind": {"zzz"}, "meta": {"{"}, "flag": {"maybe"},
 	}, false)
 	get("detail", "/admin/items/1", false)
 	get("detail-empty", "/admin/nothing/1", false)

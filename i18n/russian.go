@@ -139,6 +139,13 @@ var russian = Strings{
 		return "Редактируется перевод " + active + ". Общие поля редактируются в версии " + def + "."
 	},
 	SelectPlaceholder: "— выберите —",
+	LookupChange:      "Изменить",
+	LookupNone:        "Не выбрано",
+	LookupUnchosen:    "Выберите из списка или очистите поле.",
+	LookupFailed:      "Поиск не ответил. Введите текст ещё раз.",
+	LookupSignedOut:   "Вы вышли. Войдите, вернитесь сюда и введите текст ещё раз.",
+	LookupNothing:     "Ничего не найдено.",
+	LookupCount:       func(n int) string { return "Найдено: " + strconv.Itoa(n) },
 
 	FieldRequired:  func(label string) string { return label + ": обязательное поле" },
 	FieldNotNumber: func(label string) string { return label + ": должно быть числом" },

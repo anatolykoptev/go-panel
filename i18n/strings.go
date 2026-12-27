@@ -167,6 +167,13 @@ type Strings struct {
 	LocaleSwitcherLabel string
 	LocaleEditingNote   func(active, def string) string
 	SelectPlaceholder   string
+	LookupChange        string // takes the chosen record back
+	LookupNone          string // the choice of no record
+	LookupUnchosen      string // refuses text without a choice
+	LookupFailed        string // the search gives no answer
+	LookupSignedOut     string // the same after an ended session, beside a link
+	LookupNothing       string
+	LookupCount         func(n int) string // without a full stop
 
 	// Field validation messages; label is the field's own label.
 	FieldRequired    func(label string) string

@@ -1007,7 +1007,7 @@
   // the one of a fresh copy of its page; without one the server refuses as before. It
   // is on its way from here on, so a second press does not send it twice.
   function renew(f){
-    return fetch((formSheet(f)||{}).gpPage||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    return fetch((formSheet(f)||{}).gpPage||f.getAttribute('data-gp-page')||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
       var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
       if(now&&old){ old.value=now.value; f.gpStale=false; }
     });
@@ -1242,7 +1242,7 @@
     if(ul){
       ul.id=f.id+'-list'; ul.setAttribute('role','listbox'); ul.setAttribute('aria-label',b.getAttribute('aria-label'));
       f.setAttribute('aria-controls',ul.id);
-    }
+    }else f.removeAttribute('aria-controls');
     options(b).forEach(function(o,i){
       o.id=f.id+'-'+i; o.setAttribute('role','option'); o.setAttribute('aria-selected','false');
       o.querySelectorAll('input').forEach(function(r){r.disabled=true;});
@@ -1322,7 +1322,8 @@
     b.gpText=e.detail.requestConfig.parameters[field(b).name];
     ready(b); mark(b,null);
     if(document.activeElement!==field(b)) return;
-    show(b,true); say(b,found(b).querySelector('ul').getAttribute('data-gp-says'));
+    var ul=found(b).querySelector('ul');
+    show(b,true); say(b,ul&&ul.getAttribute('data-gp-says'));
   });
   ['htmx:oobAfterSwap','htmx:historyRestore'].forEach(function(name){document.addEventListener(name,all);});
   // No answer is said in the list. After an ended session htmx would go to the login page

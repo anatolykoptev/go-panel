@@ -231,6 +231,7 @@ func assemblePanel(hmacKey []byte, a auth.Authenticator, skin, theme string, ski
 	}
 
 	resource.Register(p, placesResource)
+	resource.Register(p, visitsResource())
 	resource.Register(p, keysResource())
 	resource.Register(p, archiveResource())
 
