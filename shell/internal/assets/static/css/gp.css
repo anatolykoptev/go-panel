@@ -1408,6 +1408,8 @@ body:has(.gp-split){min-height:0}
 .app:has(.gp-split)>.sidebar{height:100%}
 .app:has(.gp-split)>.main{display:flex;flex-direction:column;overflow:hidden}
 .app .main>#content:has(>.gp-split){flex:1;width:100%;min-height:0;max-width:none;margin:0;padding:1rem}
+.app:has(.gp-split)>.main>.flash{flex:none;width:auto;max-width:none;margin:1rem 1rem 0;padding:0}
+.app:has(.gp-split)>.main>.flash>*{margin:0}
 .gp-split{container:gp-split/size;height:100%}
 .gp-split-panes{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%;overflow:hidden;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary)}
 .gp-split-panes>*{position:relative;grid-area:1/1;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -1646,6 +1648,7 @@ body:has(.gp-split){min-height:0}
 	.app:has(.gp-split)>.main>.sidebar-mobile-toggle{align-self:flex-start}
 	.app:has(.gp-split[data-open])>.main>.sidebar-mobile-toggle{display:none}
 	.app .main>#content:has(>.gp-split){padding:0}
+	.app:has(.gp-split)>.main>.flash{margin:.5rem 1rem}
 	.app:has(.gp-split)>.main{background:var(--bg-raised)}
 }
 
