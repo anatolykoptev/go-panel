@@ -2041,7 +2041,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.list-sort .filter-chip::after{content:"";position:absolute;inset:-.625rem 0}
 	.gp-compact a{color:var(--text-primary)}
 	.gp-compact .gp-inbox-preview{color:var(--text-secondary)}
-	.filter-bar:has(>.filter-group){flex-flow:column;align-items:stretch;gap:.25rem}
+	.filter-bar:has(>.filter-group):not(:has(>.filter-chip)){flex-flow:column;align-items:stretch;gap:.25rem}
 	/* 44 px to press; the areas of two rows meet between them. */
 	.filter-bar{row-gap:1.25rem}
 	.filter-bar>.filter-chip{position:relative;overflow-wrap:anywhere}

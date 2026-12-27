@@ -133,7 +133,7 @@ func TestFilterBar_PlainChipsWrapOnAPhone(t *testing.T) {
 	css := cssText(t, "css/gp.css")
 	_, phone, ok := strings.Cut(css, ".gp-compact+.crm-table-scroll{display:none}")
 	phone, _, _ = strings.Cut(phone, "@media")
-	if !ok || !strings.Contains(phone, "\t.filter-bar:has(>.filter-group){flex-flow:column;") || !strings.Contains(phone, "\t.filter-group .filter-chip{white-space:nowrap}") {
+	if !ok || !strings.Contains(phone, "\t.filter-bar:has(>.filter-group):not(:has(>.filter-chip)){flex-flow:column;") || !strings.Contains(phone, "\t.filter-group .filter-chip{white-space:nowrap}") {
 		t.Error("the groups of a list lost their lines")
 	}
 	for _, bad := range []string{"\t.filter-bar{flex-flow", "\t.filter-chip{", "\t.filter-caption{", "\t.filter-search{flex"} {
