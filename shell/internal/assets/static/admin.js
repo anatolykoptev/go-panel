@@ -851,7 +851,7 @@
   // not bubble, hence the capture.
   document.addEventListener('toggle',function(e){
     var s=e.target;
-    if(e.newState==='open'&&s.matches&&(s.matches('.gp-composer-channels')||s.matches('.gp-sheet')&&phone.matches)) s.focus({preventScroll:true});
+    if(e.newState==='open'&&s.matches&&(s.matches('.gp-composer-channels')||s.matches('.gp-sheet[popover]')&&phone.matches)) s.focus({preventScroll:true});
   },true);
   function closeSheet(el){
     var s=el.closest('.gp-sheet,.gp-composer-channels');
@@ -884,6 +884,10 @@
     var c=e.detail.requestConfig, el=c&&c.elt;
     return el&&el.matches('[data-gp-opens]')?el:null;
   }
+  function submitted(e){
+    var t=e.detail.requestConfig&&e.detail.requestConfig.triggeringEvent;
+    return !!t&&t.type==='submit';
+  }
   function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
   document.addEventListener('htmx:beforeSwap',function(e){
     if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
@@ -907,19 +911,35 @@
       if(!s.open){ focusOpener(el); s.showModal(); }
       s.scrollTop=0;
       s.focus({preventScroll:true});
-    }else if(s.open){
+    }else{
       // A refused form starts again at its first wrong field; any other answer that
       // took the focused control away leaves the focus in the sheet.
-      var t=e.detail.requestConfig.triggeringEvent, bad=t&&t.type==='submit'&&s.querySelector('[aria-invalid=true]');
-      if(bad) bad.focus(); else if(!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
+      if(sent&&!s.open) s.showModal();
+      if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
     }
   });
   // A form on its way does not open the sheet again once it is closed.
   document.addEventListener('close',function(e){
     if(formSheet(e.target)===e.target) htmx.trigger(e.target,'htmx:abort');
   },true);
-  ['htmx:responseError','htmx:sendError'].forEach(function(name){
-    document.addEventListener(name,function(e){ var el=formOpener(e); if(el) location.href=el.href; });
+  // A submit without a good answer may have been saved or not. The form keeps what was
+  // typed and says so over its buttons, also when the sheet was closed meanwhile.
+  function unsent(e){
+    var s=submitted(e)&&formSheet(e.detail.elt), f=s&&e.detail.elt.closest('form');
+    if(!f) return;
+    var n=s.querySelector('template[data-gp-unsent]').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-actions');
+    n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
+    f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
+    if(row) row.before(n); else f.append(n);
+    if(!s.open) s.showModal();
+    n.focus();
+  }
+  document.addEventListener('htmx:beforeSend',function(e){
+    if(submitted(e)&&formSheet(e.detail.elt)) e.detail.elt.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
+  });
+  ['htmx:responseError','htmx:sendError','htmx:timeout'].forEach(function(name){
+    document.addEventListener(name,function(e){ var el=formOpener(e); if(el) location.href=el.href; else unsent(e); });
   });
 
   // One message is sent once: a form that is on its way takes no second submit, by a
@@ -929,7 +949,7 @@
   document.addEventListener('submit',function(e){
     if(e.target.hasAttribute(SENDING)){ e.preventDefault(); e.stopImmediatePropagation(); }
   },true);
-  function talks(f){return f.matches('.gp-composer form,.gp-thread form');}
+  function talks(f){return f.matches('.gp-composer form,.gp-thread form,.gp-sheet[data-gp-form] form');}
   document.addEventListener('submit',function(e){
     if(!e.defaultPrevented&&talks(e.target)) e.target.setAttribute(SENDING,'');
   });

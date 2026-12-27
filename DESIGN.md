@@ -744,7 +744,10 @@ height of the window.
   beside it does not lose what was typed. On a wider screen it stands at the right edge.
   `OpenInSheet` loads a page's form into it; the link stays a link without a script,
   with a modifier key and when the page cannot be fetched. A refused form puts the
-  focus on its first invalid field; closing gives it back to the opener.
+  focus on its first invalid field; closing gives it back to the opener. A submit that
+  gets an error or no answer keeps the form, frees its button and says over it that
+  nothing was confirmed (`Unconfirmed`): it may have been saved, so it is
+  never sent again by itself.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 

@@ -1,5 +1,7 @@
 package components
 
+import "cmp"
+
 // SheetOpts declares one Sheet.
 type SheetOpts struct {
 	// ID is what SheetTarget and Pick point at.
@@ -16,11 +18,19 @@ type SheetOpts struct {
 	// and Escape shut it, because a press beside it would throw away what was typed.
 	// It stays open while the form is sent: the answer is the form again or another
 	// page. On a wider screen it stands at the right edge. Its heading becomes the
-	// first h2 of what was loaded. Stay does not apply.
+	// first h2 of what was loaded. A submit that gets an error or no answer keeps the
+	// form and says so over its buttons; it is never sent again by itself. Stay does
+	// not apply.
 	Form bool
+	// Unconfirmed is that alert of a Form. It must not say that nothing was saved: the
+	// server may have done it and only the answer got lost. Empty means the English
+	// default.
+	Unconfirmed string
 	// Attrs are extra attributes. Sheet owns class, id, popover and aria-label.
 	Attrs templ.Attributes
 }
+
+const sheetUnconfirmed = "The server did not confirm that this was saved. What you typed is still here. Check whether it was saved before you send it again."
 
 var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "role": true, "aria-label": true}
 
@@ -38,6 +48,9 @@ templ Sheet(o SheetOpts) {
 			<div class="gp-sheet-body">
 				{ children... }
 			</div>
+			<template data-gp-unsent>
+				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.Unconfirmed, sheetUnconfirmed)})
+			</template>
 		</dialog>
 	} else {
 		<div class="gp-sheet" id={ o.ID } popover="auto" tabindex="-1" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>

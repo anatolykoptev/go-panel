@@ -1633,7 +1633,7 @@ body:has(.gp-split){min-height:0}
 .gp-sheet-head{display:none}
 .gp-sheet[data-gp-form]::backdrop{background:var(--overlay-bg)}
 html:has(.gp-sheet[open]){overflow:hidden}
-[data-gp-opens].htmx-request{opacity:.6;cursor:progress}
+:is([data-gp-opens].htmx-request,.gp-sheet form[data-gp-sending] [type=submit]){opacity:.6;cursor:progress}
 .gp-sheet[data-gp-form] :is(.gp-form-back,.page-header h2){display:none}
 .gp-sheet[data-gp-form] .page-header{display:block;margin:0 0 1rem}
 /* What a form is about stays short: its facts on one line each, its steps close. */
@@ -1643,6 +1643,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-sheet[data-gp-form] .list-row-value{justify-self:end;font-size:.875rem}
 .gp-sheet[data-gp-form] .gp-checks{margin:0}
 .gp-sheet[data-gp-form] .gp-form-actions{flex-wrap:wrap}
+.gp-sheet[data-gp-form] [data-gp-unsent]+.gp-form-actions{margin-top:1rem}
 @media(min-width:768px){
 	.gp-sheet[data-gp-form]{position:fixed;inset:1rem 1rem 1rem auto;position-area:none;width:26rem;max-width:calc(100vw - 2rem);max-height:none;margin:0;padding:0 1.25rem 1.25rem}
 	.gp-sheet[data-gp-form] .gp-sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 -1.25rem;padding:1rem 1.25rem .5rem;background:var(--bg-raised)}
