@@ -40,8 +40,8 @@ type ComposerChannel struct {
 	Disabled bool
 	Reason   string
 	// Blocked says in one line why nothing can be written this way. Unlike a Disabled
-	// one the channel can be chosen: the line, with Way as what to do about it, then
-	// stands in place of the field.
+	// one the channel can be chosen, though it looks as quiet: the line, with Way as
+	// what to do about it, then stands in place of the field.
 	Blocked string
 	Way     *TextLink
 	// Submit, when set, gives the channel a button of its own, so that a message does
@@ -97,6 +97,10 @@ type Composer struct {
 	// is folded. On a phone it gives way to the channel and the tools as soon as the
 	// field is in use.
 	Steps templ.Component
+	// Start is what an answer can begin with, a sentence and a Quiet that inserts it
+	// (InsertText). It stands over the field while the aside that also says it is
+	// folded, until something is typed.
+	Start templ.Component
 	// Strip is one question over the composer, such as QuickPicks after sending. On a
 	// phone it takes the place of Steps.
 	Strip templ.Component
@@ -214,6 +218,11 @@ templ ComposerView(c Composer) {
 						@c.Tools
 					</div>
 				}
+			</div>
+		}
+		if c.Start != nil {
+			<div class="gp-composer-start">
+				@c.Start
 			</div>
 		}
 		<div class="gp-composer-line">

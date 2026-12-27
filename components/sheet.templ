@@ -1,5 +1,7 @@
 package components
 
+import "cmp"
+
 // SheetOpts declares one Sheet.
 type SheetOpts struct {
 	// ID is what SheetTarget and Pick point at.
@@ -11,9 +13,32 @@ type SheetOpts struct {
 	// visit; the answer must then swap the sheet's content in place. A menu on a
 	// wider screen always closes.
 	Stay bool
+	// Form is for a sheet that OpenInSheet fills with a page's form. It is a modal
+	// dialog: the page behind it neither scrolls nor takes the focus, and only Close
+	// and Escape shut it, because a press beside it would throw away what was typed.
+	// It stays open while the form is sent: the answer is the form again or another
+	// page. On a wider screen it stands at the right edge. Its heading becomes the
+	// first h2 of what was loaded. A submit that gets an error or no answer keeps the
+	// form and says so over its buttons; it is never sent again by itself. Stay does
+	// not apply.
+	Form bool
+	// Unconfirmed is that alert of a Form. It must not say that nothing was saved: the
+	// server may have done it and only the answer got lost. Empty means the English
+	// default.
+	Unconfirmed string
+	// SignedOut is the alert of a Form whose submit met an ended session, and SignIn the
+	// link in it, which opens the login page in a new tab. The form can be sent again
+	// after that. Empty means the English default.
+	SignedOut, SignIn string
 	// Attrs are extra attributes. Sheet owns class, id, popover and aria-label.
 	Attrs templ.Attributes
 }
+
+const (
+	sheetUnconfirmed = "The server did not confirm that this was saved. What you typed is still here. Check whether it was saved before you send it again."
+	sheetSignedOut   = "You are signed out, so this was not saved. What you typed is still here. Sign in, come back and send it again."
+	sheetSignIn      = "Sign in"
+)
 
 var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "role": true, "aria-label": true}
 
@@ -22,12 +47,58 @@ var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "ro
 // native popover, so the browser owns opening, Escape and a click outside. Its
 // children are one or more ActionList, or any short content.
 templ Sheet(o SheetOpts) {
-	<div class="gp-sheet" id={ o.ID } popover="auto" tabindex="-1" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
-		<div class="gp-sheet-head">
-			<h2>{ o.Title }</h2>
-			<button type="button" popovertarget={ o.ID } popovertargetaction="hide">{ o.Close }</button>
+	if o.Form {
+		<dialog class="gp-sheet" id={ o.ID } tabindex="-1" aria-label={ o.Title } data-gp-form { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+			<div class="gp-sheet-head">
+				<h2>{ o.Title }</h2>
+				<button type="button" data-gp-close>{ o.Close }</button>
+			</div>
+			<div class="gp-sheet-body">
+				{ children... }
+			</div>
+			<template data-gp-unsent>
+				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.Unconfirmed, sheetUnconfirmed)})
+			</template>
+			<template data-gp-signed-out>
+				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.SignedOut, sheetSignedOut), LinkText: cmp.Or(o.SignIn, sheetSignIn), LinkHref: "#"})
+			</template>
+		</dialog>
+	} else {
+		<div class="gp-sheet" id={ o.ID } popover="auto" tabindex="-1" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+			<div class="gp-sheet-head">
+				<h2>{ o.Title }</h2>
+				<button type="button" popovertarget={ o.ID } popovertargetaction="hide">{ o.Close }</button>
+			</div>
+			<div class="gp-sheet-body">
+				{ children... }
+			</div>
 		</div>
-		<div class="gp-sheet-body">
+	}
+}
+
+// FormFootOpts declares the end of a form.
+type FormFootOpts struct {
+	// Summary is a line over the buttons, two at most on a phone: what is about to be
+	// saved. Empty means none.
+	Summary string
+	// ID is the DOM id of that line, for an answer that swaps it (hx-swap-oob) as the
+	// fields change.
+	ID string
+}
+
+// FormFoot ends a form: its children are the buttons, the last thing inside the form
+// element. On a page it is simply that. In a Sheet with Form the fields scroll and it
+// stays at the bottom edge, and the alert of a form that got no answer stands in it.
+templ FormFoot(o FormFootOpts) {
+	<div class="gp-form-foot">
+		if o.Summary != "" || o.ID != "" {
+			<p
+				if o.ID != "" {
+					id={ o.ID }
+				}
+			>{ o.Summary }</p>
+		}
+		<div class="gp-form-actions">
 			{ children... }
 		</div>
 	</div>
@@ -36,6 +107,19 @@ templ Sheet(o SheetOpts) {
 // SheetTarget is the attribute that makes a button open the Sheet with this id.
 func SheetTarget(id string) templ.Attributes {
 	return templ.Attributes{"popovertarget": id}
+}
+
+// OpenInSheet makes a link open its page in the Sheet with this id, which must be a
+// Form. The page answers an htmx request with the form alone, a refused one with the
+// form and its reasons, as 200 or 422. Without a script or that sheet, with a modifier
+// key held, or when the page cannot be fetched, the link leads to the page, so a form
+// can link to another form wherever it is shown.
+func OpenInSheet(id, href string) templ.Attributes {
+	return templ.Attributes{
+		"hx-get": href, "hx-target": "#" + id + ">.gp-sheet-body", "hx-swap": "innerHTML",
+		"hx-sync":       "#" + id + ":replace", // a second press does not load the form over what is typed in the first
+		"data-gp-opens": id,
+	}
 }
 
 // PickOpts declares one Pick.
@@ -65,7 +149,8 @@ templ toneDot(t Tone) {
 }
 
 // PickBar is one row of chips, Pick and Quiet, 44 pixels high on a phone. On a phone
-// the first takes the free width. Chips that do not fit scroll sideways.
+// the first takes the free width and chips that do not fit go to the next row; in a
+// wider pane they scroll sideways.
 templ PickBar() {
 	<div class="gp-pick-bar">
 		{ children... }

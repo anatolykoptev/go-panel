@@ -814,7 +814,7 @@
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open')) closeAside();
+    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open,.gp-sheet[open]')) closeAside();
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
@@ -851,7 +851,7 @@
   // not bubble, hence the capture.
   document.addEventListener('toggle',function(e){
     var s=e.target;
-    if(e.newState==='open'&&s.matches&&(s.matches('.gp-composer-channels')||s.matches('.gp-sheet')&&phone.matches)) s.focus({preventScroll:true});
+    if(e.newState==='open'&&s.matches&&(s.matches('.gp-composer-channels')||s.matches('.gp-sheet[popover]')&&phone.matches)) s.focus({preventScroll:true});
   },true);
   function closeSheet(el){
     var s=el.closest('.gp-sheet,.gp-composer-channels');
@@ -873,6 +873,118 @@
     if(s&&!(phone.matches&&s.hasAttribute('data-gp-stay'))) closeSheet(e.target);
   });
 
+  // OpenInSheet: a link whose page opens in a modal sheet. The sheet shows once the
+  // form is in it; what cannot be fetched, or has no sheet here, opens as the page it is.
+  document.addEventListener('click',function(e){
+    var l=e.target.closest('[data-gp-opens]'), x=e.target.closest('[data-gp-close]');
+    if(x) x.closest('dialog').close();
+    if(l&&(e.ctrlKey||e.metaKey||e.shiftKey||!document.getElementById(l.getAttribute('data-gp-opens')))) e.stopImmediatePropagation();
+    else if(l){
+      // The form in it is on its way: show that one, a fresh one would take its place.
+      var s=document.getElementById(l.getAttribute('data-gp-opens'));
+      if(s.querySelector('form[data-gp-sending]')){
+        e.preventDefault(); e.stopImmediatePropagation();
+        if(!s.open){ focusOpener(l); s.showModal(); }
+      }
+    }
+  },true);
+  function formOpener(e){
+    var c=e.detail.requestConfig, el=c&&c.elt;
+    return el&&el.matches('[data-gp-opens]')?el:null;
+  }
+  function submitted(e){
+    var t=(e.detail.requestConfig||e.detail).triggeringEvent;
+    return !!t&&t.type==='submit';
+  }
+  function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
+  document.addEventListener('htmx:beforeSwap',function(e){
+    if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
+  });
+  // The dialog gives the focus back to what had it, so that has to be a control that
+  // is still there: the opener, or what opened the menu it stands in.
+  function focusOpener(el){
+    var menu=el.closest('[popover]');
+    document.querySelectorAll('.gp-sheet:popover-open').forEach(function(o){o.hidePopover();});
+    [el].concat(menu?Array.from(document.querySelectorAll('[popovertarget="'+CSS.escape(menu.id)+'"]')):[]).some(function(b){
+      b.focus({preventScroll:true});
+      return document.activeElement===b;
+    });
+  }
+  document.addEventListener('htmx:afterSwap',function(e){
+    var s=formSheet(e.target), el=formOpener(e);
+    if(!s) return;
+    var h=s.querySelector('.gp-sheet-body h2');
+    if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
+    if(el){
+      if(!s.open){ focusOpener(el); s.showModal(); }
+      s.scrollTop=0; s.gpPage=el.href;
+      s.focus({preventScroll:true});
+    }else{
+      // A refused form starts again at its first wrong field; any other answer that
+      // took the focused control away leaves the focus in the sheet.
+      var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
+      if(sent&&!s.open) s.showModal();
+      if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      // A refusal of the whole form can stand under the foot or above what shows.
+      var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
+      if(why) why.scrollIntoView({block:'nearest'});
+    }
+  });
+  // A form on its way does not open the sheet again once it is closed.
+  document.addEventListener('close',function(e){
+    if(formSheet(e.target)===e.target) htmx.trigger(e.target,'htmx:abort');
+  },true);
+  // A submit without a good answer may have been saved or not. The form keeps what was
+  // typed and says so over its buttons, also when the sheet was closed meanwhile.
+  function unsent(e,why){
+    var s=submitted(e)&&formSheet(e.detail.elt), f=s&&e.detail.elt.closest('form');
+    if(!f) return;
+    f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
+    var n=s.querySelector('template['+(why||'data-gp-unsent')+']').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
+    n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
+    if(row) row.before(n); else f.append(n);
+    if(!s.open) s.showModal();
+    n.focus();
+    return n;
+  }
+  // Signed out meanwhile: htmx would go to the login page and leave the typed text
+  // behind. The form stays, and the login page opens beside it.
+  document.addEventListener('htmx:beforeOnLoad',function(e){
+    var x=e.detail.xhr, n=x.status===401&&unsent(e,'data-gp-signed-out'), a=n&&n.querySelector('a'), to=x.getResponseHeader('HX-Redirect');
+    if(!n) return;
+    e.preventDefault();
+    e.detail.elt.closest('form').gpStale=true;
+    if(to){ a.href=to; a.target='_blank'; a.rel='noopener'; } else a.remove();
+  });
+  // The token in that form belongs to the old session. Before it is sent again it gets
+  // the one of a fresh copy of its page; without one the server refuses as before. It
+  // is on its way from here on, so a second press does not send it twice.
+  document.addEventListener('htmx:confirm',function(e){
+    var f=e.detail.elt, s=f.gpStale&&formSheet(f);
+    if(!s) return;
+    e.preventDefault();
+    if(f.hasAttribute(SENDING)) return;
+    f.setAttribute(SENDING,'');
+    fetch(s.gpPage||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+      var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
+      if(now&&old){ old.value=now.value; f.gpStale=false; }
+      f.removeAttribute(SENDING);
+      e.detail.issueRequest(!e.detail.question);
+    },function(){ f.removeAttribute(SENDING); unsent(e); });
+  });
+  // WebKit brings a focused field into view without the scroll padding, so under the
+  // foot. Not on a press of a button or a checkbox: it would move from under the pointer.
+  document.addEventListener('focusin',function(e){
+    var s=formSheet(e.target);
+    if(s&&e.target!==s&&e.target.matches(':focus-visible')&&!e.target.closest('.gp-form-foot,.gp-sheet-head')) e.target.scrollIntoView({block:'nearest'});
+  });
+  document.addEventListener('htmx:beforeSend',function(e){
+    if(submitted(e)&&formSheet(e.detail.elt)) e.detail.elt.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
+  });
+  ['htmx:responseError','htmx:sendError','htmx:timeout'].forEach(function(name){
+    document.addEventListener(name,function(e){ var el=formOpener(e); if(el) location.href=el.href; else unsent(e); });
+  });
+
   // One message is sent once: a form that is on its way takes no second submit, by a
   // double click or by Enter. htmx says when it is back; a plain form leaves the page,
   // and pageshow frees it when Back restores that page as it was.
@@ -880,7 +992,7 @@
   document.addEventListener('submit',function(e){
     if(e.target.hasAttribute(SENDING)){ e.preventDefault(); e.stopImmediatePropagation(); }
   },true);
-  function talks(f){return f.matches('.gp-composer form,.gp-thread form');}
+  function talks(f){return f.matches('.gp-composer form,.gp-thread form,.gp-sheet[data-gp-form] form');}
   document.addEventListener('submit',function(e){
     if(!e.defaultPrevented&&talks(e.target)) e.target.setAttribute(SENDING,'');
   });

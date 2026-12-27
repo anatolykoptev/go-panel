@@ -113,3 +113,35 @@ func TestPhoneBar_SidebarDrawsTheSameIcon(t *testing.T) {
 		t.Errorf("sidebar icon = %s", icon)
 	}
 }
+
+// TestSheetCSS_SeenFromAnotherPane: on a phone the open aside hides the main pane,
+// and a sheet that stands there would open unseen.
+//
+// Falsification: drop visibility:visible from the rule of an open .gp-sheet.
+func TestSheetCSS_SeenFromAnotherPane(t *testing.T) {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	_, rule, _ := strings.Cut(css, ".gp-sheet:is(:popover-open,[open]){")
+	rule, _, _ = strings.Cut(rule, "}")
+	if !strings.Contains(rule, "visibility:visible") {
+		t.Errorf("an open sheet inherits the hidden pane: %q", rule)
+	}
+}
+
+// TestSheetCSS_TallForm: a form longer than the window scrolls inside the sheet, on a
+// wide screen and on a phone, and its foot stays at the edge, clear of the focused field.
+//
+// Falsification: max-height:none in the wide sheet, or drop sticky from the foot.
+func TestSheetCSS_TallForm(t *testing.T) {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	const sheet = ".gp-sheet[data-gp-form]"
+	for _, want := range []string{
+		"max-height:calc(100dvh - 2rem);",
+		sheet + "{max-height:92dvh}",
+		sheet + " .gp-form-foot{position:sticky;bottom:0;",
+		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("gp.css lacks %q", want)
+		}
+	}
+}

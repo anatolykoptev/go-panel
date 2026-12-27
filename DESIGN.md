@@ -718,8 +718,13 @@ height of the window.
   thread is laid out from its bottom, so it opens at the newest line. It is a
   `role="log"`: after a refresh a screen reader hears only the lines that are new.
   Every line also says whose it is in hidden text; `Thread.Labels` translates it.
-- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
-  drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
+- **Pinned lines.** `PinnedLines` stands between the head and the thread for the rare
+  line that matters and is further up than the page shows. One or two, two rows of
+  text each, on a phone the label over one row of text; the rest open under a count. The link goes to the
+  line's own id, which the thread outlines. Empty, the strip takes no room.
+- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Start`, `Subject`,
+  `Tools`), drawn only when given. `Start` leaves as soon as something is typed. Enter
+  sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
   Enter sends. A disabled channel says why. A form on its way takes no second
   submit. A submit handler of the page that runs after `admin.js` and cancels the
@@ -736,10 +741,22 @@ height of the window.
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
   and the channel and tools while the field is in use; Tab reaches both. Chips that do
-  not fit scroll sideways. Three buttons in a `PaneFoot` stand under each other. With
+  not fit take a second row. Three buttons in a `PaneFoot` stand under each other. With
   `ChannelsOpen` a few short channels keep their row there, and the tools beside them
-  are icons. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
+  are words. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
   leaves it.
+- **A form in a sheet.** `Form` makes a `Sheet` a modal dialog: the page behind is dimmed
+  and inert, and only Close, Escape or the page the answer leads to end it, so a press
+  beside it does not lose what was typed. On a wider screen it stands at the right edge.
+  `OpenInSheet` loads a page's form into it; the link stays a link without a script,
+  with a modifier key and when the page cannot be fetched. A refused form puts the
+  focus on its first invalid field; closing gives it back to the opener. A submit that
+  gets an error or no answer keeps the form, frees its button and says over it that
+  nothing was confirmed (`Unconfirmed`): it may have been saved, so it is
+  never sent again by itself. After an ended session it says so (`SignedOut`), with a
+  link that opens the login page in a new tab. Keep the sheet outside every part of the
+  page that a refresh swaps, or the refresh takes the form away. `FormFoot` keeps the buttons on the screen: the fields
+  scroll over it, its line says what is about to be saved, and that alert stands in it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 

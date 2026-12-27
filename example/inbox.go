@@ -3,8 +3,13 @@ package main
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
 
 	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/render"
 	"github.com/anatolykoptev/go-panel/resource"
 )
 
@@ -22,6 +27,10 @@ const (
 	inboxText     = "text"
 	inboxOffer    = "offer" // the sheet of offers, and the form field an inserted one fills
 	inboxAgent    = "Sam Lee"
+	inboxTaskPath = "/admin/inbox/task/"
+	inboxTaskSave = "/admin/inbox/task"
+	inboxTaskID   = "task-form"
+	inboxDo       = "do" // the sheet the forms open in
 )
 
 // inboxData is one render of the demo inbox: one conversation of a shared inbox
@@ -32,6 +41,8 @@ type inboxData struct {
 	// Strip shows the question asked after a message has been sent, Failed a message
 	// that did not leave.
 	Strip, Failed bool
+	// Pinned shows older questions over the thread.
+	Pinned bool
 	// Closed shows what stands in place of the composer when nobody can be written to.
 	Closed bool
 	// Channels shows channels that differ: one that cannot be used, one with a button
@@ -52,7 +63,7 @@ func mountInbox(p *resource.Panel) {
 		Path: "inbox",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			q := r.URL.Query()
-			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to")}
+			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to"), Pinned: q.Get("show") == "pinned"}
 			if err := p.RenderPage(w, r, "Inbox", "inbox", Inbox(d)); err != nil {
 				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
@@ -65,6 +76,74 @@ func mountInbox(p *resource.Panel) {
 			http.Redirect(w, r, inboxPath+"?c=1&show=strip", http.StatusSeeOther)
 		},
 	})
+}
+
+// inboxTask is one render of the form of a new task: a page of its own that also opens
+// in a sheet over the conversation.
+type inboxTask struct {
+	Post              components.PostAction
+	Title, Err, Notes string
+}
+
+// mountInboxTask mounts the form's page and its POST. For htmx both answer with the form
+// alone, and a saved task leads back to the conversation.
+func mountInboxTask(p *resource.Panel) {
+	show := func(w http.ResponseWriter, r *http.Request, t inboxTask) {
+		t.Post = components.PostAction{URL: inboxTaskSave, Token: p.CSRFToken(r), Target: "#" + inboxTaskID, Swap: "outerHTML"}
+		var err error
+		if render.IsHTMX(r) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if t.Err != "" {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+			}
+			err = InboxTask(t).Render(r.Context(), w)
+		} else {
+			err = p.RenderPage(w, r, "New task", "inbox", InboxTask(t))
+		}
+		if err != nil {
+			slog.Error("render page", "path", r.URL.Path, "err", err)
+		}
+	}
+	p.MountPage(resource.PageSpec{Path: "inbox/task", Handler: func(w http.ResponseWriter, r *http.Request) { show(w, r, inboxTask{}) }})
+	p.MountAction(resource.ActionSpec{Path: "inbox/task", Handler: func(w http.ResponseWriter, r *http.Request) {
+		t := inboxTask{Title: strings.TrimSpace(r.PostFormValue("title")), Notes: r.PostFormValue("notes")}
+		if t.Title == "" {
+			t.Err = "Say what has to be done."
+			show(w, r, t)
+			return
+		}
+		resource.AddFlash(r.Context(), components.Notice{Text: "The task is saved."})
+		to := inboxPath + "?c=1"
+		if render.IsHTMX(r) {
+			w.Header().Set("HX-Redirect", to)
+			return
+		}
+		http.Redirect(w, r, to, http.StatusSeeOther)
+	}})
+}
+
+func (t inboxTask) titleField() components.FieldOpts {
+	return components.FieldOpts{ID: "task-title", Label: "What has to be done", Required: true, Error: t.Err}
+}
+
+func (t inboxTask) titleInput() components.InputOpts {
+	f := t.titleField()
+	o := components.InputOpts{ID: f.ID, Name: "title", Value: t.Title}
+	if components.FieldInvalid(f) {
+		o.Attrs = templ.Attributes{"aria-invalid": strconv.FormatBool(true), "aria-describedby": components.FieldDescribedBy(f)}
+	}
+	return o
+}
+
+// inboxPins are the questions further up; each leads to the line with the same ID.
+func inboxPins(d inboxData) components.PinnedLinesOpts {
+	o := components.PinnedLinesOpts{ID: "pins", Label: "Unanswered, above:"}
+	if d.Pinned {
+		o.Lines = []components.PinnedLine{{Author: inboxCustomer, Time: "25 Nov", Body: "We would like one more place for the holidays. Where?", Href: "#line-place"}}
+		o.Rest = []components.PinnedLine{{Author: inboxCustomer, Time: "24 Nov", Body: "The invoice is paid. Please send the papers to this address.", Href: "#line-papers"}}
+		o.More = "and 1 more"
+	}
+	return o
 }
 
 func inboxRows(d inboxData) []components.InboxRow {
@@ -81,11 +160,11 @@ func inboxRows(d inboxData) []components.InboxRow {
 func inboxThread(d inboxData) components.Thread {
 	lines := []components.ThreadLine{
 		{Kind: components.LineDay, Body: "24 November"},
-		{Author: inboxCustomer, Via: inboxEmail, Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
+		{ID: "line-papers", Author: inboxCustomer, Via: inboxEmail, Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
 		{Kind: components.LineEvent, Body: "Payment recorded: 180", Href: "#"},
 		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5, 14 December – 14 January", Href: "#"},
 		{Kind: components.LineDay, Body: "25 November"},
-		{Author: inboxCustomer, Via: inboxPortal, Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
+		{ID: "line-place", Author: inboxCustomer, Via: inboxPortal, Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
 		{Side: components.SideOurs, Author: inboxAgent, Via: inboxPortal, Body: "The second place in Where to go with children is free. Families read it.", Time: "17:52", State: "Read"},
 		{Side: components.SideNote, Author: inboxAgent, Via: "Note, not sent", Body: "They paid monthly in autumn.", Time: "17:55"},
 		{Kind: components.LineEvent, Body: "Stage: Understood"},
@@ -131,6 +210,7 @@ func inboxComposer(d inboxData) components.Composer {
 		Subject:   &components.ComposerSubject{Name: "subject", Label: "Subject", Value: "Re: Closing papers"},
 		Tools:     components.Quiet(components.QuietOpts{Label: "Ready answers", Icon: components.IconReply, Sheet: "ready"}),
 		Steps:     InboxSteps(),
+		Start:     InboxStart(),
 		MoreSheet: "more", MoreLabel: "More actions",
 		Hint: "Enter sends", LetterHint: "Ctrl or Cmd + Enter sends",
 	}

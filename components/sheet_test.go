@@ -7,6 +7,29 @@ import (
 	"github.com/anatolykoptev/go-panel/components"
 )
 
+// TestSheet_Form: a sheet with a form in it is a dialog, which the script opens as a
+// modal one, and the link that fills it still leads to the page. A second press takes
+// the place of the first instead of loading the form again over what is typed.
+//
+// Falsification: draw Form as the popover, drop data-gp-close, or a key of OpenInSheet.
+func TestSheet_Form(t *testing.T) {
+	html := render(t, components.Sheet(components.SheetOpts{ID: "do", Title: "Order", Close: "Close", Form: true}))
+	for _, want := range []string{`<dialog class="gp-sheet" id="do"`, `aria-label="Order"`, "data-gp-form", `<button type="button" data-gp-close>Close</button>`, `<template data-gp-unsent><div class="notice notice-danger" role="alert">The server did not confirm`, `<template data-gp-signed-out><div class="notice notice-danger" role="alert">You are signed out`, `<a href="#">Sign in</a>`, `<div class="gp-sheet-body">`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %s in:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "popover") {
+		t.Errorf("a modal dialog cannot be a popover too:\n%s", html)
+	}
+	html = render(t, components.Quiet(components.QuietOpts{Label: "New order", Href: "/orders/new", Attrs: components.OpenInSheet("do", "/orders/new")}))
+	for _, want := range []string{`href="/orders/new"`, `hx-get="/orders/new"`, `hx-target="#do&gt;.gp-sheet-body"`, `hx-swap="innerHTML"`, `hx-sync="#do:replace"`, `data-gp-opens="do"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %s in:\n%s", want, html)
+		}
+	}
+}
+
 // TestSheet_NativePopover: the browser opens, closes and names the sheet, so it works
 // without a script.
 //
@@ -93,5 +116,23 @@ func TestIconButton_HasAName(t *testing.T) {
 	html = render(t, components.PostButton(components.PostButtonOpts{Label: "Settle", Post: components.PostAction{URL: "/settle", Token: "tok"}}))
 	if !strings.Contains(html, `method="post" action="/settle"`) || !strings.Contains(html, `value="tok"`) || !strings.Contains(html, `type="submit"`) {
 		t.Errorf("PostButton is not a form with its token:\n%s", html)
+	}
+}
+
+// TestFormFoot: the line stands over the buttons, and without one there is no empty line
+// unless an id says that it will be filled.
+//
+// Falsification: draw the line always, or after the buttons.
+func TestFormFoot(t *testing.T) {
+	html := render(t, components.FormFoot(components.FormFootOpts{Summary: "Two < three", ID: "sum"}))
+	want := `<div class="gp-form-foot"><p id="sum">Two &lt; three</p><div class="gp-form-actions">`
+	if !strings.Contains(html, want) {
+		t.Errorf("got %s, want %s", html, want)
+	}
+	if html = render(t, components.FormFoot(components.FormFootOpts{ID: "sum"})); !strings.Contains(html, `<p id="sum"></p>`) {
+		t.Errorf("a line to be filled later is missing: %s", html)
+	}
+	if html = render(t, components.FormFoot(components.FormFootOpts{})); strings.Contains(html, "<p") {
+		t.Errorf("an empty line: %s", html)
 	}
 }

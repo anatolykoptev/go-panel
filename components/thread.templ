@@ -154,6 +154,61 @@ templ ThreadLines(t Thread) {
 	</ol>
 }
 
+// PinnedLine is a line of a Thread that stands further up than what is shown of it.
+type PinnedLine struct {
+	Author, Time, Body string
+	// Href opens the thread where the line stands: the page that holds it, with the
+	// line's ID as the fragment.
+	Href string
+}
+
+// PinnedLinesOpts are lines pinned over a thread.
+type PinnedLinesOpts struct {
+	// ID is the DOM id, for a refresh that swaps the strip together with the lines.
+	ID string
+	// Label says why they are pinned ("Unanswered, above:").
+	Label string
+	// Lines are in sight: pass one or two, they take the thread's height.
+	Lines []PinnedLine
+	// Rest are folded under More ("and 3 more"), which opens them.
+	Rest []PinnedLine
+	More string
+	// Attrs go on the strip: hx-swap-oob in the answer of a refresh. The strip owns
+	// class and id.
+	Attrs templ.Attributes
+}
+
+// PinnedLines stands between a PaneHead and a ThreadView. Without lines it takes no
+// room and is still in the page, so that a refresh can fill it.
+templ PinnedLines(o PinnedLinesOpts) {
+	<div class="gp-pins" { threadAttrs(Thread{ID: o.ID, Attrs: o.Attrs})... }>
+		for _, l := range o.Lines {
+			@pinnedLine(o.Label, l)
+		}
+		if len(o.Rest) > 0 {
+			<details>
+				<summary>{ o.More }</summary>
+				for _, l := range o.Rest {
+					@pinnedLine(o.Label, l)
+				}
+			</details>
+		}
+	</div>
+}
+
+templ pinnedLine(label string, l PinnedLine) {
+	<a class="gp-pin" href={ l.Href }>
+		<span>{ label }</span>
+		if l.Author != "" {
+			<b>{ l.Author }</b>
+		}
+		if l.Time != "" {
+			<time>{ l.Time }</time>
+		}
+		<span class="gp-pin-text">{ l.Body }</span>
+	</a>
+}
+
 templ threadLineView(l threadLine, labels ThreadLabels) {
 	switch l.Kind {
 		case LineDay:

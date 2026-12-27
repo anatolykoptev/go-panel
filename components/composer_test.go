@@ -215,7 +215,7 @@ func TestComposer_NoteIsAnotherForm(t *testing.T) {
 	}
 }
 
-// TestComposer_SlotsStandAlone: the strip, the steps and the tools come and go
+// TestComposer_SlotsStandAlone: the strip, the steps, the tools and the start come and go
 // without one another, always in that order over the field.
 //
 // Falsification: nest one slot in the condition of another.
@@ -227,6 +227,7 @@ func TestComposer_SlotsStandAlone(t *testing.T) {
 		{"STRIP", func(c *components.Composer) { c.Strip = templ.Raw("STRIP") }},
 		{"STEPS", func(c *components.Composer) { c.Steps = templ.Raw("STEPS") }},
 		{"TOOLS", func(c *components.Composer) { c.Tools = templ.Raw("TOOLS") }},
+		{"START", func(c *components.Composer) { c.Start = templ.Raw("START") }},
 	}
 	all := testComposer()
 	for _, s := range set {
@@ -242,7 +243,7 @@ func TestComposer_SlotsStandAlone(t *testing.T) {
 	}
 	html := render(t, components.ComposerView(all))
 	at := 0
-	for _, want := range []string{"STRIP", "STEPS", "TOOLS", "<textarea"} {
+	for _, want := range []string{"STRIP", "STEPS", "TOOLS", "START", "<textarea"} {
 		i := strings.Index(html[at:], want)
 		if i < 0 {
 			t.Fatalf("%s is missing or out of order in:\n%s", want, html)
