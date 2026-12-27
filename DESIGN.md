@@ -54,14 +54,15 @@ login and MFA link `tokens.css` first:
 Only custom properties are layered. `gp-tokens` is `tokens.css` and the skins' token
 blocks; `gp-compat` is the `--pm7-*` blocks of `pm7.css`, below the tokens (an unlayered
 variable block would beat them); `theme`, `base`, `components` and `utilities` are
-Basecoat's. Every rule stays unlayered: `gp.css`, `brand.css`, `login.css`, the skins'
+Basecoat's. Every rule but one stays unlayered: `gp.css`, `brand.css`, `login.css`, the skins'
 chrome and auth files and the class rules of `pm7.css`, linked in that order, compete on
 specificity and source order exactly as before, and they beat Basecoat's layers as
 before. Wrapping them in a layer was measured and rejected: a layer cannot say "wins on
 specificity, loses ties", and pm7's class rules do both against the panel's (a focused
 `.pm7-input` draws pm7's primary border over the panel's rule; the iris and oxfoundry
-active sidebar item is a white pill because the skin's `!important` beats pm7's; a
-`.pm7-card` beats the panel's `*{padding:0}`). Consumer CSS is unlayered and beats the
+active sidebar item is a white pill because the skin's `!important` beats pm7's). The one
+is the reset of margins and paddings, in `@layer base`: unlayered it beat Basecoat's own
+paddings, and the text of an input, a select, a card or an alert touched the border. Consumer CSS is unlayered and beats the
 tokens. Basecoat's own shadcn defaults (`:root{--background:..}`, `.dark{..}`) are moved
 into `@layer theme` when the file is vendored (`strip --layer-vars theme`); left
 unlayered they would beat the contract.
