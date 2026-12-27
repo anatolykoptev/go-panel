@@ -649,7 +649,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
 .sidebar-profile{display:flex;align-items:center;gap:.625rem;padding:.5rem 1.25rem .25rem;min-width:0}
 .sidebar-profile-avatar{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--brand-soft);color:var(--brand-text);font-family:var(--font-mono);font-size:.6875rem;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase;line-height:1}
 .sidebar-profile-info{min-width:0;flex:1}
-.sidebar-profile-name{font-size:.8125rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-profile-name{font-size:.8125rem;font-weight:600;color:var(--text-primary);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .sidebar-profile-role{font-size:.6875rem;font-family:var(--font-mono);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.0625rem}
 .sidebar.collapsed .sidebar-profile-info,.sidebar.collapsed .sidebar-profile{overflow:hidden;opacity:0;height:0;padding:0}
 /* ── Settings gear: an SVG button in the profile row, beside the name ──
@@ -1443,6 +1443,13 @@ span.gp-np-link{cursor:default}
 .gp-pick .gp-icon{width:.875rem;height:.875rem;color:var(--text-muted)}
 .gp-pick-bar{display:flex;align-items:center;gap:.375rem;min-width:0;overflow-x:auto;scrollbar-width:none}
 .gp-pick-bar>*{flex:none}
+/* A side with more chips behind it fades: the mask is wider than the row and hides the
+   fade of a side past the edge. The scroll moves it, so a row that fits, or a browser
+   without scroll timelines, shows no fade. */
+@keyframes gp-fade-sides{0%{mask-size:calc(100% + 1.5rem) 100%;mask-position:-1.5rem 0}10%,90%{mask-size:100% 100%;mask-position:0 0}100%{mask-size:calc(100% + 1.5rem) 100%;mask-position:0 0}}
+@supports (animation-timeline:scroll(self inline)){
+	.gp-pick-bar{scroll-padding-inline:1.5rem;mask:linear-gradient(90deg,transparent,#000 1.5rem,#000 calc(100% - 1.5rem),transparent) -1.5rem 0/calc(100% + 3rem) 100% no-repeat;animation:gp-fade-sides linear both;animation-timeline:scroll(self inline)}
+}
 .gp-pick-bar :focus-visible{outline-offset:-2px}
 .gp-pick-bar :is(.gp-pick,.gp-quiet){flex:none;min-height:2.25rem;padding:.25rem .75rem;border-radius:1.375rem;background:var(--bg-elevated);color:var(--text-primary);font-size:.8125rem;white-space:nowrap}
 .gp-pick-bar .gp-quiet[data-main]{background:var(--brand-soft);color:var(--brand-text)}
@@ -1904,6 +1911,8 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-picks div{flex:1 1 100%}
 	.gp-picks button{flex:1 1 auto;padding:0 .5rem;border-radius:.75rem;font-size:.875rem}
 	.gp-pick-bar{flex-wrap:wrap;gap:.25rem}
+	/* The row runs to both edges of the pane, over the padding of the composer. */
+	:is(.gp-composer-steps,.gp-composer-first)>.gp-pick-bar{margin-inline:-.625rem;padding-inline:.625rem}
 	:is(.gp-pick-bar,.gp-pick-bar>.gp-post,.gp-composer-to,.gp-composer-tools)>:is(.gp-pick,.gp-quiet){flex:none;gap:.25rem;min-height:2.75rem;padding:0 .625rem;border-radius:1.375rem;background:var(--bg-elevated);color:var(--text-primary);font-size:.875rem;white-space:nowrap}
 	.gp-pick-bar>.gp-pick:first-child{flex:1 0 auto}
 	.gp-pick-bar>.gp-pick:first-child>span{flex:1;text-align:left}
