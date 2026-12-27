@@ -1476,7 +1476,7 @@ body:has(.gp-split){min-height:0}
 .gp-pane-who h2{margin:0;overflow:hidden;font-family:var(--font-display,var(--font-sans));font-size:1.0625rem;line-height:1.375rem;font-weight:700;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
 .gp-pane-who :is(h2,p){max-width:100%}
 .gp-pane-who p{grid-column:1/-1;display:flex;gap:.25rem;margin:.125rem 0 0;font-size:.8125rem;line-height:1.125rem;color:var(--text-secondary)}
-/* A long name is cut, never the state after it. */
+/* A long name is cut first, and keeps a few letters beside a long state. */
 .gp-pane-who p>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gp-pane-who p>span+span{flex:none;max-width:calc(100% - 6ch)}
 .gp-pane-aside{display:inline-flex;align-items:center;gap:.125rem;color:var(--brand-text);font-size:.8125rem;font-weight:600}

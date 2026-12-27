@@ -864,13 +864,14 @@
   hearNew('htmx:oobBeforeSwap','htmx:oobAfterSwap');
 
   // A refresh may replace the control that has the focus. Its twin in the new content
-  // takes the focus over and nothing scrolls: the same link, or the same words in a form
-  // that sends the same. Two that look alike are no twin, as Enter would do something
+  // takes the focus over and nothing scrolls: the same link, or the same words that send
+  // the same, by a form or by attributes. Two that look alike are no twin, as Enter would do something
   // else. One answer is swapped in without a pause, so what it took is forgotten after it.
   var lost=null;
   function called(el){
     var sends=el.form?[el.getAttribute('formaction')||el.form.getAttribute('action'),el.name,el.value]:[];
     if(el.form) new FormData(el.form).forEach(function(v,k){ if(k!=='_csrf') sends.push(k,String(v)); });
+    Array.prototype.forEach.call(el.attributes,function(a){ if(/^(hx|data)-/.test(a.name)) sends.push(a.name,a.value); });
     return JSON.stringify([el.tagName,el.id||el.getAttribute('href')||[el.getAttribute('aria-label')||el.textContent,sends]]);
   }
   function twin(name){
@@ -1013,7 +1014,7 @@
       if(now&&old){ old.value=now.value; f.gpStale=false; }
       f.removeAttribute(SENDING);
       // htmx sends the name of the pressed button only while the button has the focus.
-      var b=e.detail.triggeringEvent.submitter;
+      var b=(e.detail.triggeringEvent||{}).submitter;
       if(b&&b.name) b.focus({preventScroll:true});
       e.detail.issueRequest(!e.detail.question);
     },function(){ f.removeAttribute(SENDING); unsent(e); });

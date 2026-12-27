@@ -715,7 +715,7 @@ height of the window.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
-  how long. In a head a long `Sub` is cut and the `State` after it never. A tone in
+  how long. In a head a long `Sub` is cut first, down to a few letters, then the `State`. A tone in
   `PaneLine` puts a dot before a line that names the state.
 - **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
   right on `--warning-bg` with its own words, never colour alone. Author and channel

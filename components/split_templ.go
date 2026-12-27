@@ -271,8 +271,8 @@ func PaneTitle(title string) templ.Component {
 // PaneHeadOpts declares the head of the main pane or of the aside.
 type PaneHeadOpts struct {
 	Title string
-	// Sub is the line under the title. State follows it ("waits 3 h") and is never cut
-	// for a long Sub; Late gives it the warning colour.
+	// Sub is the line under the title. State follows it ("waits 3 h") and is cut
+	// only after a long Sub; Late gives it the warning colour.
 	Sub, State string
 	Late       bool
 	// Back leads to the list from the main pane (shown when one pane fits) and to
