@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.12](https://github.com/anatolykoptev/go-panel/compare/v0.25.11...v0.25.12) (2026-12-27)
+
+
+### Fixed
+
+* **css:** a row of chips fades at the edge, and a long name takes two lines ([#338](https://github.com/anatolykoptev/go-panel/issues/338)) ([7821340](https://github.com/anatolykoptev/go-panel/commit/7821340412910171ec6c1707885be76c70ceb19e))
+
 ## [0.25.11](https://github.com/anatolykoptev/go-panel/compare/v0.25.10...v0.25.11) (2026-12-27)
 
 
