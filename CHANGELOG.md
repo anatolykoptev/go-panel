@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.10](https://github.com/anatolykoptev/go-panel/compare/v0.25.9...v0.25.10) (2026-12-27)
+
+
+### Fixed
+
+* **css:** words with a hyphen have no gap in a table ([#334](https://github.com/anatolykoptev/go-panel/issues/334)) ([3a6f3d5](https://github.com/anatolykoptev/go-panel/commit/3a6f3d53aecd916b06252dce6325f57b1013bad7))
+
 ## [0.25.9](https://github.com/anatolykoptev/go-panel/compare/v0.25.8...v0.25.9) (2026-12-27)
 
 
