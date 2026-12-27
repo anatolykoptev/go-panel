@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.9](https://github.com/anatolykoptev/go-panel/compare/v0.25.8...v0.25.9) (2026-12-27)
+
+
+### Added
+
+* **components:** Lookup, a field that finds one record by typing ([#328](https://github.com/anatolykoptev/go-panel/issues/328)) ([434dc21](https://github.com/anatolykoptev/go-panel/commit/434dc21b411a42bf9c537a287f916efbc23c952d))
+* **resource:** FieldLookup, a form field that finds one record by typing ([#333](https://github.com/anatolykoptev/go-panel/issues/333)) ([51b3016](https://github.com/anatolykoptev/go-panel/commit/51b3016693261513fbf3ddba24a679244538d906))
+
 ## [0.25.8](https://github.com/anatolykoptev/go-panel/compare/v0.25.7...v0.25.8) (2026-12-27)
 
 
