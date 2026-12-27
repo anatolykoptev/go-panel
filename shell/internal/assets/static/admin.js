@@ -879,6 +879,14 @@
     var l=e.target.closest('[data-gp-opens]'), x=e.target.closest('[data-gp-close]');
     if(x) x.closest('dialog').close();
     if(l&&(e.ctrlKey||e.metaKey||e.shiftKey||!document.getElementById(l.getAttribute('data-gp-opens')))) e.stopImmediatePropagation();
+    else if(l){
+      // The form in it is on its way: show that one, a fresh one would take its place.
+      var s=document.getElementById(l.getAttribute('data-gp-opens'));
+      if(s.querySelector('form[data-gp-sending]')){
+        e.preventDefault(); e.stopImmediatePropagation();
+        if(!s.open){ focusOpener(l); s.showModal(); }
+      }
+    }
   },true);
   function formOpener(e){
     var c=e.detail.requestConfig, el=c&&c.elt;
@@ -909,7 +917,7 @@
     if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
     if(el){
       if(!s.open){ focusOpener(el); s.showModal(); }
-      s.scrollTop=0;
+      s.scrollTop=0; s.gpPage=el.href;
       s.focus({preventScroll:true});
     }else{
       // A refused form starts again at its first wrong field; any other answer that
@@ -928,16 +936,37 @@
   },true);
   // A submit without a good answer may have been saved or not. The form keeps what was
   // typed and says so over its buttons, also when the sheet was closed meanwhile.
-  function unsent(e){
+  function unsent(e,why){
     var s=submitted(e)&&formSheet(e.detail.elt), f=s&&e.detail.elt.closest('form');
     if(!f) return;
-    var n=s.querySelector('template[data-gp-unsent]').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
+    var n=s.querySelector('template['+(why||'data-gp-unsent')+']').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
     n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
     f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
     if(row) row.before(n); else f.append(n);
     if(!s.open) s.showModal();
     n.focus();
+    return n;
   }
+  // Signed out meanwhile: htmx would go to the login page and leave the typed text
+  // behind. The form stays, and the login page opens beside it.
+  document.addEventListener('htmx:beforeOnLoad',function(e){
+    var x=e.detail.xhr, n=x.status===401&&unsent(e,'data-gp-signed-out'), a=n&&n.querySelector('a'), to=x.getResponseHeader('HX-Redirect');
+    if(!n) return;
+    e.preventDefault();
+    e.detail.elt.closest('form').gpStale=true;
+    if(to){ a.href=to; a.target='_blank'; a.rel='noopener'; } else a.remove();
+  });
+  // The token in that form belongs to the old session. Before it is sent again it gets
+  // the one of a fresh copy of its page; without one the server refuses as before.
+  document.addEventListener('htmx:confirm',function(e){
+    var f=e.detail.elt, s=f.gpStale&&formSheet(f), send=function(){ e.detail.issueRequest(true); };
+    if(!s||!s.gpPage) return;
+    e.preventDefault();
+    fetch(s.gpPage,{headers:{'HX-Request':'true'}}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+      var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
+      if(now&&old){ old.value=now.value; f.gpStale=false; }
+    }).then(send,send);
+  });
   // WebKit brings a focused field into view without the scroll padding, so under the
   // foot. Not on a press of a button or a checkbox: it would move from under the pointer.
   document.addEventListener('focusin',function(e){

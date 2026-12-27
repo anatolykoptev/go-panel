@@ -26,11 +26,19 @@ type SheetOpts struct {
 	// server may have done it and only the answer got lost. Empty means the English
 	// default.
 	Unconfirmed string
+	// SignedOut is the alert of a Form whose submit met an ended session, and SignIn the
+	// link in it, which opens the login page in a new tab. The form can be sent again
+	// after that. Empty means the English default.
+	SignedOut, SignIn string
 	// Attrs are extra attributes. Sheet owns class, id, popover and aria-label.
 	Attrs templ.Attributes
 }
 
-const sheetUnconfirmed = "The server did not confirm that this was saved. What you typed is still here. Check whether it was saved before you send it again."
+const (
+	sheetUnconfirmed = "The server did not confirm that this was saved. What you typed is still here. Check whether it was saved before you send it again."
+	sheetSignedOut   = "You are signed out, so this was not saved. What you typed is still here. Sign in, come back and send it again."
+	sheetSignIn      = "Sign in"
+)
 
 var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "role": true, "aria-label": true}
 
@@ -50,6 +58,9 @@ templ Sheet(o SheetOpts) {
 			</div>
 			<template data-gp-unsent>
 				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.Unconfirmed, sheetUnconfirmed)})
+			</template>
+			<template data-gp-signed-out>
+				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.SignedOut, sheetSignedOut), LinkText: cmp.Or(o.SignIn, sheetSignIn), LinkHref: "#"})
 			</template>
 		</dialog>
 	} else {
@@ -106,7 +117,7 @@ func SheetTarget(id string) templ.Attributes {
 func OpenInSheet(id, href string) templ.Attributes {
 	return templ.Attributes{
 		"hx-get": href, "hx-target": "#" + id + ">.gp-sheet-body", "hx-swap": "innerHTML",
-		"hx-sync": "#" + id + ":replace", // a second press does not load the form over what is typed in the first
+		"hx-sync":       "#" + id + ":replace", // a second press does not load the form over what is typed in the first
 		"data-gp-opens": id,
 	}
 }

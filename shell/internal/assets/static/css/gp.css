@@ -1672,6 +1672,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-sheet[data-gp-form] .gp-checks{margin:0}
 .gp-sheet[data-gp-form] .gp-form-actions{flex-wrap:wrap}
 .gp-sheet[data-gp-form] [data-gp-unsent]+.gp-form-actions{margin-top:1rem}
+.gp-sheet [data-gp-unsent] a{color:inherit;font-weight:600;text-decoration:underline}
 /* The fields scroll, the foot stays. The scroll padding keeps a field that takes the
    focus clear of the foot, and of the alert while it stands in it. */
 .gp-sheet[data-gp-form] .gp-form-foot{position:sticky;bottom:0;z-index:1;margin:1.25rem -1.25rem 0;padding:.75rem 1.25rem 1.25rem;border-top:1px solid var(--border);background:var(--bg-raised)}
@@ -1818,10 +1819,10 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-pane-actions small{display:block;overflow:hidden;max-width:100%;font-size:.75rem;line-height:.875rem;color:var(--text-primary);text-overflow:ellipsis;white-space:nowrap}
 	.gp-thread{padding:.25rem 1rem .75rem}
 	.gp-pins{font-size:.9375rem;line-height:1.25rem}
-	.gp-pin{flex-wrap:nowrap;align-items:center;min-height:2.75rem;padding:0 1rem}
+	.gp-pin{align-items:center;min-height:2.75rem;padding:.375rem 1rem}
 	.gp-pin b{display:none}
-	.gp-pin>:is(span:first-child,time){flex:none}
-	.gp-pin time{order:1}
+	.gp-pin>span:first-child{flex:0 0 100%;font-size:.8125rem;line-height:1.125rem}
+	.gp-pin time{flex:none;order:1}
 	.gp-pin-text{flex:1 1 0;min-width:0;display:block;font-size:inherit;text-overflow:ellipsis;white-space:nowrap}
 	.gp-pins summary{min-height:2.75rem;padding:.75rem 1rem}
 	.gp-line{max-width:90%}

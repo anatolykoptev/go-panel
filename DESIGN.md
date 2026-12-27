@@ -720,7 +720,7 @@ height of the window.
   Every line also says whose it is in hidden text; `Thread.Labels` translates it.
 - **Pinned lines.** `PinnedLines` stands between the head and the thread for the rare
   line that matters and is further up than the page shows. One or two, two rows of
-  text each, one row on a phone; the rest open under a count. The link goes to the
+  text each, on a phone the label over one row of text; the rest open under a count. The link goes to the
   line's own id, which the thread outlines. Empty, the strip takes no room.
 - **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Start`, `Subject`,
   `Tools`), drawn only when given. `Start` leaves as soon as something is typed. Enter
@@ -753,7 +753,9 @@ height of the window.
   focus on its first invalid field; closing gives it back to the opener. A submit that
   gets an error or no answer keeps the form, frees its button and says over it that
   nothing was confirmed (`Unconfirmed`): it may have been saved, so it is
-  never sent again by itself. `FormFoot` keeps the buttons on the screen: the fields
+  never sent again by itself. After an ended session it says so (`SignedOut`), with a
+  link that opens the login page in a new tab. Keep the sheet outside every part of the
+  page that a refresh swaps, or the refresh takes the form away. `FormFoot` keeps the buttons on the screen: the fields
   scroll over it, its line says what is about to be saved, and that alert stands in it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.

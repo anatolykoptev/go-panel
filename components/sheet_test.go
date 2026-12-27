@@ -14,7 +14,7 @@ import (
 // Falsification: draw Form as the popover, drop data-gp-close, or a key of OpenInSheet.
 func TestSheet_Form(t *testing.T) {
 	html := render(t, components.Sheet(components.SheetOpts{ID: "do", Title: "Order", Close: "Close", Form: true}))
-	for _, want := range []string{`<dialog class="gp-sheet" id="do"`, `aria-label="Order"`, "data-gp-form", `<button type="button" data-gp-close>Close</button>`, `<template data-gp-unsent><div class="notice notice-danger" role="alert">The server did not confirm`, `<div class="gp-sheet-body">`} {
+	for _, want := range []string{`<dialog class="gp-sheet" id="do"`, `aria-label="Order"`, "data-gp-form", `<button type="button" data-gp-close>Close</button>`, `<template data-gp-unsent><div class="notice notice-danger" role="alert">The server did not confirm`, `<template data-gp-signed-out><div class="notice notice-danger" role="alert">You are signed out`, `<a href="#">Sign in</a>`, `<div class="gp-sheet-body">`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %s in:\n%s", want, html)
 		}
