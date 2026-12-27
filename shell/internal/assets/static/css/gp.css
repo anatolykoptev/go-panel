@@ -1523,6 +1523,7 @@ body:has(.gp-split){min-height:0}
 .gp-pane-items p:has(>.gp-dot){position:relative;padding-left:.8125rem}
 .gp-pane-items p>.gp-dot{position:absolute;left:0;top:.375rem}
 .gp-pane-items li>.gp-quiet,.gp-pane-items li>.gp-post>.gp-quiet{margin:.125rem 0 0 -.625rem}
+.gp-form-field>.gp-quiet{margin-left:-.625rem}
 .gp-contacts a{display:inline-block;max-width:100%;margin-right:.875rem;color:var(--brand-text);overflow-wrap:anywhere}
 .gp-checks{list-style:none;margin:.625rem 0 0;padding:0;display:flex;flex-direction:column;gap:.375rem;font-size:.8125rem;line-height:1.25rem;color:var(--text-secondary)}
 .gp-checks li{display:flex;align-items:center;gap:.5rem}
@@ -1559,8 +1560,8 @@ body:has(.gp-split){min-height:0}
 .gp-line-by{margin:0 .75rem .25rem;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
 .gp-line:is([data-side=ours],[data-side=note])>:is(.gp-line-by,.gp-line-state){text-align:end}
 .gp-line-by strong{font-weight:600;color:var(--text-secondary)}
-.gp-line-by strong:not(:empty):not(:last-child)::after,.gp-line-by span:not(:last-child)::after{content:"\a0·";font-weight:400;color:var(--text-muted)}
-.gp-line-by em{display:inline-block;font-style:normal;color:var(--warning)}
+.gp-line-by strong:not(:empty):has(+span)::after{content:"\a0·";font-weight:400;color:var(--text-muted)}
+.gp-line-by em{display:block;font-style:normal;color:var(--warning)}
 .gp-line[data-side=note] .gp-line-by span{color:var(--warning)}
 .gp-bubble{padding:.5rem .75rem;border-radius:1rem;background:var(--bg-elevated);font-size:.9375rem;line-height:1.375rem;overflow-wrap:anywhere}
 .gp-line[data-side=ours] .gp-bubble{background:var(--brand-soft)}
@@ -1571,11 +1572,12 @@ body:has(.gp-split){min-height:0}
 .gp-bubble>strong,.gp-bubble-link{display:block;font-weight:600}
 .gp-bubble-text{white-space:pre-line}
 .gp-bubble-link{margin-top:.25rem;font-size:.875rem;color:var(--brand-text)}
+.gp-bubble-link>span{font-weight:400;color:var(--text-secondary)}
 /* The last link shares its line with the time. */
 .gp-bubble-link:has(+time){display:inline;line-height:1.625rem}
 .gp-bubble-text+.gp-bubble-link:has(+time)::before{content:"\A";white-space:pre}
 .gp-bubble time{float:right;margin:.375rem 0 -.1875rem .75rem;font-size:.6875rem;line-height:1rem;color:var(--text-secondary);font-variant-numeric:tabular-nums}
-.gp-line[data-side=ours] .gp-bubble time{color:var(--text-on-soft)}
+.gp-line[data-side=ours] .gp-bubble :is(time,.gp-bubble-link>span){color:var(--text-on-soft)}
 .gp-line-state{margin:.1875rem .75rem 0;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
 .gp-line[data-failed] .gp-line-state{font-weight:600;color:var(--negative)}
 .gp-line-day{display:flex;align-items:center;gap:.75rem;margin:.875rem 0 .5rem;font-size:.75rem;line-height:1.125rem;font-weight:600;color:var(--text-secondary)}
@@ -1822,7 +1824,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	:is(.gp-pane-items,.gp-contacts) li+li{border-top:1px solid var(--border)}
 	:is(.gp-pane-items,.gp-contacts) strong{font-size:1rem;line-height:1.3125rem}
 	.gp-pane-items p[data-strong]{font-size:1.0625rem;line-height:1.375rem}
-	.gp-pane-items .gp-quiet{min-height:2.75rem;font-size:1rem}
+	:is(.gp-pane-items,.gp-form-field) .gp-quiet{min-height:2.75rem;font-size:1rem}
 	.gp-pane-items li>:is(.gp-quiet,.gp-post>.gp-quiet){margin-bottom:-.75rem}
 	.gp-contacts a{display:inline-flex;align-items:center;min-height:2.75rem}
 	.gp-checks{gap:0;margin:0;font-size:1.0625rem;line-height:1.375rem}
@@ -1936,6 +1938,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-composer-blocked{flex:1;padding:.6875rem .9375rem;font-size:1rem}
 	/* 44 px to press; the line of text keeps its height. */
 	.gp-composer-blocked a{display:inline-block;margin-block:-.6875rem;padding-block:.6875rem}
+	.gp-composer:has([data-gp-own]:checked) form:not([data-note]){column-gap:0}
 	.gp-composer:has([data-gp-own]:checked) form:not([data-note])>.gp-composer-bar{grid-column:1/-1;gap:.375rem .5rem;padding-top:.375rem}
 	.gp-composer-bar small[data-gp-for]{padding-left:.9375rem;font-size:.8125rem;line-height:1.125rem}
 	.gp-composer-bar small a{display:inline-block;margin-block:-.8125rem;padding-block:.8125rem}

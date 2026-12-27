@@ -134,6 +134,21 @@ func TestThread_TextIsText(t *testing.T) {
 	}
 }
 
+// TestThread_AFileAlone: a line that is only a link starts with the link; an empty text
+// before it would leave an empty row at the top of the bubble.
+//
+// Falsification: render the text always.
+func TestThread_AFileAlone(t *testing.T) {
+	file := []components.TextLink{{Label: "Open picture", Href: "/f/1"}}
+	const text = `<span class="gp-bubble-text">`
+	if html := threadHTML(t, components.ThreadLine{Links: file, Time: "10:00"}); strings.Contains(html, text) || !strings.Contains(html, "Open picture") {
+		t.Errorf("a file alone stands under an empty text:\n%s", html)
+	}
+	if html := threadHTML(t, components.ThreadLine{Body: "See this", Links: file}); !strings.Contains(html, text+"See this</span>") {
+		t.Errorf("the text of a line with a file is lost:\n%s", html)
+	}
+}
+
 // TestThread_LinesAreARefresh: ThreadLines is exactly the part of ThreadView that a
 // refresh replaces, with the id and the attributes it needs to go on refreshing.
 //

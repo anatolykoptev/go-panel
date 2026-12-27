@@ -93,9 +93,7 @@ func mountInboxTask(p *resource.Panel) {
 		var err error
 		if render.IsHTMX(r) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			if t.Err != "" {
-				w.WriteHeader(http.StatusUnprocessableEntity)
-			}
+			// A refused form is a 200 too: on the page of its own htmx swaps nothing else.
 			err = InboxTask(t).Render(r.Context(), w)
 		} else {
 			err = p.RenderPage(w, r, "New task", "inbox", InboxTask(t))
