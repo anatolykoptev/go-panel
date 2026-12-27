@@ -717,8 +717,9 @@ height of the window.
   line that matters and is further up than the page shows. One or two, two rows of
   text each, one row on a phone; the rest open under a count. The link goes to the
   line's own id, which the thread outlines. Empty, the strip takes no room.
-- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
-  drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
+- **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Start`, `Subject`,
+  `Tools`), drawn only when given. `Start` leaves as soon as something is typed. Enter
+  sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
   Enter sends. A disabled channel says why. A form on its way takes no second
   submit. A submit handler of the page that runs after `admin.js` and cancels the
@@ -735,9 +736,9 @@ height of the window.
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
   and the channel and tools while the field is in use; Tab reaches both. Chips that do
-  not fit scroll sideways. Three buttons in a `PaneFoot` stand under each other. With
+  not fit take a second row. Three buttons in a `PaneFoot` stand under each other. With
   `ChannelsOpen` a few short channels keep their row there, and the tools beside them
-  are icons. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
+  are words. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
   leaves it.
 - **A form in a sheet.** `Form` makes a `Sheet` a modal dialog: the page behind is dimmed
   and inert, and only Close, Escape or the page the answer leads to end it, so a press

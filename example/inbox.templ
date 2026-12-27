@@ -203,3 +203,8 @@ templ InboxCustomer(d inboxData) {
 		}
 	}
 }
+
+templ InboxStart() {
+	<p>Front page, free from 12 January, 280 a month.</p>
+	@components.Quiet(components.QuietOpts{Label: "Insert", Href: "?insert=1", Attrs: components.InsertText("reply", "The front page is free from 12 January, 280 a month.")})
+}

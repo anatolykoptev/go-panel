@@ -210,6 +210,7 @@ func inboxComposer(d inboxData) components.Composer {
 		Subject:   &components.ComposerSubject{Name: "subject", Label: "Subject", Value: "Re: Closing papers"},
 		Tools:     components.Quiet(components.QuietOpts{Label: "Ready answers", Icon: components.IconReply, Sheet: "ready"}),
 		Steps:     InboxSteps(),
+		Start:     InboxStart(),
 		MoreSheet: "more", MoreLabel: "More actions",
 		Hint: "Enter sends", LetterHint: "Ctrl or Cmd + Enter sends",
 	}
