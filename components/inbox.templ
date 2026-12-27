@@ -40,6 +40,8 @@ type InboxRow struct {
 	Preview, Meta string
 	// Current marks the open conversation.
 	Current bool
+	// Group, when set, is a thin heading over this row, the first of its group.
+	Group string
 }
 
 // InboxList is the list pane of an inbox. The caller sets the order.
@@ -52,6 +54,9 @@ templ InboxList(label string, rows []InboxRow) {
 // InboxRows is the rows alone, for a response that adds to an InboxList.
 templ InboxRows(rows []InboxRow) {
 	for _, r := range rows {
+		if r.Group != "" {
+			<li class="gp-inbox-group"><h3>{ r.Group }</h3></li>
+		}
 		<li
 			if r.ID != "" {
 				id={ r.ID }

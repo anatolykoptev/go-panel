@@ -81,6 +81,17 @@ func TestInboxList_Row(t *testing.T) {
 	}
 }
 
+// TestInboxList_Group: a heading stands over the row that names it, and over no other.
+//
+// Falsification: drop the Group branch from InboxRows.
+func TestInboxList_Group(t *testing.T) {
+	html := render(t, components.InboxList("Conversations", []components.InboxRow{{Title: "First"}, {Title: "Second", Group: "Older <2"}, {Title: "Third"}}))
+	head := strings.Index(html, "<h3>Older &lt;2</h3>")
+	if head < strings.Index(html, "First") || head > strings.Index(html, "Second") || strings.Count(html, "<h3>") != 1 {
+		t.Errorf("the heading is not over its row alone:\n%s", html)
+	}
+}
+
 // TestPaneItems_StateLine: a line with a tone names a state and gets its dot, a plain
 // line gets none.
 //

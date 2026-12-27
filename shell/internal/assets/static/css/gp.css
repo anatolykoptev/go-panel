@@ -1442,6 +1442,7 @@ body:has(.gp-split){min-height:0}
 .gp-inbox a[aria-current] :is(.gp-inbox-time:not(.gp-late),small){color:var(--text-on-soft)}
 .gp-inbox-preview,.gp-inbox small{grid-column:1/-1;overflow:hidden;font-size:.8125rem;line-height:1.25rem;text-overflow:ellipsis;white-space:nowrap}
 .gp-inbox small{font-size:.75rem;line-height:1.125rem}
+.gp-inbox-group h3{margin:0;padding:.875rem .75rem .375rem;font-size:.75rem;line-height:1.125rem;font-weight:600;color:var(--text-muted)}
 .gp-pane-head{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:.875rem 1.25rem;border-bottom:1px solid var(--border)}
 .gp-pane-head>.btn,.gp-pane-head>.gp-post>.btn{flex:none}
 .gp-pane-back{display:flex;align-items:center;flex:none;min-height:2.75rem;color:var(--brand-text)}
@@ -1727,6 +1728,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-inbox-time{font-size:.9375rem;line-height:1.4375rem}
 	.gp-inbox-preview{font-size:.9375rem;line-height:1.3125rem}
 	.gp-inbox small{font-size:.8125rem;line-height:1.1875rem}
+	.gp-inbox-group h3{padding:1.125rem 1rem .4375rem 0;font-size:.8125rem;line-height:1.1875rem}
 	.gp-inbox a[aria-current] :is(.gp-inbox-time:not(.gp-late),small){color:var(--text-muted)}
 	.gp-split-main .gp-pane-head{gap:0;min-height:3.25rem;padding:0 .25rem}
 	.gp-split-main .gp-pane-back{justify-content:center;width:2.75rem}
