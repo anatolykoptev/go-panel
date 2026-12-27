@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.8](https://github.com/anatolykoptev/go-panel/compare/v0.25.7...v0.25.8) (2026-12-27)
+
+
+### Fixed
+
+* **components:** lines, warnings and quiet links of a conversation stand straight ([#329](https://github.com/anatolykoptev/go-panel/issues/329)) ([e74e08f](https://github.com/anatolykoptev/go-panel/commit/e74e08f8e801210c16e17e3b9231247e21453f31))
+* **css:** tabs of a record wrap in rows on a phone again ([#330](https://github.com/anatolykoptev/go-panel/issues/330)) ([f323e43](https://github.com/anatolykoptev/go-panel/commit/f323e437b67189e98ff2a688e3591b1e4128c428))
+
 ## [0.25.7](https://github.com/anatolykoptev/go-panel/compare/v0.25.6...v0.25.7) (2026-12-27)
 
 
