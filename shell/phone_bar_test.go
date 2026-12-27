@@ -113,3 +113,16 @@ func TestPhoneBar_SidebarDrawsTheSameIcon(t *testing.T) {
 		t.Errorf("sidebar icon = %s", icon)
 	}
 }
+
+// TestSheetCSS_SeenFromAnotherPane: on a phone the open aside hides the main pane,
+// and a sheet that stands there would open unseen.
+//
+// Falsification: drop visibility:visible from .gp-sheet:popover-open.
+func TestSheetCSS_SeenFromAnotherPane(t *testing.T) {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	_, rule, _ := strings.Cut(css, ".gp-sheet:popover-open{")
+	rule, _, _ = strings.Cut(rule, "}")
+	if !strings.Contains(rule, "visibility:visible") {
+		t.Errorf("an open sheet inherits the hidden pane: %q", rule)
+	}
+}

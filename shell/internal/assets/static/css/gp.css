@@ -1604,7 +1604,8 @@ body:has(.gp-split){min-height:0}
 /* ── Sheet (components.Sheet): a menu at the control that opened it, on a phone a
    sheet at the bottom edge. Native popover; without anchor positioning it opens
    in the middle of the window. ── */
-.gp-sheet:popover-open{display:flex;flex-direction:column}
+/* visible: a sheet stands in one pane and opens from another, which may cover it. */
+.gp-sheet:popover-open{display:flex;flex-direction:column;visibility:visible}
 .gp-sheet:focus,.gp-composer-channels:focus{outline:0}
 .gp-sheet{box-sizing:border-box;min-width:17.5rem;max-width:min(24rem,calc(100vw - 1rem));max-height:min(28rem,80dvh);padding:.375rem;overflow:auto;overscroll-behavior:contain;background:var(--bg-raised);border:1px solid var(--border);border-radius:.875rem;box-shadow:var(--shadow-popover);color:var(--text-primary)}
 @supports (position-area:block-end span-inline-start){
