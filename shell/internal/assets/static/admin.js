@@ -893,7 +893,7 @@
     return el&&el.matches('[data-gp-opens]')?el:null;
   }
   function submitted(e){
-    var t=e.detail.requestConfig&&e.detail.requestConfig.triggeringEvent;
+    var t=(e.detail.requestConfig||e.detail).triggeringEvent;
     return !!t&&t.type==='submit';
   }
   function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
@@ -939,9 +939,9 @@
   function unsent(e,why){
     var s=submitted(e)&&formSheet(e.detail.elt), f=s&&e.detail.elt.closest('form');
     if(!f) return;
+    f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
     var n=s.querySelector('template['+(why||'data-gp-unsent')+']').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
     n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
-    f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
     if(row) row.before(n); else f.append(n);
     if(!s.open) s.showModal();
     n.focus();
@@ -957,15 +957,20 @@
     if(to){ a.href=to; a.target='_blank'; a.rel='noopener'; } else a.remove();
   });
   // The token in that form belongs to the old session. Before it is sent again it gets
-  // the one of a fresh copy of its page; without one the server refuses as before.
+  // the one of a fresh copy of its page; without one the server refuses as before. It
+  // is on its way from here on, so a second press does not send it twice.
   document.addEventListener('htmx:confirm',function(e){
-    var f=e.detail.elt, s=f.gpStale&&formSheet(f), send=function(){ e.detail.issueRequest(true); };
-    if(!s||!s.gpPage) return;
+    var f=e.detail.elt, s=f.gpStale&&formSheet(f);
+    if(!s) return;
     e.preventDefault();
-    fetch(s.gpPage,{headers:{'HX-Request':'true'}}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    if(f.hasAttribute(SENDING)) return;
+    f.setAttribute(SENDING,'');
+    fetch(s.gpPage||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
       var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
       if(now&&old){ old.value=now.value; f.gpStale=false; }
-    }).then(send,send);
+      f.removeAttribute(SENDING);
+      e.detail.issueRequest(!e.detail.question);
+    },function(){ f.removeAttribute(SENDING); unsent(e); });
   });
   // WebKit brings a focused field into view without the scroll padding, so under the
   // foot. Not on a press of a button or a checkbox: it would move from under the pointer.
