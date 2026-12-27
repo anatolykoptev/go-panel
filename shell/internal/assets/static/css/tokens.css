@@ -52,6 +52,7 @@
 	--gp-space-section:1.5rem;
 	--radius:.375rem;
 	--radius-lg:.625rem;
+	--field-height:2.25rem;
 	--bg-surface:var(--bg-raised);
 	--text-muted:var(--text-secondary);
 	--text-label:var(--text-secondary);

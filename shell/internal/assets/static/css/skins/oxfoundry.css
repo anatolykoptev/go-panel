@@ -36,6 +36,7 @@
 	--font-display:var(--font-sans);
 	--radius:.625rem;
 	--radius-lg:.875rem;
+	--field-height:2.5rem;
 	--shadow-tile:none;
 	--shadow-pop:none;
 	--accent-glow:rgba(11,95,211,.08);
