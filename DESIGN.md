@@ -325,7 +325,7 @@ Cells render the first applicable choice in this order.
 The one table style. One `--bg-raised` surface (radius 10) over a `--bg-deep`
 head, `micro` headers in `--text-secondary`, `1px` `--border-subtle` row
 separators, `--bg-elevated` row hover and the row name turning `--accent-text`,
-numbers tabular, last row borderless. Sticky headers are not implemented: the
+numeric columns tabular, last row borderless. Sticky headers are not implemented: the
 `.crm-table-scroll` wrapper is itself a scroll container.
 
 **`tfoot` is not styled.** A totals row written as `<tfoot><th>` inherits nothing

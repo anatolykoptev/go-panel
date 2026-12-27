@@ -772,7 +772,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    width, so a long unbreakable token stops widening its column
    instead of merely being allowed to break once the width is set.
    Measured on go-grad /admin/leads: a 90-character page URL. */
-.crm-table td{padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);vertical-align:middle;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.crm-table td{padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);vertical-align:middle;overflow-wrap:anywhere}
 .crm-table td:first-child{padding-left:1.25rem}
 .crm-table tbody tr:last-child td{border-bottom:none}
 /* Column kinds (resource.ColumnKind). The kind, not the text in the
