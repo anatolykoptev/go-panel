@@ -79,9 +79,11 @@ func TestReset_LosesToTheComponentLayer(t *testing.T) {
 func TestFormFields_Size(t *testing.T) {
 	css := cssText(t, "css/gp.css")
 	const in = ":is(.gp-form-field,.gp-set-field,.field) "
-	const line = in + ":is(input.input:not([type=checkbox],[type=radio]),select.select)"
+	const line = in + ":is(input.input:not([type=checkbox],[type=radio]),select.select):not(.input-group>*)"
 	for _, want := range []string{
-		"\n" + line + "{width:100%;min-height:var(--field-height)}",
+		"\n" + line + "{min-height:var(--field-height)}",
+		// Without weight, and not on an input: .narrow{width:8rem} of a consumer wins.
+		"\n:where(.gp-form-field,.gp-set-field,.field:not([data-orientation=horizontal])) :where(select.select){width:100%}",
 		"\n" + in + "textarea.textarea{field-sizing:fixed}",
 		"\n@media(max-width:767px),(pointer:coarse){\n\t" + line + "{min-height:2.75rem;font-size:1rem}",
 		"\ntextarea.gp-form-textarea{min-height:7.125rem;",
