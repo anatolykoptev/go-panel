@@ -414,9 +414,7 @@ templ navLink(item NavItem) {
 		}
 		<span class="sidebar-label">{ item.Label }</span>
 		if item.Badge != nil {
-			if b := item.Badge(ctx); b != "" {
-				<span class="sidebar-count">{ b }</span>
-			}
+			<span class="sidebar-count" data-gp-count={ item.ID }>{ item.Badge(ctx) }</span>
 		}
 		<span class="sidebar-tooltip" style={ "position-anchor: --nav-" + item.ID }>{ tooltipOf(item) }</span>
 	</a>

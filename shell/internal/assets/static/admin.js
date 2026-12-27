@@ -810,7 +810,8 @@
   // However it closed, focus goes back to the link that opened it.
   window.addEventListener('hashchange',function(){
     if(asideOpen()) return;
-    if(opener) opener.focus();
+    var to=opener&&(opener.isConnected?opener:twin(called(opener)));
+    if(to) to.focus();
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
@@ -846,6 +847,33 @@
   }
   hearNew('htmx:beforeSwap','htmx:afterSwap');
   hearNew('htmx:oobBeforeSwap','htmx:oobAfterSwap');
+
+  // A refresh may replace the control that has the focus. Its twin in the new content
+  // takes the focus over and nothing scrolls: the same link, or the same words in a form
+  // that sends the same. Two that look alike are no twin, as Enter would do something
+  // else. One answer is swapped in without a pause, so what it took is forgotten after it.
+  var lost=null;
+  function called(el){
+    var sends=el.form?[el.getAttribute('formaction')||el.form.getAttribute('action'),el.name,el.value]:[];
+    if(el.form) new FormData(el.form).forEach(function(v,k){ if(k!=='_csrf') sends.push(k,String(v)); });
+    return JSON.stringify([el.tagName,el.id||el.getAttribute('href')||[el.getAttribute('aria-label')||el.textContent,sends]]);
+  }
+  function twin(name){
+    var same=Array.prototype.filter.call(document.querySelectorAll('.gp-split :is(a,button,summary)'),function(el){return seen(el)&&called(el)===name;});
+    return same.length===1?same[0]:null;
+  }
+  ['htmx:beforeSwap','htmx:oobBeforeSwap'].forEach(function(name){
+    document.addEventListener(name,function(e){
+      var a=document.activeElement, t=e.detail.target;
+      if(e.detail.shouldSwap&&t&&t.closest('.gp-split')&&t.contains(a)){ lost=called(a); setTimeout(function(){ lost=null; }); }
+    });
+  });
+  ['htmx:oobAfterSwap','htmx:afterSwap'].forEach(function(name){
+    document.addEventListener(name,function(){
+      var to=lost!==null&&document.activeElement===document.body&&twin(lost);
+      if(to) to.focus({preventScroll:true});
+    });
+  });
 
   // A phone's sheet takes the focus, which also puts the keyboard away. toggle does
   // not bubble, hence the capture.

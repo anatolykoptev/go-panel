@@ -46,12 +46,15 @@ func TestPhoneBar_LinksIconLabelCount(t *testing.T) {
 		t.Fatalf("bar has %d links, want 2: %s", got, bar)
 	}
 	first, second, _ := strings.Cut(bar, "</a>")
-	for _, want := range []string{`aria-label="Основные разделы"`, `href="/admin/chats"`, `aria-current="page"`, `class="gp-icon"`, "<span>chats</span>", "<b>7</b>"} {
+	for _, want := range []string{`aria-label="Основные разделы"`, `href="/admin/chats"`, `aria-current="page"`, `class="gp-icon"`, "<span>chats</span>", `<b data-gp-count="chats">7</b>`} {
 		if !strings.Contains(first, want) {
 			t.Errorf("first entry lacks %s: %s", want, first)
 		}
 	}
-	for _, no := range []string{"aria-current", "<b>", "Side"} {
+	if !strings.Contains(second, `<b data-gp-count="people"></b>`) {
+		t.Errorf("an empty count is no empty element, which the stylesheet hides: %s", second)
+	}
+	for _, no := range []string{"aria-current", "Side"} {
 		if strings.Contains(second, no) {
 			t.Errorf("second entry has %s: %s", no, second)
 		}

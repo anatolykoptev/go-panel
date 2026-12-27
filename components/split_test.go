@@ -170,3 +170,15 @@ func TestQuiet_Forms(t *testing.T) {
 		}
 	}
 }
+
+// TestPaneBody_AnId: a refresh finds the scrolling part by its id and swaps what is in it.
+//
+// Falsification: drop the attributes from PaneBody, or blockOwned from its merge.
+func TestPaneBody_AnId(t *testing.T) {
+	if html := render(t, components.PaneBody()); !strings.Contains(html, `<div class="gp-pane-body">`) {
+		t.Errorf("without attributes: %s", html)
+	}
+	if html := render(t, components.PaneBody(templ.Attributes{"id": "rows", "class": "x"})); !strings.Contains(html, `<div class="gp-pane-body" id="rows">`) {
+		t.Errorf("with an id: %s", html)
+	}
+}

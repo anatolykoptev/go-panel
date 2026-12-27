@@ -718,6 +718,12 @@ height of the window.
   thread is laid out from its bottom, so it opens at the newest line. It is a
   `role="log"`: after a refresh a screen reader hears only the lines that are new.
   Every line also says whose it is in hidden text; `Thread.Labels` translates it.
+- **A refresh keeps the reader's place.** One small element asks the server; the answer
+  carries the lines, the heads and the rows with `hx-swap-oob`. Give `PaneBody` an id
+  and swap its `innerHTML`, so the pane stays scrolled where it was. The focus moves to
+  the same link or button in the new content. `shell.NavCount` brings the menu's count
+  along. Never replace the composer or an open sheet, and answer 204 when nothing
+  changed or something could not be read.
 - **Pinned lines.** `PinnedLines` stands between the head and the thread for the rare
   line that matters and is further up than the page shows. One or two, two rows of
   text each, on a phone the label over one row of text; the rest open under a count. The link goes to the

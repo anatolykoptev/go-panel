@@ -681,7 +681,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    Ported from go-nerv layout.html:85 (re-namespaced sidebar-count).
    mono .625rem pill, border-radius 9999px, border+bg-elevated surface. */
 .sidebar-count{margin-left:auto;font-family:var(--font-mono);font-size:.6875rem;font-weight:600;padding:.0625rem .375rem;border-radius:9999px;border:1px solid var(--border);color:var(--text-secondary);background:var(--bg-elevated)}
-.sidebar.collapsed .sidebar-count{display:none}
+.sidebar.collapsed .sidebar-count,[data-gp-count]:empty{display:none}
 /* ── Collapsed-mode tooltips (.sidebar-tooltip) ───────────────────────
    Pure CSS, CSP-clean: no JS required. The span is always in the DOM
    but hidden by default; only revealed on hover when the sidebar is

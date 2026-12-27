@@ -158,7 +158,8 @@ data, not markup. Capabilities (all opt-in, zero-value = off, backward-compatibl
 - **Nested submenus** — `NavItem.Children` (one level), active-parent auto-expand.
 - **Mobile off-canvas drawer** — hamburger + backdrop + Esc below 768px; desktop unchanged.
 - **Tooltips** — icon-rail wayfinding in collapsed mode (pure CSS, CSP-clean).
-- **Live badges** — `Badge func(ctx) string` rendered as a pill; wrap in `shell.CachedBadge(ttl, fn)`
+- **Live badges** — `Badge func(ctx) string` rendered as a pill (a page that refreshes itself keeps it
+  in step with `shell.NavCount(id, text)` in its answer); wrap in `shell.CachedBadge(ttl, fn)`
   so a DB count isn't run on every render.
 - **Role-gating** — `Resource.RequiredRole` enforces at the route (403 on direct URL via the
   `RoleAuthenticator` capability) **and** auto-derives nav-hide. `Visible func(ctx) bool` is an

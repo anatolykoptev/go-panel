@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"strconv"
+
 	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
 )
@@ -88,12 +90,17 @@ templ phoneBar(items []NavItem, s i18n.Strings) {
 					@components.Icon(item.Bar.Icon)
 					<span>{ barLabel(item) }</span>
 					if item.Badge != nil {
-						if b := item.Badge(ctx); b != "" {
-							<b>{ b }</b>
-						}
+						<b data-gp-count={ item.ID }>{ item.Badge(ctx) }</b>
 					}
 				</a>
 			}
 		</nav>
 	}
+}
+
+// NavCount brings the Badge of the menu item with this ID up to date, wherever the
+// menu shows it. Add it to the answer of a page that refreshes itself, so that the
+// menu and the page say the same number. Empty text takes the badge away.
+templ NavCount(id, text string) {
+	<span hx-swap-oob={ "innerHTML:[data-gp-count=" + strconv.Quote(id) + "]" }>{ text }</span>
 }

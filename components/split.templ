@@ -159,9 +159,18 @@ func listed(first, next string) string {
 	return first
 }
 
-// PaneBody is the part of a pane that scrolls.
-templ PaneBody() {
-	<div class="gp-pane-body">
+func paneBodyAttrs(attrs []templ.Attributes) templ.Attributes {
+	if len(attrs) == 0 {
+		return nil
+	}
+	return mergeAttrs(nil, attrs[0], blockOwned)
+}
+
+// PaneBody is the part of a pane that scrolls. Attrs are extra attributes: with an id
+// a refresh can answer with hx-swap-oob="innerHTML:#id" and the pane stays where the
+// reader had scrolled it.
+templ PaneBody(attrs ...templ.Attributes) {
+	<div class="gp-pane-body" { paneBodyAttrs(attrs)... }>
 		{ children... }
 	</div>
 }
