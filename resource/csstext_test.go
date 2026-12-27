@@ -55,3 +55,19 @@ func pageCSS(t *testing.T, html string) string {
 	}
 	return cssText(t, names...)
 }
+
+// TestReset_LosesToTheComponentLayer: an unlayered rule beats every layered one, so a
+// reset outside a layer takes the paddings of Basecoat's inputs, cards and alerts.
+//
+// Falsification: move margin or padding back into the unlayered * rule.
+func TestReset_LosesToTheComponentLayer(t *testing.T) {
+	css := cssText(t, "css/gp.css")
+	if !strings.Contains(css, "\n@layer base{*{margin:0;padding:0}}\n") {
+		t.Error("the reset of margins and paddings is not in the base layer")
+	}
+	for _, m := range regexp.MustCompile(`(?m)^\*\{([^}]*)\}`).FindAllStringSubmatch(css, -1) {
+		if strings.Contains(m[1], "padding") || strings.Contains(m[1], "margin") {
+			t.Errorf("an unlayered reset: %s", m[0])
+		}
+	}
+}

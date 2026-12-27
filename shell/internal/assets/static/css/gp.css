@@ -592,7 +592,10 @@
   font-weight: 600;
 }
 
-*{margin:0;padding:0;box-sizing:border-box}
+*{box-sizing:border-box}
+/* In a layer below Basecoat's components: unlayered it would beat their paddings, and
+   the text of an input, a card or an alert would touch the border. */
+@layer base{*{margin:0;padding:0}}
 /* Basecoat's preflight sets heading weight to inherit; the UA bold that unstyled headings relied on is restored here. */
 :where(h1,h2,h3,h4,h5,h6){font-weight:bold}
 body{background:var(--bg-deep);color:var(--text-primary);font-family:var(--font-sans);min-height:100vh;font-size:.9375rem;line-height:1.5}
