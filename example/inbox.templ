@@ -93,7 +93,7 @@ templ InboxTalk(d inboxData) {
 			{Label: "No answer needed", Icon: components.IconSettle, Post: inboxAction(d)},
 		})
 		@components.ActionList("", []components.ActionItem{
-			{Label: "Book a place", Icon: components.IconCalendar, Href: "#"},
+			{Label: "Book a place", Icon: components.IconCalendar, Href: bookingPath, Attrs: components.OpenInSheet(inboxDo, bookingPath)},
 			{Label: "New contract", Icon: components.IconDocument, Href: "#"},
 			{Label: "New task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},
 		})
@@ -179,7 +179,7 @@ templ InboxCustomer(d inboxData) {
 			}, components.StepperLabels{})
 		}
 		@components.PaneActions("Next steps", []components.PaneAction{
-			{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: "#", Main: true},
+			{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: bookingPath, Attrs: components.OpenInSheet(inboxDo, bookingPath), Main: true},
 			{Label: "New contract", Short: "Contract", Icon: components.IconDocument, Href: "#"},
 			{Label: "Record payment", Short: "Payment", Icon: components.IconCard, Href: "#"},
 			{Label: "New task", Short: "Task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},

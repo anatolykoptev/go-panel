@@ -139,7 +139,7 @@ func TestSheetCSS_TallForm(t *testing.T) {
 	const sheet = ".gp-sheet[data-gp-form]"
 	for _, want := range []string{
 		"max-height:calc(100dvh - 2rem);",
-		sheet + "{max-height:92dvh}",
+		sheet + "{bottom:var(--gp-kb,0px);max-height:calc(92dvh - var(--gp-kb,0px))}",
 		sheet + " .gp-form-foot{position:sticky;bottom:0;",
 		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}",
 	} {

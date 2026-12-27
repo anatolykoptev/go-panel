@@ -498,6 +498,29 @@ A value to hand over, such as a one-time link, stands in a readonly `Input` with
 `CopyButton`. It says beside itself that the value is copied, or that it is only
 selected where the browser does not let a page copy.
 
+### One record out of many: `components.Lookup`
+
+A `Select` is for choices that fit on a screen. When a form picks one record out of
+hundreds, use `Lookup` inside a `Field` with the same ID.
+
+- **It posts one id** under `Name`. The text has a name of its own, `LookupText(Name)`,
+  so what was only typed is never taken for a choice: the field refuses it, and the
+  server must too. Read both with `LookupPosted`; text wins over an id. Look the id up,
+  as it comes from the browser.
+- **The search is yours.** `URL` gets the text by GET and answers with `LookupList`: ten
+  records at most and a `Note` that says how many more there are. `Detail` is the second
+  line that tells similar titles apart. `Found` can hold recent records to choose from
+  before anything is typed.
+- **A refused form** is drawn with `Chosen`, or with `Typed` and with `Found` holding what
+  matches it.
+- **The list stands in the form, not over it.** It pushes the fields below down, so a
+  sheet scrolls instead of cutting it, and nothing lies under a phone's keyboard.
+- **Keys:** the arrows move, Enter takes, Escape closes the list and only then a sheet.
+  The focus stays in the field; how many were found is said to a screen reader.
+- **Without a script** the text is posted with the form, and the refused form shows what
+  matches as radio buttons.
+- All words are options; set them in the page's language.
+
 ### Alerts
 
 `Alert` takes an optional title and rich children. The default is a polite
