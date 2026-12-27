@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.7](https://github.com/anatolykoptev/go-panel/compare/v0.25.6...v0.25.7) (2026-12-27)
+
+
+### Added
+
+* a form in a modal sheet, and older lines pinned over a thread ([#325](https://github.com/anatolykoptev/go-panel/issues/325)) ([43c06a0](https://github.com/anatolykoptev/go-panel/commit/43c06a0c3f8a2cd89022d013da7475d4a72f4ab0))
+* panes and counts that refresh in place, a copy button, a warning in a thread ([#327](https://github.com/anatolykoptev/go-panel/issues/327)) ([93e9770](https://github.com/anatolykoptev/go-panel/commit/93e9770c00f97665eab2ea7877a740d1179fa86d))
+
 ## [0.25.6](https://github.com/anatolykoptev/go-panel/compare/v0.25.5...v0.25.6) (2026-12-27)
 
 
