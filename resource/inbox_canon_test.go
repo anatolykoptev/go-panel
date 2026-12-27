@@ -104,6 +104,8 @@ func TestInbox_LowOrNarrow(t *testing.T) {
 		{".gp-pick-bar", "overflow-x:auto", "chips that do not fit are cut"},
 		{".gp-pick-bar>*", "flex:none", "chips are squeezed instead of scrolled"},
 		{".gp-pick-bar :focus-visible", "outline-offset:-2px", "the scroller cuts the focus ring of a chip"},
+		{":is(.gp-composer-steps,.gp-composer-first)>.gp-pick-bar", "margin-inline:-.625rem;padding-inline:.625rem", "the row of chips stops short of the edge of a phone"},
+		{".sidebar-profile-name", "line-clamp:2", "a long name of the person signed in is cut after one line"},
 		{".gp-pane-foot>div:has(>:nth-child(3))", "flex-direction:column", "three buttons share one line of a phone"},
 		{".gp-composer-channels:not([popover])", "flex-wrap:nowrap", "open channels take several lines of a phone"},
 		{".gp-split .gp-composer-line form:has(>textarea:placeholder-shown) :is(.btn:not([data-gp-for]),button.btn[data-gp-for][data-variant=primary])", "background-color:var(--bg-elevated)", "a button of one channel is filled while there is nothing to send"},
@@ -114,6 +116,9 @@ func TestInbox_LowOrNarrow(t *testing.T) {
 		if !strings.Contains(rule(c.selector), c.want) {
 			t.Errorf("%s: no %s in %s", c.why, c.want, c.selector)
 		}
+	}
+	if !regexp.MustCompile(`\.gp-pick-bar\{[^}]*mask:[^}]*animation-timeline:scroll\(self inline\)`).MatchString(css) {
+		t.Error("a chip is cut at the edge with no sign that the row scrolls")
 	}
 	for i := range 6 { // as many as ComposerChannel promises
 		if !strings.Contains(css, fmt.Sprintf(`.gp-composer:not(:has([data-gp-way="%d"]:checked)) [data-gp-for="%d"]`, i, i)) {
