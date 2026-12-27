@@ -118,3 +118,21 @@ func TestIconButton_HasAName(t *testing.T) {
 		t.Errorf("PostButton is not a form with its token:\n%s", html)
 	}
 }
+
+// TestFormFoot: the line stands over the buttons, and without one there is no empty line
+// unless an id says that it will be filled.
+//
+// Falsification: draw the line always, or after the buttons.
+func TestFormFoot(t *testing.T) {
+	html := render(t, components.FormFoot(components.FormFootOpts{Summary: "Two < three", ID: "sum"}))
+	want := `<div class="gp-form-foot"><p id="sum">Two &lt; three</p><div class="gp-form-actions">`
+	if !strings.Contains(html, want) {
+		t.Errorf("got %s, want %s", html, want)
+	}
+	if html = render(t, components.FormFoot(components.FormFootOpts{ID: "sum"})); !strings.Contains(html, `<p id="sum"></p>`) {
+		t.Errorf("a line to be filled later is missing: %s", html)
+	}
+	if html = render(t, components.FormFoot(components.FormFootOpts{})); strings.Contains(html, "<p") {
+		t.Errorf("an empty line: %s", html)
+	}
+}

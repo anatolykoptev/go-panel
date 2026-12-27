@@ -748,7 +748,8 @@ height of the window.
   focus on its first invalid field; closing gives it back to the opener. A submit that
   gets an error or no answer keeps the form, frees its button and says over it that
   nothing was confirmed (`Unconfirmed`): it may have been saved, so it is
-  never sent again by itself.
+  never sent again by itself. `FormFoot` keeps the buttons on the screen: the fields
+  scroll over it, its line says what is about to be saved, and that alert stands in it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 

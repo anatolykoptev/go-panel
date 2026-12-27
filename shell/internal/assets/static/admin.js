@@ -917,6 +917,9 @@
       var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
       if(sent&&!s.open) s.showModal();
       if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      // A refusal of the whole form can stand under the foot or above what shows.
+      var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
+      if(why) why.scrollIntoView({block:'nearest'});
     }
   });
   // A form on its way does not open the sheet again once it is closed.
@@ -928,13 +931,19 @@
   function unsent(e){
     var s=submitted(e)&&formSheet(e.detail.elt), f=s&&e.detail.elt.closest('form');
     if(!f) return;
-    var n=s.querySelector('template[data-gp-unsent]').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-actions');
+    var n=s.querySelector('template[data-gp-unsent]').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
     n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
     f.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
     if(row) row.before(n); else f.append(n);
     if(!s.open) s.showModal();
     n.focus();
   }
+  // WebKit brings a focused field into view without the scroll padding, so under the
+  // foot. Not on a press of a button or a checkbox: it would move from under the pointer.
+  document.addEventListener('focusin',function(e){
+    var s=formSheet(e.target);
+    if(s&&e.target!==s&&e.target.matches(':focus-visible')&&!e.target.closest('.gp-form-foot,.gp-sheet-head')) e.target.scrollIntoView({block:'nearest'});
+  });
   document.addEventListener('htmx:beforeSend',function(e){
     if(submitted(e)&&formSheet(e.detail.elt)) e.detail.elt.querySelectorAll('[data-gp-unsent]').forEach(function(o){o.remove();});
   });

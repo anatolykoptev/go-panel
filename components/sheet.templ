@@ -65,6 +65,34 @@ templ Sheet(o SheetOpts) {
 	}
 }
 
+// FormFootOpts declares the end of a form.
+type FormFootOpts struct {
+	// Summary is a line over the buttons, two at most on a phone: what is about to be
+	// saved. Empty means none.
+	Summary string
+	// ID is the DOM id of that line, for an answer that swaps it (hx-swap-oob) as the
+	// fields change.
+	ID string
+}
+
+// FormFoot ends a form: its children are the buttons, the last thing inside the form
+// element. On a page it is simply that. In a Sheet with Form the fields scroll and it
+// stays at the bottom edge, and the alert of a form that got no answer stands in it.
+templ FormFoot(o FormFootOpts) {
+	<div class="gp-form-foot">
+		if o.Summary != "" || o.ID != "" {
+			<p
+				if o.ID != "" {
+					id={ o.ID }
+				}
+			>{ o.Summary }</p>
+		}
+		<div class="gp-form-actions">
+			{ children... }
+		</div>
+	</div>
+}
+
 // SheetTarget is the attribute that makes a button open the Sheet with this id.
 func SheetTarget(id string) templ.Attributes {
 	return templ.Attributes{"popovertarget": id}

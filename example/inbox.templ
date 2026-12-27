@@ -122,11 +122,11 @@ templ InboxTask(t inboxTask) {
 					<textarea class="textarea gp-form-textarea" id="task-notes" name="notes" rows="4">{ t.Notes }</textarea>
 				}
 			</div>
-			<div class="gp-form-actions">
+			@components.FormFoot(components.FormFootOpts{Summary: "Everyone on the team will see it."}) {
 				@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
 					Save
 				}
-			</div>
+			}
 		</form>
 	</div>
 }
