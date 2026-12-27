@@ -89,14 +89,16 @@ func TestComposer_Channels(t *testing.T) {
 // button and says apart that it is done.
 //
 // Falsification: drop Blocked from why -> the reason is not tied to its channel; drop
-// SubmitURL -> what was written elsewhere is sent again.
+// SubmitURL -> what was written elsewhere is sent again; drop Way from channelBar, or
+// Attrs from textLink -> the better way out is not there, or not in the sheet.
 func TestComposer_ChannelParts(t *testing.T) {
 	c := testComposer()
 	c.ChannelName, c.ChannelsLabel, c.ChannelsOpen = "via", "Send through", true
 	c.Channels = []components.ComposerChannel{
 		{Value: "portal", Label: "Portal", Blocked: "Nobody has signed in.", Way: &components.TextLink{Label: "Invite", Href: "/invite"}},
 		{Value: "chat", Label: "Chat", Selected: true, Submit: "Send to the chat"},
-		{Value: "mail", Label: "Email", Submit: "Written", SubmitURL: "/written", Hint: "Opens your mail program",
+		{Value: "mail", Label: "Email", Submit: "Written", SubmitURL: "/written", Hint: "Opens your mail program.",
+			Way:  &components.TextLink{Label: "Invite", Href: "/invite", Attrs: components.OpenInSheet("form", "/invite")},
 			Away: &components.ComposerAway{Label: "Open mail", Href: "mailto:dana@example.com", TextParam: "body"}},
 		{Value: "web", Label: "Web", Submit: "Written", Away: &components.ComposerAway{Label: "Open it", Href: "https://chat.example/dana", TextParam: "text"}},
 	}
@@ -108,7 +110,7 @@ func TestComposer_ChannelParts(t *testing.T) {
 		// A button of its own, in force or not.
 		`value="chat" checked`, `data-variant="primary"><span>Send to the chat</span>`,
 		// Written elsewhere: the link is the main button and the form goes to another address.
-		`<small data-gp-for="2">Opens your mail program</small>`, `data-variant="secondary" formaction="/written"><span>Written</span>`,
+		`<small data-gp-for="2">Opens your mail program. <a href="/invite" data-gp-opens="form" hx-get="/invite"`, `data-variant="secondary" formaction="/written"><span>Written</span>`,
 		`href="mailto:dana@example.com" data-gp-carry="reply" data-gp-param="body"><span>Open mail</span>`,
 		`href="https://chat.example/dana" data-gp-carry="reply" data-gp-param="text" rel="noopener" target="_blank"><span>Open it</span>`,
 		`<div class="gp-composer-to" data-open>`,

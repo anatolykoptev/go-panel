@@ -32,6 +32,9 @@ type ThreadLine struct {
 	// Author and Via, the channel ("Email"), are printed on the first line of a run:
 	// messages in a row by one person on one channel. On a note Via says who sees it.
 	Author, Via string
+	// Warn is printed after them in the warning colour, in one piece: what the reader
+	// must know before believing the line ("Sender not confirmed").
+	Warn string
 	// Title is an optional first line in bold (a subject). Body is plain text; line
 	// breaks are kept. Links stand under it.
 	Title, Body string
@@ -108,7 +111,7 @@ func threadRuns(lines []ThreadLine) []threadLine {
 
 func sameRun(a, b ThreadLine) bool {
 	return a.Kind == LineMessage && b.Kind == LineMessage &&
-		a.Side == b.Side && a.Author == b.Author && a.Via == b.Via
+		a.Side == b.Side && a.Author == b.Author && a.Via == b.Via && a.Warn == b.Warn
 }
 
 func sideName(s LineSide) string {
@@ -236,11 +239,14 @@ templ threadLineView(l threadLine, labels ThreadLabels) {
 			>
 				<span class="gp-sr">{ labels.of(l.Side) }</span>
 				if l.first {
-					if l.Author != "" || l.Via != "" {
+					if l.Author != "" || l.Via != "" || l.Warn != "" {
 						<p class="gp-line-by">
 							<strong>{ l.Author }</strong>
 							if l.Via != "" {
 								<span>{ l.Via }</span>
+							}
+							if l.Warn != "" {
+								<em>{ l.Warn }</em>
 							}
 						</p>
 					}

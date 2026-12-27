@@ -43,6 +43,8 @@ func TestThread_AuthorOncePerRun(t *testing.T) {
 	dana := components.ThreadLine{Author: "Dana", Via: "Chat", Body: "x"}
 	mail, lee, ours := dana, dana, dana
 	mail.Via, lee.Author, ours.Side = "Email", "Lee", components.SideOurs
+	doubt := dana
+	doubt.Warn = "Not confirmed"
 	for name, c := range map[string]struct {
 		lines []components.ThreadLine
 		heads int
@@ -51,6 +53,7 @@ func TestThread_AuthorOncePerRun(t *testing.T) {
 		"another channel": {[]components.ThreadLine{dana, mail}, 2},
 		"another author":  {[]components.ThreadLine{dana, lee}, 2},
 		"another side":    {[]components.ThreadLine{dana, ours}, 2},
+		"a warning":       {[]components.ThreadLine{dana, doubt}, 2},
 		"a day between":   {[]components.ThreadLine{dana, {Kind: components.LineDay, Body: "Today"}, dana}, 2},
 		"an event":        {[]components.ThreadLine{dana, {Kind: components.LineEvent, Body: "Paid"}, dana}, 2},
 	} {
@@ -61,6 +64,9 @@ func TestThread_AuthorOncePerRun(t *testing.T) {
 		if a, b := strings.Count(html, "data-first"), strings.Count(html, "data-last"); a != c.heads || b != c.heads {
 			t.Errorf("%s: %d first and %d last lines, want %d of each", name, a, b, c.heads)
 		}
+	}
+	if html := threadHTML(t, doubt); !strings.Contains(html, `<span>Chat</span> <em>Not confirmed</em></p>`) {
+		t.Errorf("the warning does not follow the author and the channel:\n%s", html)
 	}
 	// A screen reader still hears who speaks on every line of a run.
 	if html := threadHTML(t, dana, dana); !strings.Contains(html, `<span class="gp-sr">Dana</span>`) {

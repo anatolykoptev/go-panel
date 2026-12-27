@@ -81,3 +81,10 @@ func TestTextarea_EscapedBody(t *testing.T) {
 		t.Error(html)
 	}
 }
+
+// Falsification: draw the line only after the press -> a screen reader does not hear it.
+func TestCopyButton_SaysWhatCameOfIt(t *testing.T) {
+	checkWrapper(t, render(t, components.CopyButton(components.CopyButtonOpts{Field: "link", Label: "Copy <it>", Copied: `"Done"`})),
+		`<button class="btn"`, `type="button"`, `data-gp-copy="link"`, `Copy &lt;it&gt;`,
+		`<span class="gp-copied" role="status" data-copied="&#34;Done&#34;" data-selected="Selected. Copy it from the field."></span>`)
+}

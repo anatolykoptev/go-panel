@@ -491,6 +491,10 @@ option, or disable a whole group. `TextareaOpts.Value` is escaped body text.
 All three controls reserve Input's class, id, name, type and value keys.
 Checkbox also owns checked. Use `Attrs` for htmx, ARIA and extra native flags.
 
+A value to hand over, such as a one-time link, stands in a readonly `Input` with a
+`CopyButton`. It says beside itself that the value is copied, or that it is only
+selected where the browser does not let a page copy.
+
 ### Alerts
 
 `Alert` takes an optional title and rich children. The default is a polite
@@ -711,13 +715,20 @@ height of the window.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
-  how long. A tone in `PaneLine` puts a dot before a line that names the state.
+  how long. In a head a long `Sub` is cut first, down to a few letters, then the `State`. A tone in
+  `PaneLine` puts a dot before a line that names the state.
 - **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
   right on `--warning-bg` with its own words, never colour alone. Author and channel
   stand once per run; a change of side, author, channel or day starts a new one. The
   thread is laid out from its bottom, so it opens at the newest line. It is a
   `role="log"`: after a refresh a screen reader hears only the lines that are new.
   Every line also says whose it is in hidden text; `Thread.Labels` translates it.
+- **A refresh keeps the reader's place.** One small element asks the server; the answer
+  carries the lines, the heads and the rows with `hx-swap-oob`. Give `PaneBody` an id
+  and swap its `innerHTML`, so the pane stays scrolled where it was. The focus moves to
+  the same link or button in the new content. `shell.NavCount` brings the menu's count
+  along. Never replace the composer or an open sheet, and answer 204 when nothing
+  changed or something could not be read.
 - **Pinned lines.** `PinnedLines` stands between the head and the thread for the rare
   line that matters and is further up than the page shows. One or two, two rows of
   text each, on a phone the label over one row of text; the rest open under a count. The link goes to the
@@ -1247,6 +1258,8 @@ phone layout the strip simply wraps within the card.
   It rides a signed, HttpOnly, base-path-scoped cookie (2 minute expiry, at most
   4 notices, text clipped to fit) and needs `Config.CSRFKey`; without one nothing
   is shown. A request that is not a full-page render never consumes it.
+  Over a split view a plain notice stands on the panes and fades after six seconds; a
+  screen reader still finds it. A warning, or a notice with a link, stays in the page.
 - `resource.BadgeCell(tone, text)` and `resource.DiffCell(from, to)` return the
   markup for `Cell{HTML: true}`; both escape their text, and the tone is closed.
 

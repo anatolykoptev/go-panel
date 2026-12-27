@@ -122,6 +122,21 @@
     }
   });
 
+  // components.CopyButton. The value is selected only when the page may not copy it, so
+  // that the focus stays on the button otherwise.
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('[data-gp-copy]');
+    var field=btn&&document.getElementById(btn.getAttribute('data-gp-copy'));
+    if(!field) return;
+    var said=btn.nextElementSibling, can=navigator.clipboard;
+    said.textContent='';
+    (can?can.writeText(field.value):Promise.reject()).then(function(){
+      said.textContent=said.dataset.copied;
+    },function(){
+      field.focus(); field.select(); said.textContent=said.dataset.selected;
+    });
+  });
+
   // Stage select delegation — CSP-compliant replacement for inline
   // onchange="fetch(...)" on the grant-detail Stage dropdown. Select must
   // carry data-grant-stage-id="<id>".
@@ -810,7 +825,8 @@
   // However it closed, focus goes back to the link that opened it.
   window.addEventListener('hashchange',function(){
     if(asideOpen()) return;
-    if(opener) opener.focus();
+    var to=opener&&(opener.isConnected?opener:twin(called(opener)));
+    if(to) to.focus();
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
@@ -846,6 +862,34 @@
   }
   hearNew('htmx:beforeSwap','htmx:afterSwap');
   hearNew('htmx:oobBeforeSwap','htmx:oobAfterSwap');
+
+  // A refresh may replace the control that has the focus. Its twin in the new content
+  // takes the focus over and nothing scrolls: the same link, or the same words that send
+  // the same, by a form or by attributes. Two that look alike are no twin, as Enter would do something
+  // else. One answer is swapped in without a pause, so what it took is forgotten after it.
+  var lost=null;
+  function called(el){
+    var sends=el.form?[el.getAttribute('formaction')||el.form.getAttribute('action'),el.name,el.value]:[];
+    if(el.form) new FormData(el.form).forEach(function(v,k){ if(k!=='_csrf') sends.push(k,String(v)); });
+    Array.prototype.forEach.call(el.attributes,function(a){ if(/^(hx|data)-/.test(a.name)) sends.push(a.name,a.value); });
+    return JSON.stringify([el.tagName,el.id||el.getAttribute('href')||[el.getAttribute('aria-label')||el.textContent,sends]]);
+  }
+  function twin(name){
+    var same=Array.prototype.filter.call(document.querySelectorAll('.gp-split :is(a,button,summary)'),function(el){return seen(el)&&called(el)===name;});
+    return same.length===1?same[0]:null;
+  }
+  ['htmx:beforeSwap','htmx:oobBeforeSwap'].forEach(function(name){
+    document.addEventListener(name,function(e){
+      var a=document.activeElement, t=e.detail.target;
+      if(e.detail.shouldSwap&&t&&t.closest('.gp-split')&&t.contains(a)){ lost=called(a); setTimeout(function(){ lost=null; }); }
+    });
+  });
+  ['htmx:oobAfterSwap','htmx:afterSwap'].forEach(function(name){
+    document.addEventListener(name,function(){
+      var to=lost!==null&&document.activeElement===document.body&&twin(lost);
+      if(to) to.focus({preventScroll:true});
+    });
+  });
 
   // A phone's sheet takes the focus, which also puts the keyboard away. toggle does
   // not bubble, hence the capture.
@@ -969,6 +1013,9 @@
       var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
       if(now&&old){ old.value=now.value; f.gpStale=false; }
       f.removeAttribute(SENDING);
+      // htmx sends the name of the pressed button only while the button has the focus.
+      var b=(e.detail.triggeringEvent||{}).submitter;
+      if(b&&b.name) b.focus({preventScroll:true});
       e.detail.issueRequest(!e.detail.question);
     },function(){ f.removeAttribute(SENDING); unsent(e); });
   });

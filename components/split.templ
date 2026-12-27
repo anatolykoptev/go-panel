@@ -94,8 +94,8 @@ templ PaneTitle(title string) {
 // PaneHeadOpts declares the head of the main pane or of the aside.
 type PaneHeadOpts struct {
 	Title string
-	// Sub is the line under the title. State follows it ("waits 3 h"); Late gives it
-	// the warning colour.
+	// Sub is the line under the title. State follows it ("waits 3 h") and is cut
+	// only after a long Sub; Late gives it the warning colour.
 	Sub, State string
 	Late       bool
 	// Back leads to the list from the main pane (shown when one pane fits) and to
@@ -134,7 +134,9 @@ templ PaneHead(o PaneHeadOpts) {
 			}
 			if o.Sub != "" || o.State != "" {
 				<p>
-					<span>{ listed(o.Sub, o.State) }</span>
+					if o.Sub != "" {
+						<span>{ listed(o.Sub, o.State) }</span>
+					}
 					if o.State != "" {
 						<span class={ templ.KV("gp-late", o.Late) }>{ o.State }</span>
 					}
@@ -159,9 +161,18 @@ func listed(first, next string) string {
 	return first
 }
 
-// PaneBody is the part of a pane that scrolls.
-templ PaneBody() {
-	<div class="gp-pane-body">
+func paneBodyAttrs(attrs []templ.Attributes) templ.Attributes {
+	if len(attrs) == 0 {
+		return nil
+	}
+	return mergeAttrs(nil, attrs[0], blockOwned)
+}
+
+// PaneBody is the part of a pane that scrolls. Attrs are extra attributes: with an id
+// a refresh can answer with hx-swap-oob="innerHTML:#id" and the pane stays where the
+// reader had scrolled it.
+templ PaneBody(attrs ...templ.Attributes) {
+	<div class="gp-pane-body" { paneBodyAttrs(attrs)... }>
 		{ children... }
 	</div>
 }
@@ -391,12 +402,16 @@ templ Checklist(items []CheckItem, labels StepperLabels) {
 	</ol>
 }
 
-// TextLink is a word and where it leads. Without an Href it is plain text.
-type TextLink struct{ Label, Href string }
+// TextLink is a word and where it leads. Without an Href it is plain text. Attrs are
+// for the link alone, such as OpenInSheet.
+type TextLink struct {
+	Label, Href string
+	Attrs       templ.Attributes
+}
 
 templ textLink(l TextLink) {
 	if l.Href != "" {
-		<a href={ l.Href }>{ l.Label }</a>
+		<a href={ l.Href } { l.Attrs... }>{ l.Label }</a>
 	} else {
 		<span>{ l.Label }</span>
 	}

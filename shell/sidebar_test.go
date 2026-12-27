@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"flag"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -92,19 +94,47 @@ func TestBadgeRenders(t *testing.T) {
 	nav := []shell.NavItem{{ID: "x", Label: "X", URL: "/admin/x",
 		Badge: func(context.Context) string { return "12" }}}
 	html := renderLayout(t, context.Background(), nav)
-	if !strings.Contains(html, `<span class="sidebar-count">`) || !strings.Contains(html, ">12<") {
+	if !strings.Contains(html, `<span class="sidebar-count" data-gp-count="x">12</span>`) {
 		t.Fatal("badge closure not rendered as .sidebar-count pill element")
 	}
 }
 
-// TestBadgeEmptyStringNoPill confirms a Badge closure returning "" produces no pill element.
-// Note: "sidebar-count" appears in the CSS rule; the element check uses the HTML span tag.
+// TestBadgeEmptyStringNoPill confirms a Badge closure returning "" shows no pill: its
+// element stays empty, for NavCount to fill, and the stylesheet hides an empty one.
+// Falsification: print a space beside the text, or drop [data-gp-count]:empty from gp.css.
 func TestBadgeEmptyStringNoPill(t *testing.T) {
 	nav := []shell.NavItem{{ID: "x", Label: "X", URL: "/admin/x",
 		Badge: func(context.Context) string { return "" }}}
 	html := renderLayout(t, context.Background(), nav)
-	if strings.Contains(html, `<span class="sidebar-count"`) {
-		t.Fatal("empty Badge string must render no pill element")
+	if !strings.Contains(html, `<span class="sidebar-count" data-gp-count="x"></span>`) {
+		t.Fatal("empty Badge string must render an empty element")
+	}
+	css, err := os.ReadFile("internal/assets/static/css/gp.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`\[data-gp-count\]:empty\s*\{\s*display:\s*none`).Match(css) {
+		t.Fatal("an empty badge is not hidden")
+	}
+}
+
+// TestNavCount_ReachesEveryMenu: the answer of a refresh names the menu item by its ID,
+// and the sidebar and the phone bar both carry that ID.
+// Falsification: drop data-gp-count from navLink or phoneBar, or the quotes in NavCount.
+func TestNavCount_ReachesEveryMenu(t *testing.T) {
+	var b bytes.Buffer
+	if err := shell.NavCount("chats", "8<").Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := html.UnescapeString(b.String()), `<span hx-swap-oob="innerHTML:[data-gp-count="chats"]">8<</span>`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if !strings.Contains(b.String(), "8&lt;") {
+		t.Error("the text is not escaped")
+	}
+	page := renderLayout(t, context.Background(), []shell.NavItem{barItem("chats", true, "7")})
+	if n := strings.Count(page, `data-gp-count="chats"`); n != 2 {
+		t.Errorf("%d menus carry the count's name, want the sidebar and the bar", n)
 	}
 }
 
