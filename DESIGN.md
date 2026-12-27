@@ -711,7 +711,8 @@ height of the window.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
-  how long. A tone in `PaneLine` puts a dot before a line that names the state.
+  how long. In a head a long `Sub` is cut and the `State` after it never. A tone in
+  `PaneLine` puts a dot before a line that names the state.
 - **Thread.** Theirs left on `--bg-elevated`, ours right on `--brand-soft`, a note
   right on `--warning-bg` with its own words, never colour alone. Author and channel
   stand once per run; a change of side, author, channel or day starts a new one. The
@@ -1253,6 +1254,8 @@ phone layout the strip simply wraps within the card.
   It rides a signed, HttpOnly, base-path-scoped cookie (2 minute expiry, at most
   4 notices, text clipped to fit) and needs `Config.CSRFKey`; without one nothing
   is shown. A request that is not a full-page render never consumes it.
+  Over a split view a plain notice stands on the panes and fades after six seconds; a
+  screen reader still finds it. A warning, or a notice with a link, stays in the page.
 - `resource.BadgeCell(tone, text)` and `resource.DiffCell(from, to)` return the
   markup for `Cell{HTML: true}`; both escape their text, and the tone is closed.
 

@@ -96,7 +96,7 @@ func TestInbox_LowOrNarrow(t *testing.T) {
 		{".gp-composer", "flex-direction:column-reverse", "a composer that scrolls opens at its top, without its button"},
 		{".gp-thread", "min-height:2.5rem", "the thread can vanish"},
 		{".gp-thread-lines", "overflow-wrap:anywhere", "a long name scrolls the thread sideways"},
-		{".gp-line-by", "flex-wrap:wrap", "a long name pushes the channel out"},
+		{".gp-line-by strong:not(:empty):has(+span)::after", `content:"\a0·"`, "a name that wraps leaves the dot at the start of a line"},
 		{".gp-composer-who", "max-width:50%", "a long receiver pushes the channels out"},
 		{".gp-pick-bar", "overflow-x:auto", "chips that do not fit are cut"},
 		{".gp-pick-bar>*", "flex:none", "chips are squeezed instead of scrolled"},

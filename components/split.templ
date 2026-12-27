@@ -94,8 +94,8 @@ templ PaneTitle(title string) {
 // PaneHeadOpts declares the head of the main pane or of the aside.
 type PaneHeadOpts struct {
 	Title string
-	// Sub is the line under the title. State follows it ("waits 3 h"); Late gives it
-	// the warning colour.
+	// Sub is the line under the title. State follows it ("waits 3 h") and is never cut
+	// for a long Sub; Late gives it the warning colour.
 	Sub, State string
 	Late       bool
 	// Back leads to the list from the main pane (shown when one pane fits) and to
@@ -134,7 +134,9 @@ templ PaneHead(o PaneHeadOpts) {
 			}
 			if o.Sub != "" || o.State != "" {
 				<p>
-					<span>{ listed(o.Sub, o.State) }</span>
+					if o.Sub != "" {
+						<span>{ listed(o.Sub, o.State) }</span>
+					}
 					if o.State != "" {
 						<span class={ templ.KV("gp-late", o.Late) }>{ o.State }</span>
 					}

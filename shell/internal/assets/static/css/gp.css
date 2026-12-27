@@ -1428,6 +1428,12 @@ body:has(.gp-split){min-height:0}
 .app .main>#content:has(>.gp-split){flex:1;width:100%;min-height:0;max-width:none;margin:0;padding:1rem}
 .app:has(.gp-split)>.main>.flash{flex:none;width:auto;max-width:none;margin:1rem 1rem 0;padding:0}
 .app:has(.gp-split)>.main>.flash>*{margin:0}
+/* What was just done takes no room from the panes: it stands over them and fades, and a
+   screen reader still finds it. A warning, or a notice with a link, stays in the page. */
+.app:has(.gp-split)>.main{position:relative}
+.app:has(.gp-split)>.main>.flash:not(:has(a,.notice-warn,.notice-danger)){position:absolute;z-index:2;top:4.5rem;left:50%;width:max-content;max-width:calc(100% - 2rem);margin:0;translate:-50%;pointer-events:none;animation:gp-flash-out .3s 6s forwards}
+.app:has(.gp-split)>.main>.flash:not(:has(a,.notice-warn,.notice-danger))>*{box-shadow:var(--shadow-popover)}
+@keyframes gp-flash-out{to{opacity:0}}
 .gp-split{container:gp-split/size;height:100%}
 .gp-split-panes{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%;overflow:hidden;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary)}
 .gp-split-panes>*{position:relative;grid-area:1/1;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -1466,7 +1472,10 @@ body:has(.gp-split){min-height:0}
 .gp-pane-who{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,max-content) 1fr;justify-items:start;column-gap:.5rem;align-items:center}
 .gp-pane-who h2{margin:0;overflow:hidden;font-family:var(--font-display,var(--font-sans));font-size:1.0625rem;line-height:1.375rem;font-weight:700;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
 .gp-pane-who :is(h2,p){max-width:100%}
-.gp-pane-who p{grid-column:1/-1;margin:.125rem 0 0;overflow:hidden;font-size:.8125rem;line-height:1.125rem;color:var(--text-secondary);text-overflow:ellipsis;white-space:nowrap}
+.gp-pane-who p{grid-column:1/-1;display:flex;gap:.25rem;margin:.125rem 0 0;font-size:.8125rem;line-height:1.125rem;color:var(--text-secondary)}
+/* A long name is cut, never the state after it. */
+.gp-pane-who p>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-pane-who p>span+span{flex:none;max-width:calc(100% - 6ch)}
 .gp-pane-aside{display:inline-flex;align-items:center;gap:.125rem;color:var(--brand-text);font-size:.8125rem;font-weight:600}
 .gp-pane-aside .gp-icon{width:.875rem;height:.875rem}
 .gp-pane-aside::after{content:"";position:absolute;inset:-.25rem}
@@ -1544,9 +1553,10 @@ body:has(.gp-split){min-height:0}
 .gp-line:is([data-side=ours],[data-side=note]){align-items:flex-end;align-self:flex-end}
 .gp-line[data-first]{margin-top:.75rem}
 :is(.gp-line-day,.gp-line-event)+.gp-line[data-first]{margin-top:.375rem}
-.gp-line-by{display:flex;flex-wrap:wrap;gap:0 .25rem;margin:0 .75rem .25rem;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
+.gp-line-by{margin:0 .75rem .25rem;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
+.gp-line:is([data-side=ours],[data-side=note])>:is(.gp-line-by,.gp-line-state){text-align:end}
 .gp-line-by strong{font-weight:600;color:var(--text-secondary)}
-.gp-line-by strong:not(:empty)+span::before{content:"· "}
+.gp-line-by strong:not(:empty):has(+span)::after{content:"\a0·";font-weight:400;color:var(--text-muted)}
 .gp-line[data-side=note] .gp-line-by span{color:var(--warning)}
 .gp-bubble{padding:.5rem .75rem;border-radius:1rem;background:var(--bg-elevated);font-size:.9375rem;line-height:1.375rem;overflow-wrap:anywhere}
 .gp-line[data-side=ours] .gp-bubble{background:var(--brand-soft)}
@@ -1557,6 +1567,9 @@ body:has(.gp-split){min-height:0}
 .gp-bubble>strong,.gp-bubble-link{display:block;font-weight:600}
 .gp-bubble-text{white-space:pre-line}
 .gp-bubble-link{margin-top:.25rem;font-size:.875rem;color:var(--brand-text)}
+/* The last link shares its line with the time. */
+.gp-bubble-link:has(+time){display:inline;line-height:1.625rem}
+.gp-bubble-text+.gp-bubble-link:has(+time)::before{content:"\A";white-space:pre}
 .gp-bubble time{float:right;margin:.375rem 0 -.1875rem .75rem;font-size:.6875rem;line-height:1rem;color:var(--text-secondary);font-variant-numeric:tabular-nums}
 .gp-line[data-side=ours] .gp-bubble time{color:var(--text-on-soft)}
 .gp-line-state{margin:.1875rem .75rem 0;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
@@ -1782,7 +1795,8 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-split-aside .gp-pane-back{justify-self:start;gap:.0625rem;padding:0 .75rem 0 .375rem;font-size:1.0625rem}
 	.gp-split-aside .gp-pane-who{grid-column:1/-1;order:1;padding:0 .75rem}
 	.gp-split-aside .gp-pane-who h2{font-size:1.375rem;line-height:1.75rem;white-space:normal}
-	.gp-split-aside .gp-pane-who p{margin-top:.125rem;font-size:.9375rem;line-height:1.375rem}
+	.gp-split-aside .gp-pane-who p{flex-wrap:wrap;margin-top:.125rem;font-size:.9375rem;line-height:1.375rem}
+	.gp-split-aside .gp-pane-who p>span{white-space:normal}
 	.gp-split-aside .gp-pane-body{padding:0 1rem 1rem}
 	.gp-split-aside:has(.gp-pane-actions) .gp-pane-body{padding-bottom:4.5rem}
 	.gp-pane-section{margin-bottom:1rem;padding:0;border:0}
@@ -1833,6 +1847,10 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-line-event .gp-quiet{margin:-.75rem -.125rem;padding:.875rem .375rem}
 	.gp-line-event a{display:inline-block;margin:-.8125rem 0;padding:.8125rem 0}
 	.gp-bubble-link a{display:inline-flex;align-items:center;min-height:2.75rem;font-size:.9375rem}
+	.gp-bubble-link:has(+time) a{position:relative;display:inline;min-height:0}
+	.gp-bubble-link:has(+time) a::after{content:"";position:absolute;inset:-.125rem -.75rem -1rem}
+	.gp-bubble-text+.gp-bubble-link:has(+time) a::after{top:-1rem}
+	.gp-bubble-link:first-child:has(+time) a::after{top:-.625rem}
 	.gp-line>.gp-line-actions{margin:0 .25rem -.5rem}
 	.gp-line>.gp-line-actions .gp-quiet{min-height:2.75rem;padding:0 .5rem;font-size:.9375rem}
 	.gp-line-more a{padding:.6875rem .75rem;font-size:.9375rem}
