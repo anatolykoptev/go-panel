@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.11](https://github.com/anatolykoptev/go-panel/compare/v0.25.10...v0.25.11) (2026-12-27)
+
+
+### Fixed
+
+* **css:** the first cell of a stacked card has the edge of the others ([#336](https://github.com/anatolykoptev/go-panel/issues/336)) ([1adf5ab](https://github.com/anatolykoptev/go-panel/commit/1adf5ab2fa680b5c78b33c6fa00c0455f52b170e))
+
 ## [0.25.10](https://github.com/anatolykoptev/go-panel/compare/v0.25.9...v0.25.10) (2026-12-27)
 
 
