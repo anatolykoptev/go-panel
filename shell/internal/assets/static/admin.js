@@ -1242,7 +1242,7 @@
     if(ul){
       ul.id=f.id+'-list'; ul.setAttribute('role','listbox'); ul.setAttribute('aria-label',b.getAttribute('aria-label'));
       f.setAttribute('aria-controls',ul.id);
-    }
+    }else f.removeAttribute('aria-controls');
     options(b).forEach(function(o,i){
       o.id=f.id+'-'+i; o.setAttribute('role','option'); o.setAttribute('aria-selected','false');
       o.querySelectorAll('input').forEach(function(r){r.disabled=true;});
