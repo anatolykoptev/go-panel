@@ -90,6 +90,8 @@
 :root[data-skin=iris] .card-focus .btn-primary:hover,:root[data-skin=iris] .card-focus .btn[data-variant=primary]:hover{background:var(--on-night-2)}
 @media(max-width:767px){
 	:root[data-skin=iris] .sidebar{background:var(--bg-deep);padding:0 .75rem}
+	/* The first column's own edge, set above, is for columns: a stacked card has one edge. */
+	:root[data-skin=iris] .crm-table[data-stack=cards] td:first-child{padding-left:1rem}
 	:root[data-skin=iris] #content{padding:1.25rem 1rem 2rem}
 	:root[data-skin=iris] .page-header h2{font-size:1.5rem}
 	:root[data-skin=iris] .btn{min-height:2.75rem}
