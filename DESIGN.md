@@ -381,6 +381,9 @@ page size. Submitting resets the page. Every change submits; the submit button s
 without script, or when the bar has no `Target`. On a phone the search comes first
 and each chip group is one line that scrolls, opened at the chosen chip.
 
+Plain `.filter-chip` links straight in a `.filter-bar`, without a `.filter-group`, are the
+tabs of a record or a choice of period. They wrap in rows on every width.
+
 The form, sort links and pager share the swap target as their htmx sync
 scope. A later request replaces an in-flight request. Sort and page clicks
 read live filter inputs before the swap. The bar belongs inside the region.

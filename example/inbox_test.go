@@ -90,7 +90,8 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 
 // TestInbox_TaskForm: one address serves the page and the form alone, and a refusal
 // keeps what was typed.
-// Falsification: answer htmx with the whole page, or drop Notes from the refused form.
+// Falsification: answer htmx with the whole page, drop Notes from the refused form, or answer
+// it with 422, which htmx swaps into a sheet only.
 func TestInbox_TaskForm(t *testing.T) {
 	if page := inboxGet(t, inboxTaskPath); !strings.Contains(page, `id="content"`) || !strings.Contains(page, `id="task-form"`) {
 		t.Error("the form has no page of its own")
@@ -115,7 +116,7 @@ func TestInbox_TaskForm(t *testing.T) {
 	send := func(title string) *httptest.ResponseRecorder {
 		return do(http.MethodPost, inboxTaskSave, url.Values{components.CSRFField: {token}, "title": {title}, "notes": {"two photos"}}.Encode())
 	}
-	if refused := send(" "); refused.Code != http.StatusUnprocessableEntity || !strings.Contains(refused.Body.String(), "two photos") || !strings.Contains(refused.Body.String(), `role="alert"`) {
+	if refused := send(" "); refused.Code != http.StatusOK || !strings.Contains(refused.Body.String(), "two photos") || !strings.Contains(refused.Body.String(), `role="alert"`) {
 		t.Errorf("refused: %d %s", refused.Code, refused.Body)
 	}
 	if saved := send("Ask for photos"); saved.Header().Get("HX-Redirect") == "" {

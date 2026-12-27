@@ -1,6 +1,9 @@
 package main
 
-import "github.com/anatolykoptev/go-panel/components"
+import (
+	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/resource"
+)
 
 // showcaseData is everything the showcase page needs, assembled per request so
 // each POST control carries a freshly issued CSRF token.
@@ -191,6 +194,18 @@ templ showcaseSections(d showcaseData) {
 			<span class="badge badge-red">Overdue</span>
 			<span class="badge badge-yellow">In 9 days</span>
 		</div>
+	}
+	@section("Filter bars") {
+		<nav class="filter-bar" aria-label="Record">
+			<a class="filter-chip active" aria-current="page" href={ showcasePath }>Overview</a>
+			for _, tab := range []string{"Orders", "Payments", "Messages", "Documents", "Settings", "Everything that was ever said to this customer"} {
+				<a class="filter-chip" href={ showcasePath }>{ tab }</a>
+			}
+		</nav>
+		@resource.FilterBar(resource.FilterBarOptions{BaseURL: showcasePath, Groups: []resource.FilterGroup{
+			{Key: "stage", Label: "Stage", Options: []resource.View{{Key: "new", Label: "New"}, {Key: "working", Label: labelWorking}, {Key: "negotiating", Label: "Negotiating"}, {Key: "placed", Label: "Placed"}, {Key: "lost", Label: "Lost"}}},
+			{Key: "q", Label: "Name"},
+		}})
 	}
 	@section("Stat cards") {
 		@components.Grid(
