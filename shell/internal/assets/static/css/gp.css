@@ -1559,7 +1559,8 @@ body:has(.gp-split){min-height:0}
 .gp-line-by{margin:0 .75rem .25rem;font-size:.75rem;line-height:1rem;color:var(--text-muted)}
 .gp-line:is([data-side=ours],[data-side=note])>:is(.gp-line-by,.gp-line-state){text-align:end}
 .gp-line-by strong{font-weight:600;color:var(--text-secondary)}
-.gp-line-by strong:not(:empty):has(+span)::after{content:"\a0·";font-weight:400;color:var(--text-muted)}
+.gp-line-by strong:not(:empty):not(:last-child)::after,.gp-line-by span:not(:last-child)::after{content:"\a0·";font-weight:400;color:var(--text-muted)}
+.gp-line-by em{display:inline-block;font-style:normal;color:var(--warning)}
 .gp-line[data-side=note] .gp-line-by span{color:var(--warning)}
 .gp-bubble{padding:.5rem .75rem;border-radius:1rem;background:var(--bg-elevated);font-size:.9375rem;line-height:1.375rem;overflow-wrap:anywhere}
 .gp-line[data-side=ours] .gp-bubble{background:var(--brand-soft)}
@@ -1923,7 +1924,8 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-composer-bar small:not([data-gp-for]),.gp-composer-bar .btn:not([data-gp-for])>span{display:none}
 	.gp-split .gp-composer-line .gp-composer-bar .btn:not([data-gp-for]){width:2.75rem;height:2.75rem;min-height:0;padding:.25rem;border:0;background-clip:content-box;border-radius:50%}
 	.gp-composer-bar .btn .gp-icon{display:block;width:1.25rem;height:1.25rem;stroke-width:2.25}
-	.gp-split .gp-composer-line form:has(>textarea:placeholder-shown) .btn:not([data-gp-for]){background-color:var(--bg-elevated);color:var(--text-muted)}
+	/* Nothing to send yet: the button is quiet. A link to another program is not, it opens the chat there. */
+	.gp-split .gp-composer-line form:has(>textarea:placeholder-shown) :is(.btn:not([data-gp-for]),button.btn[data-gp-for][data-variant=primary]){background-color:var(--bg-elevated);color:var(--text-muted)}
 	/* Channels that stay in their row, and the buttons a channel has of its own. */
 	.gp-composer-to[data-open]{flex-wrap:wrap}
 	.gp-composer-channels:not([popover]){flex:none;flex-wrap:nowrap}

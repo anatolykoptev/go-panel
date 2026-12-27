@@ -96,13 +96,16 @@ func TestInbox_LowOrNarrow(t *testing.T) {
 		{".gp-composer", "flex-direction:column-reverse", "a composer that scrolls opens at its top, without its button"},
 		{".gp-thread", "min-height:2.5rem", "the thread can vanish"},
 		{".gp-thread-lines", "overflow-wrap:anywhere", "a long name scrolls the thread sideways"},
-		{".gp-line-by strong:not(:empty):has(+span)::after", `content:"\a0·"`, "a name that wraps leaves the dot at the start of a line"},
+		{".gp-line-by strong:not(:empty):not(:last-child)::after,.gp-line-by span:not(:last-child)::after", `content:"\a0·"`, "a name that wraps leaves the dot at the start of a line"},
+		{".gp-line-by em", "display:inline-block", "a warning breaks in its middle"},
+		{".gp-line-by em", "color:var(--warning)", "a warning looks like the channel"},
 		{".gp-composer-who", "max-width:50%", "a long receiver pushes the channels out"},
 		{".gp-pick-bar", "overflow-x:auto", "chips that do not fit are cut"},
 		{".gp-pick-bar>*", "flex:none", "chips are squeezed instead of scrolled"},
 		{".gp-pick-bar :focus-visible", "outline-offset:-2px", "the scroller cuts the focus ring of a chip"},
 		{".gp-pane-foot>div:has(>:nth-child(3))", "flex-direction:column", "three buttons share one line of a phone"},
 		{".gp-composer-channels:not([popover])", "flex-wrap:nowrap", "open channels take several lines of a phone"},
+		{".gp-split .gp-composer-line form:has(>textarea:placeholder-shown) :is(.btn:not([data-gp-for]),button.btn[data-gp-for][data-variant=primary])", "background-color:var(--bg-elevated)", "a button of one channel is filled while there is nothing to send"},
 		{".gp-composer-subject:focus-within", "border-color:var(--brand)", "the subject shows no focus"},
 	} {
 		if !strings.Contains(rule(c.selector), c.want) {
