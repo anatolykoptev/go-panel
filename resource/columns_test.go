@@ -153,6 +153,13 @@ func TestColumnKinds_CSSSizing(t *testing.T) {
 	if decl(rules[".crm-table .col-numeric"], "text-align") != "right" {
 		t.Errorf(".col-numeric is not right-aligned")
 	}
+	// Tabular figures widen the hyphen too: a name with one shows a gap.
+	if decl(rules[".crm-table td"], "font-variant-numeric") != "" {
+		t.Errorf("every cell has tabular figures, want numeric columns only")
+	}
+	if decl(rules[".crm-table .col-numeric"], "font-variant-numeric") != "tabular-nums" {
+		t.Errorf(".col-numeric has no tabular figures")
+	}
 	if decl(rules[".crm-table td.crm-table-empty"], "padding") != "2rem" {
 		t.Errorf("empty-state padding loses to the generic .crm-table td rule")
 	}
