@@ -814,7 +814,7 @@
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open')) closeAside();
+    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open,.gp-sheet[open]')) closeAside();
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
@@ -871,6 +871,55 @@
   document.addEventListener('submit',function(e){
     var s=e.target.closest('.gp-sheet');
     if(s&&!(phone.matches&&s.hasAttribute('data-gp-stay'))) closeSheet(e.target);
+  });
+
+  // OpenInSheet: a link whose page opens in a modal sheet. The sheet shows once the
+  // form is in it; what cannot be fetched, or has no sheet here, opens as the page it is.
+  document.addEventListener('click',function(e){
+    var l=e.target.closest('[data-gp-opens]'), x=e.target.closest('[data-gp-close]');
+    if(x) x.closest('dialog').close();
+    if(l&&(e.ctrlKey||e.metaKey||e.shiftKey||!document.getElementById(l.getAttribute('data-gp-opens')))) e.stopImmediatePropagation();
+  },true);
+  function formOpener(e){
+    var c=e.detail.requestConfig, el=c&&c.elt;
+    return el&&el.matches('[data-gp-opens]')?el:null;
+  }
+  function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
+  document.addEventListener('htmx:beforeSwap',function(e){
+    if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
+  });
+  // The dialog gives the focus back to what had it, so that has to be a control that
+  // is still there: the opener, or what opened the menu it stands in.
+  function focusOpener(el){
+    var menu=el.closest('[popover]');
+    document.querySelectorAll('.gp-sheet:popover-open').forEach(function(o){o.hidePopover();});
+    [el].concat(menu?Array.from(document.querySelectorAll('[popovertarget="'+CSS.escape(menu.id)+'"]')):[]).some(function(b){
+      b.focus({preventScroll:true});
+      return document.activeElement===b;
+    });
+  }
+  document.addEventListener('htmx:afterSwap',function(e){
+    var s=formSheet(e.target), el=formOpener(e);
+    if(!s) return;
+    var h=s.querySelector('.gp-sheet-body h2');
+    if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
+    if(el){
+      if(!s.open){ focusOpener(el); s.showModal(); }
+      s.scrollTop=0;
+      s.focus({preventScroll:true});
+    }else if(s.open){
+      // A refused form starts again at its first wrong field; any other answer that
+      // took the focused control away leaves the focus in the sheet.
+      var t=e.detail.requestConfig.triggeringEvent, bad=t&&t.type==='submit'&&s.querySelector('[aria-invalid=true]');
+      if(bad) bad.focus(); else if(!s.contains(document.activeElement)) s.focus({preventScroll:true});
+    }
+  });
+  // A form on its way does not open the sheet again once it is closed.
+  document.addEventListener('close',function(e){
+    if(formSheet(e.target)===e.target) htmx.trigger(e.target,'htmx:abort');
+  },true);
+  ['htmx:responseError','htmx:sendError'].forEach(function(name){
+    document.addEventListener(name,function(e){ var el=formOpener(e); if(el) location.href=el.href; });
   });
 
   // One message is sent once: a form that is on its way takes no second submit, by a

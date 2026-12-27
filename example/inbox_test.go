@@ -4,8 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/anatolykoptev/go-panel/components"
 )
 
 func inboxGet(t *testing.T, target string) string {
@@ -73,7 +76,45 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 	if !strings.Contains(open, "<p data-strong> 12 January – 11 February, 240</p>") {
 		t.Error("no strong line in an offer")
 	}
+	if strings.Count(open, `data-gp-opens="do"`) != 3 || !strings.Contains(open, `<dialog class="gp-sheet" id="do"`) {
+		t.Error("the task form does not open from the menu, the steps and the checklist")
+	}
 	if list := inboxGet(t, "/admin/inbox/"); strings.Contains(list, "data-open") || strings.Contains(list, "<textarea") {
 		t.Error("the list alone holds an open conversation")
+	}
+}
+
+// TestInbox_TaskForm: one address serves the page and the form alone, and a refusal
+// keeps what was typed.
+// Falsification: answer htmx with the whole page, or drop Notes from the refused form.
+func TestInbox_TaskForm(t *testing.T) {
+	if page := inboxGet(t, inboxTaskPath); !strings.Contains(page, `id="content"`) || !strings.Contains(page, `id="task-form"`) {
+		t.Error("the form has no page of its own")
+	}
+	h := buildPanel([]byte(testHMACKey), "admin", "demo").Handler()
+	cookie := loginCookie(t, h)
+	do := func(method, target, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequestWithContext(context.Background(), method, target, strings.NewReader(body))
+		req.Header.Set("HX-Request", "true")
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	form := do(http.MethodGet, inboxTaskPath, "").Body.String()
+	if strings.Contains(form, `id="content"`) || !strings.Contains(form, `id="task-form"`) {
+		t.Fatalf("htmx does not get the form alone: %.120s", form)
+	}
+	_, token, _ := strings.Cut(form, `name="`+components.CSRFField+`" value="`)
+	token, _, _ = strings.Cut(token, `"`)
+	send := func(title string) *httptest.ResponseRecorder {
+		return do(http.MethodPost, inboxTaskSave, url.Values{components.CSRFField: {token}, "title": {title}, "notes": {"two photos"}}.Encode())
+	}
+	if refused := send(" "); refused.Code != http.StatusUnprocessableEntity || !strings.Contains(refused.Body.String(), "two photos") || !strings.Contains(refused.Body.String(), `role="alert"`) {
+		t.Errorf("refused: %d %s", refused.Code, refused.Body)
+	}
+	if saved := send("Ask for photos"); saved.Header().Get("HX-Redirect") == "" {
+		t.Errorf("saved: %d, no redirect", saved.Code)
 	}
 }

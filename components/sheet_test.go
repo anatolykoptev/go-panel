@@ -7,6 +7,29 @@ import (
 	"github.com/anatolykoptev/go-panel/components"
 )
 
+// TestSheet_Form: a sheet with a form in it is a dialog, which the script opens as a
+// modal one, and the link that fills it still leads to the page. A second press takes
+// the place of the first instead of loading the form again over what is typed.
+//
+// Falsification: draw Form as the popover, drop data-gp-close, or a key of OpenInSheet.
+func TestSheet_Form(t *testing.T) {
+	html := render(t, components.Sheet(components.SheetOpts{ID: "do", Title: "Order", Close: "Close", Form: true}))
+	for _, want := range []string{`<dialog class="gp-sheet" id="do"`, `aria-label="Order"`, "data-gp-form", `<button type="button" data-gp-close>Close</button>`, `<div class="gp-sheet-body">`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %s in:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "popover") {
+		t.Errorf("a modal dialog cannot be a popover too:\n%s", html)
+	}
+	html = render(t, components.Quiet(components.QuietOpts{Label: "New order", Href: "/orders/new", Attrs: components.OpenInSheet("do", "/orders/new")}))
+	for _, want := range []string{`href="/orders/new"`, `hx-get="/orders/new"`, `hx-target="#do&gt;.gp-sheet-body"`, `hx-swap="innerHTML"`, `hx-sync="#do:replace"`, `data-gp-opens="do"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %s in:\n%s", want, html)
+		}
+	}
+}
+
 // TestSheet_NativePopover: the browser opens, closes and names the sheet, so it works
 // without a script.
 //

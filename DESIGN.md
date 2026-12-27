@@ -734,6 +734,12 @@ height of the window.
   `ChannelsOpen` a few short channels keep their row there, and the tools beside them
   are icons. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
   leaves it.
+- **A form in a sheet.** `Form` makes a `Sheet` a modal dialog: the page behind is dimmed
+  and inert, and only Close, Escape or the page the answer leads to end it, so a press
+  beside it does not lose what was typed. On a wider screen it stands at the right edge.
+  `OpenInSheet` loads a page's form into it; the link stays a link without a script,
+  with a modifier key and when the page cannot be fetched. A refused form puts the
+  focus on its first invalid field; closing gives it back to the opener.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 

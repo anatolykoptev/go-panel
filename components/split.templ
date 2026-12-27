@@ -350,7 +350,11 @@ templ PaneItems(items []PaneItem) {
 type CheckItem struct {
 	Label, Href string
 	State       StepState
+	// Attrs go on the link (see OpenInSheet). Checklist owns href.
+	Attrs templ.Attributes
 }
+
+var checkOwned = map[string]bool{"href": true}
 
 func checkState(s StepState) string {
 	switch s {
@@ -374,7 +378,11 @@ templ Checklist(items []CheckItem, labels StepperLabels) {
 				} else {
 					<i aria-hidden="true"></i>
 				}
-				@textLink(TextLink{Label: c.Label, Href: c.Href})
+				if c.Href != "" {
+					<a href={ c.Href } { mergeAttrs(nil, c.Attrs, checkOwned)... }>{ c.Label }</a>
+				} else {
+					<span>{ c.Label }</span>
+				}
 				if t := stepStateText(Step{State: c.State}, labels); t != "" {
 					<span class="gp-sr">{ t }</span>
 				}

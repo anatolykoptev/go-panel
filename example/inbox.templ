@@ -94,8 +94,40 @@ templ InboxTalk(d inboxData) {
 		@components.ActionList("", []components.ActionItem{
 			{Label: "Book a place", Icon: components.IconCalendar, Href: "#"},
 			{Label: "New contract", Icon: components.IconDocument, Href: "#"},
+			{Label: "New task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},
 		})
 	}
+	@components.Sheet(components.SheetOpts{ID: inboxDo, Title: "New task", Close: "Close", Form: true})
+}
+
+// InboxTask is a form with a page of its own; the way back and the title of the page
+// are not drawn in a sheet, which has both.
+templ InboxTask(t inboxTask) {
+	<div class="gp-form" id={ inboxTaskID }>
+		<a class="gp-form-back" href={ inboxPath + "?c=1" }>&larr; Conversation</a>
+		<div class="page-header">
+			<h2>New task</h2>
+			<p class="group-subtitle">{ inboxCompany }</p>
+		</div>
+		<form method="post" action={ t.Post.URL } hx-post={ t.Post.URL } hx-target={ t.Post.Target } hx-swap={ t.Post.Swap } hx-sync="this:drop">
+			<input type="hidden" name={ components.CSRFField } value={ t.Post.Token }/>
+			<div class="gp-form-field">
+				@components.Field(t.titleField()) {
+					@components.Input(t.titleInput())
+				}
+			</div>
+			<div class="gp-form-field">
+				@components.Field(components.FieldOpts{ID: "task-notes", Label: "Notes"}) {
+					<textarea class="textarea gp-form-textarea" id="task-notes" name="notes" rows="4">{ t.Notes }</textarea>
+				}
+			</div>
+			<div class="gp-form-actions">
+				@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+					Save
+				}
+			</div>
+		</form>
+	</div>
 }
 
 // InboxFirst asks how to answer before there is a field.
@@ -142,14 +174,14 @@ templ InboxCustomer(d inboxData) {
 			@components.Checklist([]components.CheckItem{
 				{Label: "Billing details", Href: "#", State: components.StepDone},
 				{Label: "Customer accepts the contract", Href: "#", State: components.StepCurrent},
-				{Label: "Payment", Href: "#"},
+				{Label: "Remind about the payment", Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},
 			}, components.StepperLabels{})
 		}
 		@components.PaneActions("Next steps", []components.PaneAction{
 			{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: "#", Main: true},
 			{Label: "New contract", Short: "Contract", Icon: components.IconDocument, Href: "#"},
 			{Label: "Record payment", Short: "Payment", Icon: components.IconCard, Href: "#"},
-			{Label: "New task", Short: "Task", Icon: components.IconTask, Href: "#"},
+			{Label: "New task", Short: "Task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},
 		})
 		@components.PaneSection(components.PaneSectionOpts{Title: "Offer"}) {
 			@components.PaneItems(inboxOffers())

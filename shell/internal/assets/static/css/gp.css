@@ -1607,13 +1607,32 @@ body:has(.gp-split){min-height:0}
    sheet at the bottom edge. Native popover; without anchor positioning it opens
    in the middle of the window. ── */
 /* visible: a sheet stands in one pane and opens from another, which may cover it. */
-.gp-sheet:popover-open{display:flex;flex-direction:column;visibility:visible}
+.gp-sheet:is(:popover-open,[open]){display:flex;flex-direction:column;visibility:visible}
 .gp-sheet:focus,.gp-composer-channels:focus{outline:0}
 .gp-sheet{box-sizing:border-box;min-width:17.5rem;max-width:min(24rem,calc(100vw - 1rem));max-height:min(28rem,80dvh);padding:.375rem;overflow:auto;overscroll-behavior:contain;background:var(--bg-raised);border:1px solid var(--border);border-radius:.875rem;box-shadow:var(--shadow-popover);color:var(--text-primary)}
 @supports (position-area:block-end span-inline-start){
 	.gp-sheet{inset:auto;margin:.25rem 0;position-area:block-end span-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}
 }
 .gp-sheet-head{display:none}
+.gp-sheet[data-gp-form]::backdrop{background:var(--overlay-bg)}
+html:has(.gp-sheet[open]){overflow:hidden}
+[data-gp-opens].htmx-request{opacity:.6;cursor:progress}
+.gp-sheet[data-gp-form] :is(.gp-form-back,.page-header h2){display:none}
+.gp-sheet[data-gp-form] .page-header{display:block;margin:0 0 1rem}
+/* What a form is about stays short: its facts on one line each, its steps close. */
+.gp-sheet[data-gp-form] .group{padding:.25rem 1rem}
+.gp-sheet[data-gp-form] .list-row{grid-template-columns:minmax(0,1fr) auto;gap:1rem;padding:.625rem 0}
+.gp-sheet[data-gp-form] .list-title{font-size:.875rem;line-height:1.25rem}
+.gp-sheet[data-gp-form] .list-row-value{justify-self:end;font-size:.875rem}
+.gp-sheet[data-gp-form] .gp-checks{margin:0}
+.gp-sheet[data-gp-form] .gp-form-actions{flex-wrap:wrap}
+@media(min-width:768px){
+	.gp-sheet[data-gp-form]{position:fixed;inset:1rem 1rem 1rem auto;position-area:none;width:26rem;max-width:calc(100vw - 2rem);max-height:none;margin:0;padding:0 1.25rem 1.25rem}
+	.gp-sheet[data-gp-form] .gp-sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 -1.25rem;padding:1rem 1.25rem .5rem;background:var(--bg-raised)}
+	.gp-sheet[data-gp-form] .gp-sheet-head h2{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:700}
+	.gp-sheet[data-gp-form] .gp-sheet-head button{flex:none;min-height:2rem;margin-right:-.5rem;padding:0 .5rem;border:0;background:transparent;color:var(--brand-text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+	.gp-sheet[data-gp-form] .gp-sheet-body{padding:0}
+}
 .gp-sheet-body:not(:has(>.gp-actions)){padding:.625rem}
 .gp-actions{list-style:none;margin:0;padding:0}
 .gp-actions+.gp-actions{margin-top:.375rem;padding-top:.375rem;border-top:1px solid var(--border)}
@@ -1641,6 +1660,12 @@ body:has(.gp-split){min-height:0}
 	.gp-actions .gp-icon{width:1.375rem;height:1.375rem}
 	.gp-actions small{font-size:.8125rem}
 	.gp-actions-title{padding:0 0 .4375rem 1rem;font-size:.875rem}
+	.gp-sheet[data-gp-form]{max-height:92dvh}
+	.gp-sheet[data-gp-form] .gp-form-actions .btn{flex:1 1 100%;min-height:3rem;font-size:1.0625rem}
+	.gp-sheet[data-gp-form] :is(.pm7-input,.input:not([type=checkbox]),.select,.gp-seg-opt){min-height:2.75rem;font-size:1rem}
+	.gp-sheet[data-gp-form] .textarea{font-size:1rem}
+	.gp-sheet[data-gp-form] .gp-checks li:not(:has(a)){min-height:2rem;border:0;font-size:.9375rem}
+	.gp-sheet[data-gp-form] :is(.list-title,.list-row-value){font-size:.9375rem}
 	.gp-sheet .gp-picks button{background:var(--bg-raised)}
 	.gp-sheet .gp-picks button[aria-current]{background:var(--brand-soft)}
 	.gp-sheet .gp-picks div{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}

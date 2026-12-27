@@ -3,8 +3,13 @@ package main
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
 
 	"github.com/anatolykoptev/go-panel/components"
+	"github.com/anatolykoptev/go-panel/render"
 	"github.com/anatolykoptev/go-panel/resource"
 )
 
@@ -22,6 +27,10 @@ const (
 	inboxText     = "text"
 	inboxOffer    = "offer" // the sheet of offers, and the form field an inserted one fills
 	inboxAgent    = "Sam Lee"
+	inboxTaskPath = "/admin/inbox/task/"
+	inboxTaskSave = "/admin/inbox/task"
+	inboxTaskID   = "task-form"
+	inboxDo       = "do" // the sheet the forms open in
 )
 
 // inboxData is one render of the demo inbox: one conversation of a shared inbox
@@ -65,6 +74,63 @@ func mountInbox(p *resource.Panel) {
 			http.Redirect(w, r, inboxPath+"?c=1&show=strip", http.StatusSeeOther)
 		},
 	})
+}
+
+// inboxTask is one render of the form of a new task: a page of its own that also opens
+// in a sheet over the conversation.
+type inboxTask struct {
+	Post              components.PostAction
+	Title, Err, Notes string
+}
+
+// mountInboxTask mounts the form's page and its POST. For htmx both answer with the form
+// alone, and a saved task leads back to the conversation.
+func mountInboxTask(p *resource.Panel) {
+	show := func(w http.ResponseWriter, r *http.Request, t inboxTask) {
+		t.Post = components.PostAction{URL: inboxTaskSave, Token: p.CSRFToken(r), Target: "#" + inboxTaskID, Swap: "outerHTML"}
+		var err error
+		if render.IsHTMX(r) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if t.Err != "" {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+			}
+			err = InboxTask(t).Render(r.Context(), w)
+		} else {
+			err = p.RenderPage(w, r, "New task", "inbox", InboxTask(t))
+		}
+		if err != nil {
+			slog.Error("render page", "path", r.URL.Path, "err", err)
+		}
+	}
+	p.MountPage(resource.PageSpec{Path: "inbox/task", Handler: func(w http.ResponseWriter, r *http.Request) { show(w, r, inboxTask{}) }})
+	p.MountAction(resource.ActionSpec{Path: "inbox/task", Handler: func(w http.ResponseWriter, r *http.Request) {
+		t := inboxTask{Title: strings.TrimSpace(r.PostFormValue("title")), Notes: r.PostFormValue("notes")}
+		if t.Title == "" {
+			t.Err = "Say what has to be done."
+			show(w, r, t)
+			return
+		}
+		resource.AddFlash(r.Context(), components.Notice{Text: "The task is saved."})
+		to := inboxPath + "?c=1"
+		if render.IsHTMX(r) {
+			w.Header().Set("HX-Redirect", to)
+			return
+		}
+		http.Redirect(w, r, to, http.StatusSeeOther)
+	}})
+}
+
+func (t inboxTask) titleField() components.FieldOpts {
+	return components.FieldOpts{ID: "task-title", Label: "What has to be done", Required: true, Error: t.Err}
+}
+
+func (t inboxTask) titleInput() components.InputOpts {
+	f := t.titleField()
+	o := components.InputOpts{ID: f.ID, Name: "title", Value: t.Title}
+	if components.FieldInvalid(f) {
+		o.Attrs = templ.Attributes{"aria-invalid": strconv.FormatBool(true), "aria-describedby": components.FieldDescribedBy(f)}
+	}
+	return o
 }
 
 func inboxRows(d inboxData) []components.InboxRow {
