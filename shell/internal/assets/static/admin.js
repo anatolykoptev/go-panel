@@ -1012,6 +1012,9 @@
       var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
       if(now&&old){ old.value=now.value; f.gpStale=false; }
       f.removeAttribute(SENDING);
+      // htmx sends the name of the pressed button only while the button has the focus.
+      var b=e.detail.triggeringEvent.submitter;
+      if(b&&b.name) b.focus({preventScroll:true});
       e.detail.issueRequest(!e.detail.question);
     },function(){ f.removeAttribute(SENDING); unsent(e); });
   });
