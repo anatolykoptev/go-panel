@@ -968,7 +968,9 @@
       // took the focused control away leaves the focus in the sheet.
       var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
       if(sent&&!s.open) s.showModal();
-      if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      // The text of a Lookup with a choice is hidden; its button stands for it.
+      var look=bad&&bad.closest('[data-gp-lookup]');
+      if(bad) (look&&look.querySelector('.gp-lookup-chosen:not([hidden]) button')||bad).focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
       // A refusal of the whole form can stand under the foot or above what shows.
       var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
       if(why) why.scrollIntoView({block:'nearest'});
@@ -1003,15 +1005,25 @@
   // The token in that form belongs to the old session. Before it is sent again it gets
   // the one of a fresh copy of its page; without one the server refuses as before. It
   // is on its way from here on, so a second press does not send it twice.
+  function renew(f){
+    return fetch((formSheet(f)||{}).gpPage||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+      var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
+      if(now&&old){ old.value=now.value; f.gpStale=false; }
+    });
+  }
+  // A search that answers again means the reader has signed in. A form without htmx
+  // gets its token here, as nothing asks before it is sent.
+  document.addEventListener('htmx:afterSwap',function(e){
+    var f=e.target.matches&&e.target.matches('.gp-lookup-found')&&e.target.closest('form');
+    if(f&&f.gpStale) renew(f).catch(function(){});
+  });
   document.addEventListener('htmx:confirm',function(e){
-    var f=e.detail.elt, s=f.gpStale&&formSheet(f);
-    if(!s) return;
+    var f=e.detail.elt;
+    if(!f.gpStale) return;
     e.preventDefault();
     if(f.hasAttribute(SENDING)) return;
     f.setAttribute(SENDING,'');
-    fetch(s.gpPage||location.href,{headers:{'HX-Request':'true'},signal:AbortSignal.timeout(10000)}).then(function(r){return r.ok?r.text():'';}).then(function(t){
-      var now=new DOMParser().parseFromString(t,'text/html').querySelector('[name=_csrf]'), old=f.querySelector('[name=_csrf]');
-      if(now&&old){ old.value=now.value; f.gpStale=false; }
+    renew(f).then(function(){
       f.removeAttribute(SENDING);
       // htmx sends the name of the pressed button only while the button has the focus.
       var b=(e.detail.triggeringEvent||{}).submitter;
@@ -1236,7 +1248,7 @@
     });
     check(b);
   }
-  function all(){document.querySelectorAll('[data-gp-lookup]').forEach(function(b){ if(b.hasAttribute('data-gp-on')) check(b); else ready(b); });}
+  function all(){document.querySelectorAll('[data-gp-lookup]').forEach(function(b){ if(b.hasAttribute('data-gp-on')) check(b); else { b.gpText=field(b).value; ready(b); } });}
   // For a page that follows the choice, such as a summary: hx-trigger="change".
   function tell(b){chosen(b).querySelector('input').dispatchEvent(new Event('change',{bubbles:true}));}
   function choose(b,li){
@@ -1244,7 +1256,7 @@
     r.value=li.getAttribute('data-gp-value'); r.disabled=false; r.checked=true;
     c.querySelector('span').textContent=li.querySelector('span').textContent;
     c.querySelector('small').textContent=detail?detail.textContent:'';
-    show(b,false); say(b);
+    show(b,false); say(b); b.gpChosen=Date.now();
     c.hidden=false; field(b).value=''; check(b);
     c.querySelector('button').focus();
     tell(b);
@@ -1282,13 +1294,19 @@
     var b=box(e.target);
     mark(b,null); say(b); check(b);
   });
+  // A list belongs to the text it answers: after more typing the arrows wait for the
+  // next one.
+  function fresh(b){return b.gpText===field(b).value;}
   document.addEventListener('keydown',function(e){
+    var c=e.key==='Enter'&&box(e.target);
+    // The Enter that chose, held or pressed twice, does not take the choice back.
+    if(c&&e.target.closest('.gp-lookup-chosen')&&(e.repeat||Date.now()-c.gpChosen<500)) e.preventDefault();
     if(!e.target.matches||!e.target.matches('[data-gp-typed]')||e.isComposing||e.keyCode===229) return;
     var b=box(e.target), open=b.hasAttribute('data-gp-open'), os=options(b), at=os.findIndex(function(o){return o.getAttribute('aria-selected')==='true';});
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){
       e.preventDefault();
       if(!open) show(b,true);
-      if(os.length&&!e.altKey) mark(b,os[e.key==='ArrowDown'?(at+1)%os.length:(at<1?os.length:at)-1]);
+      if(os.length&&!e.altKey&&fresh(b)) mark(b,os[e.key==='ArrowDown'?(at+1)%os.length:(at<1?os.length:at)-1]);
     }else if(e.key==='Enter'&&(at>=0||e.target.value.trim())){
       e.preventDefault();
       if(at>=0) choose(b,os[at]); else show(b,true);
@@ -1300,6 +1318,7 @@
     all();
     if(!e.target.matches||!e.target.matches('.gp-lookup-found')) return;
     var b=box(e.target);
+    b.gpText=e.detail.requestConfig.parameters[field(b).name];
     ready(b); mark(b,null);
     if(document.activeElement!==field(b)) return;
     show(b,true); say(b,found(b).querySelector('ul').getAttribute('data-gp-says'));
@@ -1311,7 +1330,7 @@
     var f=e.detail.elt, b=f.matches('[data-gp-typed]')&&box(f), x=e.detail.xhr, to=x&&x.status===401&&x.getResponseHeader('HX-Redirect');
     if(!b) return;
     var p=document.createElement('p'), a=document.createElement('a');
-    p.className='gp-lookup-note'; p.textContent=b.getAttribute('data-gp-failed');
+    p.className='gp-lookup-note'; p.textContent=b.getAttribute(to?'data-gp-signed-out':'data-gp-failed');
     if(to){
       a.href=to; a.target='_blank'; a.rel='noopener'; a.textContent=b.getAttribute('data-gp-sign-in');
       p.append(' ',a);

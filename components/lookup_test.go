@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
+
 	"github.com/anatolykoptev/go-panel/components"
 )
 
@@ -33,7 +35,8 @@ func TestLookup_NothingChosen(t *testing.T) {
 	}
 }
 
-// Falsification: drop checked, or offer "None" for a required record.
+// Falsification: drop checked, offer "None" for a required record, or leave the reason of a
+// refusal on the hidden text alone.
 func TestLookup_Chosen(t *testing.T) {
 	o := testLookup()
 	o.Chosen = components.LookupOption{Value: "c7", Title: "A & B", Detail: "Dana"}
@@ -43,8 +46,9 @@ func TestLookup_Chosen(t *testing.T) {
 	if strings.Contains(html, "gp-lookup-none") {
 		t.Error("a required record can be left out")
 	}
-	o.Required, o.Change, o.None = false, "Another", "Nobody"
-	checkWrapper(t, render(t, components.Lookup(o)), ">Another</button>", `<input type="radio" name="customer" value=""> <span>Nobody</span>`)
+	o.Required, o.Change, o.None, o.SignedOut = false, "Another", "Nobody", "Come back"
+	o.Attrs = templ.Attributes{"aria-describedby": "who-error"}
+	checkWrapper(t, render(t, components.Lookup(o)), `aria-labelledby="who-change who-title" aria-describedby="who-error">`, `data-gp-signed-out="Come back"`, ">Another</button>", `<input type="radio" name="customer" value=""> <span>Nobody</span>`)
 }
 
 // TestLookupList: the answer to a search has no control of its own, as the form posts

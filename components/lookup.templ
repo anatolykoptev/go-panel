@@ -45,9 +45,9 @@ type LookupOpts struct {
 	Required    bool
 	// Change is the button that takes the choice back and None the choice of no record
 	// where there is no script. Unchosen refuses text without a choice. Failed stands in
-	// the list when the search gives no answer, with the link SignIn when the session has
-	// ended. Empty means the English default.
-	Change, None, Unchosen, Failed, SignIn string
+	// the list when the search gives no answer, and SignedOut with the link SignIn when
+	// the session has ended. Empty means the English default.
+	Change, None, Unchosen, Failed, SignedOut, SignIn string
 	// Attrs are extra attributes of the text input, such as aria-describedby and
 	// aria-invalid. Lookup owns class, id, name, type, value, required, role and hx-*.
 	Attrs templ.Attributes
@@ -80,6 +80,15 @@ func lookupAttrs(o LookupOpts) templ.Attributes {
 	return own
 }
 
+// lookupDescribed ties the reason of a refusal to the button that stands for the text
+// while a record is chosen.
+func lookupDescribed(attrs templ.Attributes) templ.Attributes {
+	if by, ok := attrs["aria-describedby"]; ok {
+		return templ.Attributes{"aria-describedby": by}
+	}
+	return nil
+}
+
 func (f LookupFound) note() string {
 	if len(f.Options) == 0 {
 		return cmp.Or(f.Note, "Nothing found.")
@@ -109,6 +118,7 @@ templ Lookup(o LookupOpts) {
 		data-gp-required?={ o.Required }
 		data-gp-unchosen={ cmp.Or(o.Unchosen, "Choose one from the list, or clear the field.") }
 		data-gp-failed={ cmp.Or(o.Failed, "The search did not answer. Type again.") }
+		data-gp-signed-out={ cmp.Or(o.SignedOut, "You are signed out. Sign in, come back and type again.") }
 		data-gp-sign-in={ cmp.Or(o.SignIn, sheetSignIn) }
 	>
 		<div class="gp-lookup-chosen" hidden?={ o.Chosen.Value == "" }>
@@ -117,7 +127,7 @@ templ Lookup(o LookupOpts) {
 				<span id={ o.ID + "-title" }>{ o.Chosen.Title }</span>
 				<small>{ o.Chosen.Detail }</small>
 			</label>
-			<button type="button" id={ o.ID + "-change" } aria-labelledby={ o.ID + "-change " + o.ID + "-title" }>{ cmp.Or(o.Change, "Change") }</button>
+			<button type="button" id={ o.ID + "-change" } aria-labelledby={ o.ID + "-change " + o.ID + "-title" } { lookupDescribed(o.Attrs)... }>{ cmp.Or(o.Change, "Change") }</button>
 		</div>
 		if o.Chosen.Value != "" && !o.Required {
 			<label class="gp-lookup-none"><input type="radio" name={ o.Name } value=""/> <span>{ cmp.Or(o.None, "None") }</span></label>
@@ -127,7 +137,7 @@ templ Lookup(o LookupOpts) {
 			type="text"
 			data-gp-typed
 			hx-get={ o.URL }
-			hx-trigger="input changed delay:250ms, gp-ask"
+			hx-trigger="input delay:250ms, gp-ask"
 			hx-target="next .gp-lookup-found"
 			hx-swap="innerHTML"
 			hx-sync="this:replace"
