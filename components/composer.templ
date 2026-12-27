@@ -56,7 +56,8 @@ type ComposerChannel struct {
 
 // ComposerAway opens another program to write in, such as a mail client. With a
 // script the link carries what is typed, as the query parameter TextParam ("body" of
-// a mailto link); an empty TextParam carries nothing.
+// a mailto link); an empty TextParam carries nothing. Href is an http, https, mailto,
+// tel, ftp or ftps address: templ.URL replaces any other scheme, such as sms or tg.
 type ComposerAway struct{ Label, Href, TextParam string }
 
 // ComposerSubject is the first line of a letter.

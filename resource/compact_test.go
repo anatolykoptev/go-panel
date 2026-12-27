@@ -156,7 +156,7 @@ func TestFilterBar_SubmitButton(t *testing.T) {
 
 // Falsification: give the header row of a stacked table a display again.
 func TestStackedTable_HasNoHeaderRow(t *testing.T) {
-	if css := cssText(t, "css/gp.css"); !strings.Contains(css, ".crm-table[data-stack=cards] thead{display:none}") {
+	if css := cssText(t, "css/gp.css"); !strings.Contains(css, ".crm-table[data-stack]:not([data-stack=figures]) thead{display:none}") {
 		t.Error("the header row stands above the cards as loose words")
 	}
 }

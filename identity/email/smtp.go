@@ -139,13 +139,12 @@ func (s *SMTPSender) SendWithReplyTo(ctx context.Context, to, replyTo, subject, 
 		sendCtx, cancel = context.WithDeadline(sendCtx, d)
 		defer cancel()
 	}
-	_, err = s.deliver(sendCtx, to, msg)
-	return err
+	return s.deliver(sendCtx, to, msg)
 }
 
-// deliver runs one TLS session that hands msg to the server for to. accepted says the server took the message
-// (the DATA block was acknowledged), whatever happened afterwards. It returns within SMTPConfig.Timeout.
-func (s *SMTPSender) deliver(ctx context.Context, to string, msg []byte) (accepted bool, err error) {
+// deliver runs one TLS session that hands msg to the server for to. A nil error means that the server took
+// the message, whatever happened afterwards. It returns within SMTPConfig.Timeout.
+func (s *SMTPSender) deliver(ctx context.Context, to string, msg []byte) error {
 	timeout := s.cfg.Timeout
 	if timeout <= 0 {
 		timeout = defaultTimeout
@@ -155,7 +154,7 @@ func (s *SMTPSender) deliver(ctx context.Context, to string, msg []byte) (accept
 
 	c, encrypted, err := s.dial(ctx, s.cfg)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer func() { _ = c.Close() }()
 
@@ -164,37 +163,38 @@ func (s *SMTPSender) deliver(ctx context.Context, to string, msg []byte) (accept
 		// cleartext. If the server does not advertise STARTTLS (or a MITM stripped
 		// the advertisement), fail closed instead of falling back to plaintext.
 		if ok, _ := c.Extension("STARTTLS"); !ok {
-			return false, errors.New("identity/email: server does not support STARTTLS; refusing to send over cleartext")
+			return errors.New("identity/email: server does not support STARTTLS; refusing to send over cleartext")
 		}
 		if err := c.StartTLS(tlsConfigFor(s.cfg.Host)); err != nil {
-			return false, fmt.Errorf("identity/email: starttls: %w", err)
+			return fmt.Errorf("identity/email: starttls: %w", err)
 		}
 	}
 
 	if s.cfg.Username != "" {
 		auth := smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)
 		if err := c.Auth(auth); err != nil {
-			return false, fmt.Errorf("identity/email: auth: %w", err)
+			return fmt.Errorf("identity/email: auth: %w", err)
 		}
 	}
 	if err := c.Mail(s.cfg.From); err != nil {
-		return false, fmt.Errorf("identity/email: mail: %w", err)
+		return fmt.Errorf("identity/email: mail: %w", err)
 	}
 	if err := c.Rcpt(to); err != nil {
-		return false, fmt.Errorf("identity/email: rcpt: %w", err)
+		return fmt.Errorf("identity/email: rcpt: %w", err)
 	}
 	w, err := c.Data()
 	if err != nil {
-		return false, fmt.Errorf("identity/email: data: %w", err)
+		return fmt.Errorf("identity/email: data: %w", err)
 	}
 	if _, err := w.Write(msg); err != nil {
-		_ = w.Close()
-		return false, afterData("write", err)
+		// Without the final dot, which only Close sends, a server delivers nothing.
+		return fmt.Errorf("identity/email: write: %w", err)
 	}
 	if err := w.Close(); err != nil {
-		return false, afterData("close data", err)
+		return afterData(err)
 	}
-	return true, c.Quit()
+	_ = c.Quit() // the server has the letter: an error here would make a caller send it twice
+	return nil
 }
 
 const crlf = "\r\n"

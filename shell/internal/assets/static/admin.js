@@ -913,10 +913,12 @@
     e.preventDefault();
     if(!e.repeat&&f.value.trim()) press(f.form);
   });
+  // checkVisibility() is missing in Safari before 17.4.
+  function seen(el){return el.getClientRects().length>0;}
   // The button in sight, not the first of the form: a channel may have its own, with
   // its own address.
   function press(form){
-    Array.prototype.find.call(form.querySelectorAll('[type=submit]'),function(b){return b.checkVisibility();}).click();
+    Array.prototype.find.call(form.querySelectorAll('[type=submit]'),function(b){return seen(b);}).click();
   }
   document.addEventListener('keydown',function(e){
     var i=e.target;
@@ -970,7 +972,7 @@
         if(back) turnOn(back.getAttribute('data-gp-check')); else on.checked=false;
       }
       // Nothing chosen yet, or a channel without a field: take the first that has one.
-      if(home&&!f.checkVisibility()){
+      if(home&&!seen(f)){
         var way=home.querySelector('[data-gp-way]:not([data-gp-blocked],:disabled)');
         if(!way) return;
         turnOn(way.id);
@@ -991,7 +993,7 @@
     if(b.closest('.gp-split-aside')&&asideOpen()){
       window.addEventListener('hashchange',function(){f.focus();},{once:true});
       closeAside();
-    }else (f.checkVisibility()?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
+    }else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
   });
   // The link to another program takes along what is typed. A mail client reads "+" as
   // a plus and wants both characters of a line's end.

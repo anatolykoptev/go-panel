@@ -92,6 +92,9 @@ func TestSendMessage_Outcome(t *testing.T) {
 	if err := send(failingQuit{&fakeSMTPClient{}}); err != nil {
 		t.Errorf("accepted, then QUIT failed: %v", err)
 	}
+	if err := senderOn(failingQuit{&fakeSMTPClient{}}).Send(context.Background(), m.To, "s", "<p>h</p>", "t"); err != nil {
+		t.Errorf("Send, accepted, then QUIT failed: %v", err)
+	}
 	if err := send(failingData{&fakeSMTPClient{}, errors.New("i/o timeout")}); !errors.Is(err, ErrDeliveryUnknown) {
 		t.Errorf("no answer to the message: %v, want ErrDeliveryUnknown", err)
 	}

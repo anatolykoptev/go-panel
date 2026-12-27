@@ -1256,7 +1256,7 @@ a.list-title:hover{text-decoration:underline}
 	   reads "Label: value". The header row goes: without columns under them its
 	   sort links are loose words, and every list has a default order. Opt-in per table via the data-stack attribute (the class list stays exactly "crm-table"). */
 	.crm-table[data-stack]{display:block;background:transparent;border:0;border-radius:0}
-	.crm-table[data-stack=cards] thead{display:none}
+	.crm-table[data-stack]:not([data-stack=figures]) thead{display:none}
 	.crm-table[data-stack] tbody{display:block}
 	.crm-table[data-stack] tbody tr{display:block;margin-bottom:.625rem;padding:.375rem 0;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-lg)}
 	.crm-table[data-stack] td,.crm-table[data-stack] td:first-child{display:block;padding:.3125rem 1rem;border-bottom:0;text-align:left!important}
@@ -1819,6 +1819,8 @@ body:has(.gp-split){min-height:0}
 	.gp-composer-to[data-open] .gp-quiet .gp-icon{display:block;width:1.25rem;height:1.25rem}
 	.gp-composer-to[data-open] .gp-quiet .gp-icon+span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 	.gp-composer-blocked{flex:1;padding:.6875rem .9375rem;font-size:1rem}
+	/* 44 px to press; the line of text keeps its height. */
+	.gp-composer-blocked a{display:inline-block;margin-block:-.6875rem;padding-block:.6875rem}
 	.gp-composer:has([data-gp-own]:checked) form:not([data-note])>.gp-composer-bar{grid-column:1/-1;gap:.375rem .5rem;padding-top:.375rem}
 	.gp-composer-bar small[data-gp-for]{padding-left:.9375rem;font-size:.8125rem;line-height:1.125rem}
 	.gp-composer-bar .btn[data-gp-for]{flex:1 0 auto;min-height:2.75rem}

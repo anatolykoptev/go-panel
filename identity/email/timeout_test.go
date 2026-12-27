@@ -155,3 +155,38 @@ func TestSend_ServerFallsSilentLate(t *testing.T) {
 		})
 	}
 }
+
+// A connection that breaks inside the message leaves nothing to deliver, so the caller
+// may send it again.
+//
+// Falsification: return afterData for a failed Write in deliver.
+func TestSendMessage_ResetInsideTheMessage(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		in := bufio.NewReader(conn)
+		for _, a := range []string{"220 ready", "250 hello", "250 sender", "250 recipient", "354 go on"} {
+			_, _ = conn.Write([]byte(a + "\r\n"))
+			_, _ = in.ReadString('\n') // after the 354 the first line of the message
+		}
+		_ = conn.(*net.TCPConn).SetLinger(0)
+		_ = conn.Close()
+	}()
+	s := NewSMTPSender(SMTPConfig{Host: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port, From: "noreply@example.test"})
+	s.dial = func(ctx context.Context, cfg SMTPConfig) (smtpClient, bool, error) {
+		c, _, err := dialSMTP(ctx, cfg)
+		return c, true, err
+	}
+	const size = 8 << 20 // more than the sockets hold
+	err = s.SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: strings.Repeat("a", size)})
+	if err == nil || !strings.Contains(err.Error(), ": write: ") || errors.Is(err, ErrDeliveryUnknown) {
+		t.Errorf("err = %v, want a failed write that is safe to repeat", err)
+	}
+}

@@ -76,20 +76,20 @@ func printableASCII(s string) bool {
 // letter may or may not arrive. Sending it again can deliver it twice.
 var ErrDeliveryUnknown = errors.New("identity/email: delivery unknown")
 
-// afterData is the error of a failure while the message was being handed over. A server reply is a definite refusal;
-// anything else leaves the outcome unknown.
-func afterData(step string, err error) error {
+// afterData is the error of a failure at the end of the message, where the final dot may or may not have left. A server
+// reply is a definite refusal; anything else leaves the outcome unknown.
+func afterData(err error) error {
 	var reply *textproto.Error
 	if errors.As(err, &reply) {
-		return fmt.Errorf("identity/email: %s: %w", step, err)
+		return fmt.Errorf("identity/email: close data: %w", err)
 	}
-	return fmt.Errorf("identity/email: %s: %w: %w", step, ErrDeliveryUnknown, err)
+	return fmt.Errorf("identity/email: close data: %w: %w", ErrDeliveryUnknown, err)
 }
 
 // SendMessage sends m over the same TLS-only session as Send. A nil error means the server accepted the letter, even
 // if closing the session failed afterwards. A header value that holds CR or LF, or is not what its field asks for, is
-// refused before a connection is made. The end of the context stops a send at any point; once the message is being
-// handed over that is ErrDeliveryUnknown.
+// refused before a connection is made. The end of the context stops a send at any point; once the whole message
+// is handed over that is ErrDeliveryUnknown.
 func (s *SMTPSender) SendMessage(ctx context.Context, m Message) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -101,9 +101,5 @@ func (s *SMTPSender) SendMessage(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	accepted, err := s.deliver(ctx, m.To, msg)
-	if accepted {
-		return nil
-	}
-	return err
+	return s.deliver(ctx, m.To, msg)
 }
