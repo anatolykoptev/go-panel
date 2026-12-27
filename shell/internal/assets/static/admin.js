@@ -968,9 +968,10 @@
       // took the focused control away leaves the focus in the sheet.
       var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
       if(sent&&!s.open) s.showModal();
-      // The text of a Lookup with a choice is hidden; its button stands for it.
-      var look=bad&&bad.closest('[data-gp-lookup]');
-      if(bad) (look&&look.querySelector('.gp-lookup-chosen:not([hidden]) button')||bad).focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      // The text of a Lookup with a choice is hidden; its button stands for it, and shows
+      // only once the field below has been set up.
+      var look=bad&&bad.closest('[data-gp-lookup]'), change=look&&look.querySelector('.gp-lookup-chosen:not([hidden]) button');
+      if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
       // A refusal of the whole form can stand under the foot or above what shows.
       var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
       if(why) why.scrollIntoView({block:'nearest'});
