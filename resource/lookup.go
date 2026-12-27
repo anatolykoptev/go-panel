@@ -59,6 +59,9 @@ func lookupHandler(p *Panel, r Resource, fld Field) http.HandlerFunc {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if text == "" && len(found.Options) == 0 && found.Note == "" {
+			return // Nothing to suggest is not a search that found nothing.
+		}
 		if err := components.LookupList(lookupWords(p.strings, found)).Render(ctx, w); err != nil {
 			slog.Error("resource: render lookup", "resource", r.Name, "field", fld.Key, "err", err)
 		}
@@ -116,14 +119,18 @@ func withLookups(ctx context.Context, d formPageData) (formPageData, error) {
 		}
 		if id := d.Values[fld.Key]; id != "" {
 			rec, err := fld.Record(ctx, t, id)
-			if err != nil && !errors.Is(err, ErrDetailNotFound) {
+			if errors.Is(err, ErrDetailNotFound) {
+				rec = components.LookupOption{} // whatever came with the refusal is not shown
+			} else if err != nil {
 				return d, fmt.Errorf("resource: Record for field %q: %w", fld.Key, err)
 			}
 			o.Chosen = components.LookupOption{Value: id, Title: cmp.Or(rec.Title, id), Detail: rec.Detail}
 		}
+		// The rest of the form can be filled in without the list, and typing asks again.
 		found, err := fld.Search(ctx, t, o.Typed)
 		if err != nil {
-			return d, fmt.Errorf("resource: Search for field %q: %w", fld.Key, err)
+			slog.Error("resource: lookup search", "resource", d.Resource.Name, "field", fld.Key, "err", err)
+			found = components.LookupFound{Note: i18n.From(ctx).LookupFailed}
 		}
 		o.Found = found
 		fld.lookup = o
@@ -132,10 +139,28 @@ func withLookups(ctx context.Context, d formPageData) (formPageData, error) {
 	return d, nil
 }
 
+// lookupPage is the address of a form with a FieldLookup, for admin.js: a refused form
+// stands at the address it was sent to, which has no page to take a fresh token from.
+func (d formPageData) lookupPage() string {
+	if !slices.ContainsFunc(d.localeFields(), func(f Field) bool { return f.Kind == FieldLookup }) {
+		return ""
+	}
+	switch {
+	case !d.isEdit():
+		return d.BasePath + "/" + d.Resource.Name + "/" + idNew
+	case d.showLocaleSwitcher():
+		return d.localeTabURL(d.ActiveLocale)
+	}
+	return resourceRowPath(d.BasePath, d.Resource.Name, d.ID, "/edit")
+}
+
 // lookupOpts is the control of a FieldLookup, in the panel's language.
 func lookupOpts(ctx context.Context, fld Field, id, errMsg string) components.LookupOpts {
 	s, o, in := i18n.From(ctx), fld.lookup, fieldInput(fld, id, "", errMsg)
 	o.ID, o.Name, o.Placeholder, o.Required, o.Attrs, o.Label = in.ID, in.Name, in.Placeholder, in.Required, in.Attrs, fld.Label
+	if errMsg != "" {
+		o.Attrs["aria-describedby"] = id + "-error"
+	}
 	o.Change, o.None, o.Unchosen = s.LookupChange, s.LookupNone, s.LookupUnchosen
 	o.Failed, o.SignedOut, o.SignIn = s.LookupFailed, s.LookupSignedOut, s.SignIn
 	o.Found = lookupWords(s, o.Found)

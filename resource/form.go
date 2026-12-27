@@ -79,6 +79,7 @@ type Field struct {
 	// Search answers what is typed in a FieldLookup: ten records at most, and a Note
 	// that says how many more match. The text is empty when a form opens and when a
 	// choice was taken back; answer it with recent records or with none.
+	// An error leaves the form usable, without a list.
 	Search func(ctx context.Context, t tenant.Tenant, text string) (components.LookupFound, error)
 	// Record is the record of a FieldLookup with this id. It shows the stored value by
 	// name and checks a posted one: the id comes from the browser, so return

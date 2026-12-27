@@ -150,6 +150,9 @@ templ formPageContent(d formPageData) {
 		method="POST"
 		action={ templ.SafeURL(d.saveURL()) }
 		class="gp-form"
+		if page := d.lookupPage(); page != "" {
+			data-gp-page={ page }
+		}
 	>
 		<input type="hidden" name={ csrfFormField } value={ d.CSRFToken }/>
 		for _, fld := range d.localeFields() {
@@ -269,7 +272,13 @@ templ formField(fld Field, value, errMsg, localeBadge string) {
 				@components.Input(fieldInput(fld, id, value, errMsg))
 		}
 		if errMsg != "" {
-			<p class="gp-form-error" role="alert">{ errMsg }</p>
+			<p
+				class="gp-form-error"
+				role="alert"
+				if fld.Kind == FieldLookup {
+					id={ id + "-error" }
+				}
+			>{ errMsg }</p>
 		}
 		if fld.Help != "" {
 			<p class="gp-form-help">{ fld.Help }</p>

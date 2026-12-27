@@ -46,7 +46,7 @@ func lookupPanel(t *testing.T, saved *map[string]string, change func(*resource.W
 			case "broken":
 				return components.LookupOption{}, errors.New("store")
 			}
-			return components.LookupOption{}, resource.ErrDetailNotFound
+			return components.LookupOption{Title: "Somebody else's"}, resource.ErrDetailNotFound
 		},
 	}}}
 	if change != nil {
@@ -68,7 +68,8 @@ func lookupPanel(t *testing.T, saved *map[string]string, change func(*resource.W
 	}
 }
 
-// Falsification: drop withLookups from a form handler, or show an unknown id as empty.
+// Falsification: drop withLookups from a form handler, show an unknown id as empty, or
+// return the error of Search from withLookups.
 func TestFieldLookup_Forms(t *testing.T) {
 	do := lookupPanel(t, new(map[string]string), nil)
 	fresh, edit := do(http.MethodGet, "new", nil).Body.String(), do(http.MethodGet, "7/edit", nil).Body.String()
@@ -90,6 +91,14 @@ func TestFieldLookup_Forms(t *testing.T) {
 	if !strings.Contains(gone.Body.String(), `value="gone" checked`) {
 		t.Error("a stored id without a record looks like an empty field")
 	}
+	down := lookupPanel(t, new(map[string]string), func(w *resource.Writer) {
+		w.Form.Fields[0].Search = func(context.Context, tenant.Tenant, string) (components.LookupFound, error) {
+			return components.LookupFound{}, errors.New("store")
+		}
+	})(http.MethodGet, "7/edit", nil)
+	if down.Code != http.StatusOK || !strings.Contains(down.Body.String(), "Harbour &lt;Studio&gt;") {
+		t.Errorf("a search that is down takes the form with it: %d", down.Code)
+	}
 }
 
 // Falsification: render the found records with radio buttons, or answer a failed search
@@ -101,6 +110,14 @@ func TestFieldLookup_Search(t *testing.T) {
 		if got.Code != http.StatusOK || !strings.Contains(got.Body.String(), want) || strings.Contains(got.Body.String(), "<input") {
 			t.Errorf("%q: %d %s", text, got.Code, got.Body)
 		}
+	}
+	none := lookupPanel(t, new(map[string]string), func(w *resource.Writer) {
+		w.Form.Fields[0].Search = func(context.Context, tenant.Tenant, string) (components.LookupFound, error) {
+			return components.LookupFound{}, nil
+		}
+	})(http.MethodGet, "new/lookup/customer?customer_text=", nil)
+	if none.Code != http.StatusOK || none.Body.Len() > 0 {
+		t.Errorf("nothing to suggest is said to be nothing found: %d %s", none.Code, none.Body)
 	}
 	if got := do(http.MethodGet, "new/lookup/customer?customer_text=broken", nil); got.Code != http.StatusInternalServerError {
 		t.Errorf("a failed search answers %d", got.Code)
@@ -118,6 +135,7 @@ func TestFieldLookup_Save(t *testing.T) {
 		"text alone":       {"", "har", http.StatusUnprocessableEntity, "Choose one from the list"},
 		"text over an id":  {"c1", "har", http.StatusUnprocessableEntity, `value="har"`},
 		"nothing":          {"", "", http.StatusUnprocessableEntity, "Customer is required"},
+		"no list":          {"", "broken", http.StatusUnprocessableEntity, "The search did not answer"},
 		"unknown id":       {"c2", "", http.StatusUnprocessableEntity, "Customer is not a valid choice"},
 		"the store failed": {"broken", "", http.StatusInternalServerError, ""},
 	} {
@@ -129,7 +147,17 @@ func TestFieldLookup_Save(t *testing.T) {
 		if ok := c.code == http.StatusSeeOther; ok != (saved != nil) || ok && (len(saved) != 1 || saved["customer"] != "c1") {
 			t.Errorf("%s: Save got %v", name, saved)
 		}
-		if c.text != "" && !strings.Contains(got.Body.String(), `<input type="radio" name="customer" value="c1">`) {
+		if c.code == http.StatusUnprocessableEntity {
+			for _, want := range []string{` data-gp-page="/admin/items/new"`, `id="field-customer-error"`, `aria-describedby="field-customer-error"`} {
+				if !strings.Contains(got.Body.String(), want) {
+					t.Errorf("%s: the refused form lacks %s", name, want)
+				}
+			}
+		}
+		if strings.Contains(got.Body.String(), "Somebody else") {
+			t.Errorf("%s: a refused record is shown by name", name)
+		}
+		if c.text == "har" && !strings.Contains(got.Body.String(), `<input type="radio" name="customer" value="c1">`) {
 			t.Errorf("%s: the refused form does not show what matches", name)
 		}
 	}
