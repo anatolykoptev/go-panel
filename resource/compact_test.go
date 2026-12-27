@@ -124,6 +124,28 @@ func TestList_SortsOnAPhone(t *testing.T) {
 	}
 }
 
+// TestFilterBar_PlainChipsWrapOnAPhone: the column and the lines that scroll are for the
+// groups of a list. A bar of plain chips, such as the tabs of a record, stays a row.
+//
+// Falsification: take :has(>.filter-group) off the column, or let every chip keep its
+// words on one line.
+func TestFilterBar_PlainChipsWrapOnAPhone(t *testing.T) {
+	css := cssText(t, "css/gp.css")
+	_, phone, ok := strings.Cut(css, ".gp-compact+.crm-table-scroll{display:none}")
+	phone, _, _ = strings.Cut(phone, "@media")
+	if !ok || !strings.Contains(phone, "\t.filter-bar:has(>.filter-group):not(:has(>.filter-chip)){flex-flow:column;") || !strings.Contains(phone, "\t.filter-group .filter-chip{white-space:nowrap}") {
+		t.Error("the groups of a list lost their lines")
+	}
+	for _, bad := range []string{"\t.filter-bar{flex-flow", "\t.filter-chip{", "\t.filter-caption{", "\t.filter-search{flex"} {
+		if strings.Contains(phone, bad) {
+			t.Errorf("%s reaches a bar of plain chips", strings.TrimSpace(bad))
+		}
+	}
+	if !strings.Contains(phone, "\t.filter-bar>.filter-chip{position:relative;overflow-wrap:anywhere}") {
+		t.Error("a long tab widens the page")
+	}
+}
+
 // Falsification: call FilterNote after the fragment branch of makeListHandler.
 func TestFilterNote(t *testing.T) {
 	res := statusResource(nil, nil)

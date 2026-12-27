@@ -48,6 +48,8 @@ func TestShowcase_RendersEveryComponentWithLiveTokens(t *testing.T) {
 		// Falsification: remove the follow-up section and its native controls disappear.
 		`class="tabs gp-tabs-nav"`, `class="card"`, `<optgroup label="Active"`,
 		`class="textarea"`, `name="remind"`, `class="alert"`,
+		// Falsification: remove one of the two kinds of filter bar.
+		`<nav class="filter-bar"`, `<form method="get" action="/admin/showcase/" class="filter-bar"`,
 		// Falsification: remove a layout component from Showcase and its marker disappears.
 		`class="gp-stack"`, `class="page-header gp-page-header"`, `aria-label="Jump to examples"`, `class="empty gp-empty"`,
 		`class="btn btn-primary"`, `class="btn btn-danger"`, `class="badge badge-orange"`, `class="badge badge-purple"`,
