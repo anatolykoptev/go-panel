@@ -1663,6 +1663,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-sheet[data-gp-form] .gp-sheet-head h2{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:700}
 	.gp-sheet[data-gp-form] .gp-sheet-head button{flex:none;min-height:2rem;margin-right:-.5rem;padding:0 .5rem;border:0;background:transparent;color:var(--brand-text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
 	.gp-sheet[data-gp-form] .gp-sheet-body{padding:0}
+	.gp-sheet[data-gp-form] .group{border-color:transparent;background:var(--bg-elevated)}
 }
 .gp-sheet-body:not(:has(>.gp-actions)){padding:.625rem}
 .gp-actions{list-style:none;margin:0;padding:0}
