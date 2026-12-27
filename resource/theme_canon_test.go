@@ -266,6 +266,9 @@ func TestCanon_G2_TokensResolveBothThemes(t *testing.T) {
 		if strings.HasPrefix(n, "--tone") || strings.HasPrefix(n, "--sw-") {
 			continue // set per-element (.tone-* classes, the notification level, the theme swatch), not by the theme
 		}
+		if n == "--gp-kb" {
+			continue // the height of an on-screen keyboard, set by admin.js while one is open
+		}
 		if n == "--font-display" {
 			continue // the skins' display face; graphite has none and the rules that read it fall back
 		}

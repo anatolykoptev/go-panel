@@ -1,0 +1,31 @@
+package main
+
+import "github.com/anatolykoptev/go-panel/components"
+
+// Booking is a form whose customer is one of 1200.
+templ Booking(b booking) {
+	<div class="gp-form" id={ bookingID }>
+		<a class="gp-form-back" href={ inboxPath + "?c=1" }>&larr; Conversation</a>
+		<div class="page-header">
+			<h2>Book a place</h2>
+		</div>
+		<form method="post" action={ b.Post.URL } hx-post={ b.Post.URL } hx-target={ b.Post.Target } hx-swap={ b.Post.Swap } hx-sync="this:drop">
+			<input type="hidden" name={ components.CSRFField } value={ b.Post.Token }/>
+			<div class="gp-form-field">
+				@components.Field(b.customerField()) {
+					@components.Lookup(b.customerLookup())
+				}
+			</div>
+			<div class="gp-form-field">
+				@components.Field(b.noteField()) {
+					@components.Input(components.InputOpts{ID: "booking-note", Name: bookingFor, Value: b.Note, Attrs: invalid(b.noteField())})
+				}
+			</div>
+			@components.FormFoot(components.FormFootOpts{}) {
+				@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Type: "submit"}) {
+					Book
+				}
+			}
+		</form>
+	</div>
+}

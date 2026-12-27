@@ -533,7 +533,7 @@ func InboxTalk(d inboxData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = components.ActionList("", []components.ActionItem{
-				{Label: "Book a place", Icon: components.IconCalendar, Href: "#"},
+				{Label: "Book a place", Icon: components.IconCalendar, Href: bookingPath, Attrs: components.OpenInSheet(inboxDo, bookingPath)},
 				{Label: "New contract", Icon: components.IconDocument, Href: "#"},
 				{Label: "New task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},
 			}).Render(ctx, templ_7745c5c3_Buffer)
@@ -1146,7 +1146,7 @@ func InboxCustomer(d inboxData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = components.PaneActions("Next steps", []components.PaneAction{
-				{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: "#", Main: true},
+				{Label: "Book a place", Short: "Booking", Icon: components.IconCalendar, Href: bookingPath, Attrs: components.OpenInSheet(inboxDo, bookingPath), Main: true},
 				{Label: "New contract", Short: "Contract", Icon: components.IconDocument, Href: "#"},
 				{Label: "Record payment", Short: "Payment", Icon: components.IconCard, Href: "#"},
 				{Label: "New task", Short: "Task", Icon: components.IconTask, Href: inboxTaskPath, Attrs: components.OpenInSheet(inboxDo, inboxTaskPath)},

@@ -1,0 +1,176 @@
+package components
+
+import (
+	"cmp"
+	"net/url"
+	"strconv"
+	"strings"
+)
+
+// LookupOption is one record. Value is the id that the form posts; Detail is an
+// optional second line that tells similar titles apart.
+type LookupOption struct{ Value, Title, Detail string }
+
+// LookupFound is the records to choose from, ten at most: a phone shows a few at a time.
+type LookupFound struct {
+	// Label is a heading over the records ("Recent"). Empty means none.
+	Label   string
+	Options []LookupOption
+	// Note stands under them ("214 more, type further"). Without Options it says that
+	// nothing matches; empty then means the English default.
+	Note string
+	// Count is how many there are, for a screen reader, which hears Note after it.
+	// Empty means "7 found".
+	Count string
+}
+
+// LookupOpts declares one Lookup.
+type LookupOpts struct {
+	// ID is the id of the text input, the one a Field's label points at. The form posts
+	// the id of the chosen record as Name, and as LookupText(Name) what was typed
+	// without a choice.
+	ID, Name string
+	// Label says what is chosen ("Customer"), for a screen reader.
+	Label string
+	// URL answers a GET that carries the typed text as LookupText(Name) with LookupList.
+	// The text is empty when a choice was taken back.
+	URL string
+	// Chosen is the record the form opens with. Typed is the text of a refused form.
+	Chosen LookupOption
+	Typed  string
+	// Found is what the list holds before anything is typed, such as recent records; in
+	// a refused form it is what matches Typed. It is all there is without a script.
+	Found       LookupFound
+	Placeholder string
+	Required    bool
+	// Change is the button that takes the choice back and None the choice of no record
+	// where there is no script. Unchosen refuses text without a choice. Failed stands in
+	// the list when the search gives no answer, with the link SignIn when the session has
+	// ended. Empty means the English default.
+	Change, None, Unchosen, Failed, SignIn string
+	// Attrs are extra attributes of the text input, such as aria-describedby and
+	// aria-invalid. Lookup owns class, id, name, type, value, required, role and hx-*.
+	Attrs templ.Attributes
+}
+
+// LookupText is the name under which the text of a Lookup with this name arrives, in
+// its search and in a form posted without a choice.
+func LookupText(name string) string { return name + "_text" }
+
+// LookupPosted reads a Lookup from a posted form. Text without a choice wins over an
+// id: refuse the form then, with Typed and with Found holding what matches. The id
+// comes from the browser, so look the record up before you use it.
+func LookupPosted(form url.Values, name string) (id, typed string) {
+	if typed = strings.TrimSpace(form.Get(LookupText(name))); typed != "" {
+		return "", typed
+	}
+	return form.Get(name), ""
+}
+
+var lookupOwned = map[string]bool{"required": true, "role": true, "data-gp-typed": true}
+
+func lookupAttrs(o LookupOpts) templ.Attributes {
+	own := inputDefaults(InputOpts{ID: o.ID, Name: LookupText(o.Name), Value: o.Typed, Placeholder: o.Placeholder, Autocomplete: "off"})
+	own["spellcheck"] = "false"
+	for k, v := range o.Attrs {
+		if !ownsKey(inputOwned, k) && !ownsKey(lookupOwned, k) && !strings.HasPrefix(strings.ToLower(k), "hx-") {
+			own[k] = v
+		}
+	}
+	return own
+}
+
+func (f LookupFound) note() string {
+	if len(f.Options) == 0 {
+		return cmp.Or(f.Note, "Nothing found.")
+	}
+	return f.Note
+}
+
+func (f LookupFound) says() string {
+	if len(f.Options) == 0 {
+		return f.note()
+	}
+	return strings.TrimSpace(cmp.Or(f.Count, strconv.Itoa(len(f.Options))+" found") + ". " + f.Note)
+}
+
+// Lookup picks one record out of thousands by typing. The server searches and answers
+// with LookupList; the chosen record is shown by name, and the form posts its id. The
+// list stands in the form and not over it, so that nothing cuts it: a Sheet scrolls.
+//
+// Without a script the text is posted with the form, which the server refuses with the
+// records that match, to be chosen from as radio buttons.
+templ Lookup(o LookupOpts) {
+	<div
+		class="gp-lookup"
+		role="group"
+		aria-label={ o.Label }
+		data-gp-lookup
+		data-gp-required?={ o.Required }
+		data-gp-unchosen={ cmp.Or(o.Unchosen, "Choose one from the list, or clear the field.") }
+		data-gp-failed={ cmp.Or(o.Failed, "The search did not answer. Type again.") }
+		data-gp-sign-in={ cmp.Or(o.SignIn, sheetSignIn) }
+	>
+		<div class="gp-lookup-chosen" hidden?={ o.Chosen.Value == "" }>
+			<label>
+				<input type="radio" name={ o.Name } value={ o.Chosen.Value } checked?={ o.Chosen.Value != "" } disabled?={ o.Chosen.Value == "" }/>
+				<span id={ o.ID + "-title" }>{ o.Chosen.Title }</span>
+				<small>{ o.Chosen.Detail }</small>
+			</label>
+			<button type="button" id={ o.ID + "-change" } aria-labelledby={ o.ID + "-change " + o.ID + "-title" }>{ cmp.Or(o.Change, "Change") }</button>
+		</div>
+		if o.Chosen.Value != "" && !o.Required {
+			<label class="gp-lookup-none"><input type="radio" name={ o.Name } value=""/> <span>{ cmp.Or(o.None, "None") }</span></label>
+		}
+		<input
+			class="input"
+			type="text"
+			data-gp-typed
+			hx-get={ o.URL }
+			hx-trigger="input changed delay:250ms, gp-ask"
+			hx-target="next .gp-lookup-found"
+			hx-swap="innerHTML"
+			hx-sync="this:replace"
+			hx-include="this"
+			hx-confirm="unset"
+			hx-push-url="false"
+			{ lookupAttrs(o)... }
+		/>
+		<div class="gp-lookup-found">
+			if len(o.Found.Options) > 0 || o.Typed != "" {
+				@lookupList(o.Found, o.Name)
+			}
+		</div>
+		<p class="gp-sr" role="status"></p>
+	</div>
+}
+
+// LookupList is the answer to the search of a Lookup.
+templ LookupList(f LookupFound) {
+	@lookupList(f, "")
+}
+
+// With a name the records are radio buttons, for a browser without a script.
+templ lookupList(f LookupFound, name string) {
+	if f.Label != "" && len(f.Options) > 0 {
+		<p class="gp-lookup-head">{ f.Label }</p>
+	}
+	<ul data-gp-says={ f.says() }>
+		for _, o := range f.Options {
+			<li data-gp-value={ o.Value }>
+				<label>
+					if name != "" {
+						<input type="radio" name={ name } value={ o.Value }/>
+					}
+					<span>{ o.Title }</span>
+					if o.Detail != "" {
+						<small>{ o.Detail }</small>
+					}
+				</label>
+			</li>
+		}
+	</ul>
+	if n := f.note(); n != "" {
+		<p class="gp-lookup-note">{ n }</p>
+	}
+}

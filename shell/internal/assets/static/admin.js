@@ -1186,3 +1186,151 @@
   document.addEventListener('htmx:afterSettle',show);
   document.addEventListener('htmx:historyRestore',show);
 })();
+
+// components.Lookup: an editable combobox with a list (WAI-ARIA APG). The focus stays in
+// the field and aria-activedescendant names the record the arrows are on. Without this
+// the records are radio buttons, so here those of the list are switched off.
+(function(){
+  function box(el){return el&&el.closest?el.closest('[data-gp-lookup]'):null;}
+  function field(b){return b.querySelector('[data-gp-typed]');}
+  function found(b){return b.querySelector('.gp-lookup-found');}
+  function options(b){return Array.from(found(b).querySelectorAll('li'));}
+  function chosen(b){return b.querySelector('.gp-lookup-chosen');}
+  function say(b,text){b.querySelector('[role=status]').textContent=text||'';}
+  // Text without a choice does not leave the form, and the browser says why.
+  function check(b){
+    var f=field(b), has=!chosen(b).hidden;
+    f.hidden=has;
+    f.required=!has&&b.hasAttribute('data-gp-required');
+    f.setCustomValidity(!has&&f.value.trim()?b.getAttribute('data-gp-unchosen'):'');
+  }
+  function mark(b,li){
+    options(b).forEach(function(o){o.setAttribute('aria-selected',String(o===li));});
+    if(li){ field(b).setAttribute('aria-activedescendant',li.id); li.scrollIntoView({block:'nearest'}); }
+    else field(b).removeAttribute('aria-activedescendant');
+  }
+  function show(b,on){
+    var f=field(b), l=found(b), sheet=b.closest('.gp-sheet'), foot=sheet&&sheet.querySelector('.gp-form-foot'), vv=window.visualViewport;
+    on=on&&!f.hidden&&l.childElementCount>0;
+    b.toggleAttribute('data-gp-open',on);
+    f.setAttribute('aria-expanded',String(on&&options(b).length>0));
+    if(!on) return mark(b,null);
+    // The list pushes down what follows. Where it does not fit over the keyboard or the
+    // foot of a sheet, the field goes to the top.
+    var end=vv?vv.offsetTop+vv.height:window.innerHeight;
+    if(foot) end=Math.min(end,foot.getBoundingClientRect().top);
+    if(l.getBoundingClientRect().bottom>end) b.scrollIntoView({block:'start'});
+  }
+  function ready(b){
+    var f=field(b), ul=found(b).querySelector('ul');
+    b.setAttribute('data-gp-on','');
+    f.setAttribute('role','combobox'); f.setAttribute('aria-autocomplete','list');
+    if(!f.hasAttribute('aria-expanded')) f.setAttribute('aria-expanded','false');
+    if(ul){
+      ul.id=f.id+'-list'; ul.setAttribute('role','listbox'); ul.setAttribute('aria-label',b.getAttribute('aria-label'));
+      f.setAttribute('aria-controls',ul.id);
+    }
+    options(b).forEach(function(o,i){
+      o.id=f.id+'-'+i; o.setAttribute('role','option'); o.setAttribute('aria-selected','false');
+      o.querySelectorAll('input').forEach(function(r){r.disabled=true;});
+    });
+    check(b);
+  }
+  function all(){document.querySelectorAll('[data-gp-lookup]').forEach(function(b){ if(b.hasAttribute('data-gp-on')) check(b); else ready(b); });}
+  // For a page that follows the choice, such as a summary: hx-trigger="change".
+  function tell(b){chosen(b).querySelector('input').dispatchEvent(new Event('change',{bubbles:true}));}
+  function choose(b,li){
+    var c=chosen(b), r=c.querySelector('input'), detail=li.querySelector('small');
+    r.value=li.getAttribute('data-gp-value'); r.disabled=false; r.checked=true;
+    c.querySelector('span').textContent=li.querySelector('span').textContent;
+    c.querySelector('small').textContent=detail?detail.textContent:'';
+    show(b,false); say(b);
+    c.hidden=false; field(b).value=''; check(b);
+    c.querySelector('button').focus();
+    tell(b);
+  }
+  function clear(b){
+    var c=chosen(b), r=c.querySelector('input'), f=field(b);
+    c.hidden=true; r.checked=false; r.disabled=true; r.value='';
+    check(b); f.focus(); htmx.trigger(f,'gp-ask'); tell(b);
+  }
+  // A list that closes under a press would move the pressed button away, so it closes
+  // when the press is over.
+  var held=false;
+  function closeOthers(){
+    document.querySelectorAll('[data-gp-lookup][data-gp-open]').forEach(function(b){ if(!b.contains(document.activeElement)) show(b,false); });
+  }
+  document.addEventListener('pointerdown',function(){held=true;},true);
+  ['pointerup','pointercancel'].forEach(function(name){
+    document.addEventListener(name,function(){setTimeout(function(){ held=false; closeOthers(); },50);},true);
+  });
+  document.addEventListener('focusout',function(e){
+    if(box(e.target)) setTimeout(function(){ if(!held) closeOthers(); });
+  });
+  document.addEventListener('focusin',function(e){ if(e.target.matches('[data-gp-typed]')) show(box(e.target),true); });
+  // A press on a record leaves the focus, and the keyboard of a phone, where it is.
+  document.addEventListener('mousedown',function(e){ if(e.target.closest('[data-gp-on] .gp-lookup-found li')) e.preventDefault(); });
+  document.addEventListener('click',function(e){
+    var b=box(e.target), li=b&&e.target.closest('.gp-lookup-found li');
+    if(!b) return;
+    if(li){ e.preventDefault(); choose(b,li); }
+    else if(e.target.closest('.gp-lookup-chosen button')) clear(b);
+    else if(e.target===field(b)) show(b,true);
+  });
+  document.addEventListener('input',function(e){
+    if(!e.target.matches('[data-gp-typed]')) return;
+    var b=box(e.target);
+    mark(b,null); say(b); check(b);
+  });
+  document.addEventListener('keydown',function(e){
+    if(!e.target.matches||!e.target.matches('[data-gp-typed]')||e.isComposing||e.keyCode===229) return;
+    var b=box(e.target), open=b.hasAttribute('data-gp-open'), os=options(b), at=os.findIndex(function(o){return o.getAttribute('aria-selected')==='true';});
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      if(!open) show(b,true);
+      if(os.length&&!e.altKey) mark(b,os[e.key==='ArrowDown'?(at+1)%os.length:(at<1?os.length:at)-1]);
+    }else if(e.key==='Enter'&&(at>=0||e.target.value.trim())){
+      e.preventDefault();
+      if(at>=0) choose(b,os[at]); else show(b,true);
+    }else if(e.key==='Escape'&&open){
+      e.preventDefault(); e.stopPropagation(); show(b,false);
+    }
+  });
+  document.addEventListener('htmx:afterSwap',function(e){
+    all();
+    if(!e.target.matches||!e.target.matches('.gp-lookup-found')) return;
+    var b=box(e.target);
+    ready(b); mark(b,null);
+    if(document.activeElement!==field(b)) return;
+    show(b,true); say(b,found(b).querySelector('ul').getAttribute('data-gp-says'));
+  });
+  ['htmx:oobAfterSwap','htmx:historyRestore'].forEach(function(name){document.addEventListener(name,all);});
+  // No answer is said in the list. After an ended session htmx would go to the login page
+  // and take the form along; it can be sent after signing in beside it.
+  function failed(e){
+    var f=e.detail.elt, b=f.matches('[data-gp-typed]')&&box(f), x=e.detail.xhr, to=x&&x.status===401&&x.getResponseHeader('HX-Redirect');
+    if(!b) return;
+    var p=document.createElement('p'), a=document.createElement('a');
+    p.className='gp-lookup-note'; p.textContent=b.getAttribute('data-gp-failed');
+    if(to){
+      a.href=to; a.target='_blank'; a.rel='noopener'; a.textContent=b.getAttribute('data-gp-sign-in');
+      p.append(' ',a);
+      if(f.form) f.form.gpStale=true;
+    }
+    found(b).replaceChildren(p); f.removeAttribute('aria-controls');
+    show(b,document.activeElement===f); say(b,p.textContent);
+  }
+  document.addEventListener('htmx:beforeOnLoad',function(e){
+    if(e.detail.xhr.status===401&&e.detail.elt.matches('[data-gp-typed]')){ e.preventDefault(); failed(e); }
+  });
+  ['htmx:responseError','htmx:sendError','htmx:timeout'].forEach(function(name){document.addEventListener(name,failed);});
+  // An on-screen keyboard covers a sheet instead of shrinking it (iOS), so a sheet stands
+  // on it; a pinch zoom is not a keyboard.
+  var vv=window.visualViewport;
+  function lift(){
+    var kb=vv.scale<1.05?Math.round(window.innerHeight-vv.offsetTop-vv.height):0;
+    if(kb>80) document.documentElement.style.setProperty('--gp-kb',kb+'px'); else document.documentElement.style.removeProperty('--gp-kb');
+  }
+  if(vv){ vv.addEventListener('resize',lift); vv.addEventListener('scroll',lift); }
+  all();
+})();
