@@ -599,8 +599,8 @@ func PaneBody() templ.Component {
 }
 
 // PaneFoot takes the place of a Composer when there is nothing to write to: one
-// line that says why and, as children, what can be done instead. On a phone the first
-// of three buttons takes a line of its own.
+// line that says why and, as children, what can be done instead. On a phone three
+// buttons stand under each other.
 func PaneFoot(text string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

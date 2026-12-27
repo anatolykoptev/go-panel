@@ -818,25 +818,34 @@
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
-  // ones: not those it had, nor older ones added above them.
-  var had=null;
+  // ones: not those it had, nor older ones added above them. An out-of-band swap runs
+  // inside a normal one and fires its event for every element settled so far, so each
+  // kind keeps its own lines and spends them once, on the thread they came from.
   function lines(t){return Array.prototype.slice.call(t.querySelectorAll('.gp-thread-lines>li'));}
   function text(li){return li.textContent;}
-  document.addEventListener('htmx:beforeSwap',function(e){
-    var t=e.detail.target&&e.detail.target.closest('.gp-thread');
-    had=t&&lines(t).map(text);
-  });
-  document.addEventListener('htmx:afterSwap',function(e){
-    var t=had&&e.target.closest('.gp-thread');
-    if(!t) return;
-    var seen=!had.length;
-    lines(t).forEach(function(li){
-      var at=had.indexOf(text(li));
-      if(at>=0) had.splice(at,1);
-      if(at>=0&&!li.matches('.gp-line-more')) seen=true;
-      if(at>=0||!seen) li.setAttribute('aria-live','off');
+  function listID(t){var l=t.querySelector('.gp-thread-lines');return l&&l.id;}
+  function hearNew(before,after){
+    var had=null, id;
+    document.addEventListener(before,function(e){
+      var t=e.detail.target&&e.detail.target.closest('.gp-thread');
+      had=t&&lines(t).map(text);
+      id=t&&listID(t);
     });
-  });
+    document.addEventListener(after,function(e){
+      var t=had&&e.target.closest('.gp-thread');
+      if(!t||listID(t)!==id) return;
+      var seen=!had.length;
+      lines(t).forEach(function(li){
+        var at=had.indexOf(text(li));
+        if(at>=0) had.splice(at,1);
+        if(at>=0&&!li.matches('.gp-line-more')) seen=true;
+        if(at>=0||!seen) li.setAttribute('aria-live','off');
+      });
+      had=null;
+    });
+  }
+  hearNew('htmx:beforeSwap','htmx:afterSwap');
+  hearNew('htmx:oobBeforeSwap','htmx:oobAfterSwap');
 
   // A phone's sheet takes the focus, which also puts the keyboard away. toggle does
   // not bubble, hence the capture.
@@ -899,8 +908,24 @@
     var c=f.closest('.gp-composer'), mod=e.ctrlKey||e.metaKey;
     var letter=c&&!f.form.hasAttribute('data-note')&&c.querySelector('[data-gp-letter]:checked');
     if(!mod&&(e.shiftKey||letter||!keys.matches)) return;
+    // Sent from another program: here a key only breaks the line.
+    if(c&&!f.form.hasAttribute('data-note')&&c.querySelector('[data-gp-away]:checked')) return;
     e.preventDefault();
-    if(!e.repeat&&f.value.trim()) f.form.requestSubmit();
+    if(!e.repeat&&f.value.trim()) press(f.form);
+  });
+  // checkVisibility() is missing in Safari before 17.4.
+  function seen(el){return el.getClientRects().length>0;}
+  // The button in sight, not the first of the form: a channel may have its own, with
+  // its own address.
+  function press(form){
+    Array.prototype.find.call(form.querySelectorAll('[type=submit]'),function(b){return seen(b);}).click();
+  }
+  document.addEventListener('keydown',function(e){
+    var i=e.target;
+    if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!i.matches||!i.matches('.gp-composer-subject input')) return;
+    e.preventDefault();
+    if(i.closest('.gp-composer').querySelector('[data-gp-away]:checked')) i.form.querySelector('textarea').focus();
+    else if(!e.repeat) press(i.form);
   });
   // A press on a control of the composer leaves the caret in the field: the row of
   // controls is there only while the field is in use. So does a press in a sheet
@@ -946,6 +971,12 @@
         var back=home.querySelector('.gp-composer-noting [data-gp-check]');
         if(back) turnOn(back.getAttribute('data-gp-check')); else on.checked=false;
       }
+      // Nothing chosen yet, or a channel without a field: take the first that has one.
+      if(home&&!seen(f)){
+        var way=home.querySelector('[data-gp-way]:not([data-gp-blocked],:disabled)');
+        if(!way) return;
+        turnOn(way.id);
+      }
       // After the caret and never over a selection: a draft is not lost.
       var at=f.selectionEnd||f.value.length, text=b.getAttribute('data-gp-text');
       if(at&&!/\s/.test(f.value[at-1])) text=' '+text;
@@ -962,11 +993,37 @@
     if(b.closest('.gp-split-aside')&&asideOpen()){
       window.addEventListener('hashchange',function(){f.focus();},{once:true});
       closeAside();
-    }else f.focus();
+    }else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
   });
+  // The link to another program takes along what is typed. A mail client reads "+" as
+  // a plus and wants both characters of a line's end.
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[data-gp-carry]');
+    if(!a) return;
+    var f=document.getElementById(a.getAttribute('data-gp-carry')), v=f?f.value.trim():'', to=a.getAttribute('data-gp-base');
+    if(to===null){ to=a.getAttribute('href'); a.setAttribute('data-gp-base',to); }
+    if(/^mailto:/i.test(to)) v=v.replace(/\r?\n/g,'\r\n');
+    a.setAttribute('href',v?to+(to.indexOf('?')<0?'?':'&')+a.getAttribute('data-gp-param')+'='+encodeURIComponent(v):to);
+  },true);
   document.addEventListener('input',function(e){
     var f=e.target;
     if(!f.matches('textarea[data-gp-enter]')||f.value.trim()) return;
     f.form.querySelectorAll('[data-gp-filled]').forEach(function(h){h.value='';h.removeAttribute('data-gp-filled');});
   });
+})();
+
+// The chips of a list keep their order, so on a phone the chosen one may stand outside
+// its scrolling line. Only the line moves, never the page.
+(function(){
+  function show(){
+    document.querySelectorAll('.filter-group').forEach(function(line){
+      var chip=line.scrollWidth>line.clientWidth&&line.querySelector('input:checked+.filter-chip,a.filter-chip.active');
+      if(!chip) return;
+      var l=line.getBoundingClientRect(), c=chip.getBoundingClientRect();
+      line.scrollLeft+=c.left+c.width/2-l.left-l.width/2;
+    });
+  }
+  show();
+  document.addEventListener('htmx:afterSettle',show);
+  document.addEventListener('htmx:historyRestore',show);
 })();

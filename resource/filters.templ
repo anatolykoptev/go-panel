@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/anatolykoptev/go-kit/admintable"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/i18n"
 )
 
@@ -13,10 +14,10 @@ import (
 // serve the replacement region for htmx requests.
 templ PagerView(p Pager) {
 	{{ nav, w := p.navigation() }}
-	@pager(nav, w, p.Total, "")
+	@pager(nav, w, p.Total, "", "")
 }
 
-templ pager(nav listNavigation, w paginationWindow, total int, appendTarget string) {
+templ pager(nav listNavigation, w paginationWindow, total int, appendTarget, appendMode string) {
 	if nav.path != "" && (total > w.size || (w.page > 1 && total > 0)) {
 		{{ pages := min(w.maxPage, 1+(total-1)/w.size) }}
 		<nav class="pagination">
@@ -29,7 +30,7 @@ templ pager(nav listNavigation, w paginationWindow, total int, appendTarget stri
 				{{ next := nav.pageQuery(w.page + 1) }}
 				@pagerLink(nav.path+next, nav.fragment+next, nav.target, false)
 				if appendTarget != "" {
-					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=1" } hx-target={ appendTarget } hx-sync={ nav.target + ":drop" } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
+					<a href={ nav.path + next } hx-get={ nav.fragment + next + "&append=" + appendMode } hx-target={ appendTarget } hx-sync={ nav.target + ":drop" } hx-swap="beforeend" class="page-link">{ i18n.From(ctx).LoadMore } &darr;</a>
 				}
 			}
 		</nav>
@@ -140,12 +141,25 @@ templ filterGroups(nav listNavigation, groups []FilterGroup) {
 							</label>
 						}
 					} else {
-						<input type="search" class="filter-search" name={ g.Key } value={ nav.values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
+						<input type="search" enterkeyhint="search" class="filter-search" name={ g.Key } value={ nav.values.Get(g.Key) } aria-label={ caption } placeholder={ i18n.From(ctx).SearchPlaceholder(caption) }/>
 					}
 				</div>
 			}
-			<input type="submit" class="btn-secondary"/>
+			if nav.target != "" {
+				// htmx submits every change, so only a browser without script needs it.
+				<noscript>
+					@filterSubmit()
+				</noscript>
+			} else {
+				@filterSubmit()
+			}
 		</form>
+	}
+}
+
+templ filterSubmit() {
+	@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Type: "submit"}) {
+		{ i18n.From(ctx).ApplyFilters }
 	}
 }
 

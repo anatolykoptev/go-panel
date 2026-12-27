@@ -43,6 +43,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-kit/admintable"
+	"github.com/anatolykoptev/go-panel/components"
 	"github.com/anatolykoptev/go-panel/csrf"
 	"github.com/anatolykoptev/go-panel/i18n"
 	"github.com/anatolykoptev/go-panel/locale"
@@ -99,6 +100,13 @@ type Row struct {
 	// order. A row that omits a key renders no button for it; a key the
 	// resource never declared is skipped. nil (the default) renders nothing.
 	Actions []string
+	// Compact is what a phone shows of this row instead of a card of labelled
+	// cells: one link per entry (Title, Time as the short value, Preview as the
+	// second line). Several entries suit a row that holds several records. An
+	// empty Href is the row's own page. The phone form carries no Edit, Delete or
+	// RowActions, so the page it opens must offer them. nil (the default) keeps
+	// the card.
+	Compact []components.InboxRow
 }
 
 // DetailItem is one label-value row inside a DetailSection.
@@ -258,6 +266,11 @@ type Resource struct {
 	// the table region below it), after authentication. Nil (the default)
 	// renders nothing. Returning a nil component also renders nothing.
 	Header func(ctx context.Context, r *http.Request) templ.Component
+
+	// FilterNote renders a component between the filter bar and the rows, such as a
+	// link to a second way to search. Unlike Header it is part of the swapped
+	// region, so it runs for the htmx fragment too. Nil renders nothing.
+	FilterNote func(ctx context.Context, r *http.Request) templ.Component
 
 	// FilterLabels maps filter key -> submitted value -> chip text, for the
 	// closed-set (Allowed) filters. Without an entry a chip shows its submitted
@@ -427,6 +440,7 @@ type Panel struct {
 	tenantAuthz tenant.Authorizer
 	basePath    string
 	nav         []shell.NavItem
+	navView     NavView // reshapes each session's sidebar; nil = as registered
 	title       string
 	csrfKey     []byte
 	locales     locale.Set          // configured i18n locales; zero value = single-locale
@@ -434,6 +448,7 @@ type Panel struct {
 	// profileName resolves the sidebar display name from the session user id;
 	// nil = show the id. See Config.ProfileName.
 	profileName func(ctx context.Context, userID string) string
+	roleLabel   func(role string) string // Config.RoleLabel; nil = show the code
 	// skin and defTheme are Config.Skin / Config.DefaultTheme, stored raw: the
 	// shell resolves them (total) at render time, so there is one resolution point.
 	skin, defTheme string
@@ -579,6 +594,10 @@ type Config struct {
 	// the request context, and only when no name was set via SetProfile. A
 	// panic inside it is recovered and logged; the page renders with the id.
 	ProfileName func(ctx context.Context, userID string) string
+	// RoleLabel words the operator's role in the sidebar profile block and in
+	// Settings; roles are the consumer's own codes. nil, or an empty return, shows
+	// the code. It changes no access check.
+	RoleLabel func(role string) string
 	// Skin selects the panel's visual skin: shell.SkinIris opts into the Iris
 	// skin (light-first, Inter + Manrope served from the panel). The zero value
 	// and any unrecognised value keep graphite, the canon every panel has
@@ -654,6 +673,7 @@ func New(cfg Config) *Panel {
 		locales:     cfg.Locales,
 		strings:     cfg.Strings.WithDefaults(),
 		profileName: cfg.ProfileName,
+		roleLabel:   cfg.RoleLabel,
 		skin:        cfg.Skin,
 		defTheme:    cfg.DefaultTheme,
 		brand:       cfg.Brand,
@@ -1141,7 +1161,7 @@ func rowsHandler(listPath string, listHandler func(http.ResponseWriter, *http.Re
 		// The response differs by HX-Request; keep shared caches honest.
 		w.Header().Add("Vary", "HX-Request")
 		vals := req.URL.Query()
-		appendMode := vals.Get("append") == "1"
+		appendMode := isAppend(vals)
 		pageURL := listPath
 		if enc := bookmarkValues(vals).Encode(); enc != "" {
 			pageURL += "?" + enc
@@ -1970,6 +1990,15 @@ func (p *Panel) verifyCSRFToken(w http.ResponseWriter, r *http.Request, logMsg s
 //
 // NavItemsActive (public, unfiltered) is kept unchanged for introspection/tests.
 func (p *Panel) navItemsFor(ctx context.Context, activeID string) []shell.NavItem {
+	items := p.sessionNav(ctx, activeID)
+	if p.navView != nil {
+		return p.navView(ctx, items)
+	}
+	return items
+}
+
+// sessionNav is navItemsFor before the panel's NavView.
+func (p *Panel) sessionNav(ctx context.Context, activeID string) []shell.NavItem {
 	// Type-assert once. nil when auth lacks the RoleAuthenticator capability;
 	// that can only happen for items with RequiredRole="" (validateRoleConfig
 	// at Register panics otherwise), so nil is safe — those items pass through.
@@ -2181,12 +2210,13 @@ func (p *Panel) makeListHandler(r Resource) func(http.ResponseWriter, *http.Requ
 		}
 
 		p.issueActionToken(r, req, &data)
+		data.NoteComp = resolveComponent(ctx, req, r.FilterNote)
 		if fragmentOnly || isFragmentRequest(req) {
-			renderListFragment(ctx, w, data, q.Get("append") == "1")
+			renderListFragment(ctx, w, data, isAppend(q))
 			return
 		}
 		// Only a full-page render shows the header, so resolve it only now.
-		data.HeaderComp = r.listHeader(ctx, req)
+		data.HeaderComp = resolveComponent(ctx, req, r.Header)
 
 		content, req := p.inSettingsFrame(req, r, listPageContent(data))
 		layoutComp := shell.Layout(p.title, nav, content)

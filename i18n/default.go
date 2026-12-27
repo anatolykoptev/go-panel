@@ -21,6 +21,7 @@ var english = Strings{
 	SettingsWaiting:    "Settings, %s waiting",
 	ToggleSidebar:      "Toggle sidebar",
 	OpenNavigation:     "Open navigation",
+	MainSections:       "Main sections",
 	SwitchToLightTheme: "Switch to light theme",
 	SwitchToDarkTheme:  "Switch to dark theme",
 
@@ -120,7 +121,9 @@ var english = Strings{
 	Undo:              "Вернуть",
 	DeleteRowLabel:    func(id string) string { return "Delete " + id },
 	Deleted:           func(label string) string { return label + " deleted" },
+	ApplyFilters:      "Show",
 	SearchPlaceholder: func(caption string) string { return "Search " + caption + "..." },
+	SortLabel:         "sort",
 	ViewsLabel:        "view",
 	NoResults:         "No results",
 	Prev:              "Prev",

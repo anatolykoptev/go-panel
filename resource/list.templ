@@ -1,8 +1,10 @@
 package resource
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strconv"
 
 	"github.com/anatolykoptev/go-kit/admintable"
@@ -29,6 +31,8 @@ type listPageData struct {
 	ActionToken string
 	// HeaderComp is Resource.Header's result for this request, nil when unset.
 	HeaderComp templ.Component
+	// NoteComp is Resource.FilterNote's result for this request, nil when unset.
+	NoteComp templ.Component
 	// RestorableID carries the row just deleted from a DETAIL page, so the list
 	// can offer the same way back the table row does. Server-rendered rather
 	// than client state: it survives a reload and needs no script.
@@ -69,6 +73,53 @@ func rowDetailHref(d listPageData, row Row) string {
 		return ""
 	}
 	return rowPath(d, row.ID, "")
+}
+
+// The values of the append parameter of a Load-more request. It carries the form the
+// first page was drawn in, because the rows of a later page alone do not tell: a page
+// without Compact rows still has to reach the compact list, and one with them has no
+// compact list to go to when the first page had none.
+const (
+	appendRows    = "1"
+	appendCompact = "compact"
+)
+
+func isAppend(q url.Values) bool {
+	return q.Get("append") == appendRows || q.Get("append") == appendCompact
+}
+
+// compact reports whether the list has a second form for phones (Row.Compact).
+func (d listPageData) compact() bool {
+	if isAppend(d.Selected) {
+		return d.Selected.Get("append") == appendCompact
+	}
+	return slices.ContainsFunc(d.Rows, func(r Row) bool { return len(r.Compact) > 0 })
+}
+
+func (d listPageData) appendMode() string {
+	if d.compact() {
+		return appendCompact
+	}
+	return appendRows
+}
+
+// compactRows keeps a row that declares no Compact visible, by its first cell that
+// has a text, or by its ID.
+func (d listPageData) compactRows(ctx context.Context) []components.InboxRow {
+	var out []components.InboxRow
+	for _, r := range d.Rows {
+		rows := r.Compact
+		if len(rows) == 0 {
+			rows = []components.InboxRow{{Title: rowText(ctx, r)}}
+		}
+		for _, c := range rows {
+			if c.Href == "" {
+				c.Href = rowDetailHref(d, r)
+			}
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // listPageContent renders the full list page content (page header + filter bar + table + pagination).
@@ -114,6 +165,17 @@ templ listPageContent(d listPageData) {
 templ listRowsFragment(d listPageData) {
 	<div id={ d.Resource.Name + "-region" }>
 		@filterBar(d)
+		if d.NoteComp != nil {
+			<div class="filter-note">
+				@d.NoteComp
+			</div>
+		}
+		@listSortLine(d)
+		if d.compact() {
+			<div class="gp-compact" id={ d.Resource.Name + "-compact" }>
+				@components.InboxList(d.Resource.Title, d.compactRows(ctx))
+			</div>
+		}
 		@TableView(listSpec(d))
 	</div>
 }
@@ -123,17 +185,41 @@ templ listRowsFragment(d listPageData) {
 // counter and the Load-more link advance with the appended page.
 templ listRowsAppend(d listPageData) {
 	@tableRows(listSpec(d))
+	if d.compact() {
+		<ul hx-swap-oob={ "beforeend:#" + d.Resource.Name + "-compact>ul" }>
+			@components.InboxRows(d.compactRows(ctx))
+		</ul>
+	}
 	<div id={ d.Resource.Name + "-pagination" } hx-swap-oob="outerHTML">
 		@paginationInner(d)
 	</div>
 }
 
+// listSortLine is the header row's sort links on a phone, where that row is gone: one
+// line of chips that scrolls.
+templ listSortLine(d listPageData) {
+	if cols := d.Resource.Sort.Columns; slices.ContainsFunc(cols, func(c admintable.Column) bool { return c.Sortable }) {
+		{{ caption := i18n.From(ctx).SortLabel }}
+		<div class="filter-group list-sort" role="group" aria-label={ caption }>
+			<span class="filter-caption">{ caption }</span>
+			for _, col := range cols {
+				if col.Sortable {
+					@listSortLink(d, col, "filter-chip")
+				}
+			}
+		</div>
+	}
+}
+
 // listSortLink keeps the full-page fallback and fragment target together.
-templ listSortLink(d listPageData, col admintable.Column) {
+templ listSortLink(d listPageData, col admintable.Column, class string) {
 	{{ nav := d.navigation() }}
 	{{ query := sortQuery(d, col.Key) }}
 	<a
-		class={ "crm-th-sort", templ.KV("active", col.Key == d.SortState.Key) }
+		class={ class, templ.KV("active", col.Key == d.SortState.Key) }
+		if class == "filter-chip" && col.Key == d.SortState.Key {
+			aria-current="true"
+		}
 		href={ nav.path + query }
 		hx-get={ nav.fragment + query }
 		hx-target={ nav.target }
@@ -221,7 +307,7 @@ templ pagination(d listPageData) {
 // paginationInner renders the page links + Load-more; shared by the normal
 // render and the OOB replacement in listRowsAppend.
 templ paginationInner(d listPageData) {
-	@pager(d.navigation(), d.Paging, d.Total, "#"+d.Resource.Name+"-table tbody")
+	@pager(d.navigation(), d.Paging, d.Total, "#"+d.Resource.Name+"-table tbody", d.appendMode())
 }
 
 // --- helper functions (not components) ---

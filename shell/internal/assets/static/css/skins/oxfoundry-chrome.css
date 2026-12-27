@@ -74,7 +74,6 @@
 :root[data-skin=oxfoundry] .card-focus .btn-primary,:root[data-skin=oxfoundry] .card-focus .btn[data-variant=primary]{background:var(--on-night);color:var(--night)}
 :root[data-skin=oxfoundry] .card-focus .btn-primary:hover,:root[data-skin=oxfoundry] .card-focus .btn[data-variant=primary]:hover{background:var(--on-night-2)}
 @media(max-width:767px){
-	:root[data-skin=oxfoundry] .crm-table[data-stack] thead th,:root[data-skin=oxfoundry] .crm-table[data-stack] thead th:first-child{padding:0;border:0;background:transparent}
 	:root[data-skin=oxfoundry] .crm-table[data-stack] td,:root[data-skin=oxfoundry] .crm-table[data-stack] td:first-child{padding:.3125rem 1rem;border-bottom:0}
 	:root[data-skin=oxfoundry] .crm-table[data-stack] td[colspan]{padding:1rem}
 	:root[data-skin=oxfoundry] .sidebar{background:var(--bg-deep);padding:0 .75rem}

@@ -195,9 +195,19 @@ func (p *Panel) profileFor(r *http.Request) shell.ProfileConfig {
 		prof.Name = p.displayName(r.Context(), s.UserID)
 	}
 	if prof.Role == "" {
-		prof.Role = s.Role
+		prof.Role = p.roleName(s.Role)
 	}
 	return prof
+}
+
+// roleName is Config.RoleLabel's word for role, or role itself without one.
+func (p *Panel) roleName(role string) string {
+	if p.roleLabel != nil {
+		if l := p.roleLabel(role); l != "" {
+			return l
+		}
+	}
+	return role
 }
 
 // displayName is the sidebar name for userID: Config.ProfileName's answer, or

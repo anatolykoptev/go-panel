@@ -6,6 +6,8 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"regexp"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -54,11 +56,37 @@ func renderCell(name string, c templ.Component, fallback string) string {
 	return b.String()
 }
 
-// listHeader resolves Resource.Header for one request: nil when the resource
-// declares none, or when it returns no component.
-func (r Resource) listHeader(ctx context.Context, req *http.Request) templ.Component {
-	if r.Header == nil {
+var htmlTag = regexp.MustCompile(`<[^>]*>`)
+
+// rowText names a row in plain text: its first cell that has any, whatever the cell is
+// made of, or its ID.
+func rowText(ctx context.Context, r Row) string {
+	for _, c := range r.Cells {
+		text := c.Value
+		if c.Content != nil && text == "" {
+			var b bytes.Buffer
+			if err := c.Content.Render(ctx, &b); err != nil {
+				slog.ErrorContext(ctx, "resource: cell render failed", "err", err)
+				continue
+			}
+			text = b.String()
+		}
+		if c.HTML || c.Content != nil && c.Value == "" {
+			text = html.UnescapeString(htmlTag.ReplaceAllString(text, " "))
+		}
+		if text = strings.Join(strings.Fields(text), " "); text != "" {
+			return text
+		}
+	}
+	return r.ID
+}
+
+// resolveComponent calls an optional slot of a list page (Resource.Header,
+// Resource.FilterNote) for one request: nil when the resource declares none, or
+// when it returns no component.
+func resolveComponent(ctx context.Context, req *http.Request, slot func(context.Context, *http.Request) templ.Component) templ.Component {
+	if slot == nil {
 		return nil
 	}
-	return r.Header(ctx, req)
+	return slot(ctx, req)
 }

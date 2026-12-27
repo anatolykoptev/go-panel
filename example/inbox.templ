@@ -98,6 +98,21 @@ templ InboxTalk(d inboxData) {
 	}
 }
 
+// InboxFirst asks how to answer before there is a field.
+templ InboxFirst() {
+	@components.PaneFoot("How would you like to answer?") {
+		@components.Button(components.ButtonOpts{Variant: components.VariantPrimary, Href: inboxChoose("chat"), Attrs: components.ChooseChannel("composer", 1)}) {
+			Write in the chat
+		}
+		@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: inboxChoose("portal"), Attrs: components.ChooseChannel("composer", 0)}) {
+			Write in the portal
+		}
+		@components.Button(components.ButtonOpts{Variant: components.VariantSecondary, Href: inboxChoose("email"), Attrs: components.ChooseChannel("composer", 2)}) {
+			Write an email
+		}
+	}
+}
+
 templ InboxSteps() {
 	@components.PickBar() {
 		@components.Pick(components.PickOpts{Sheet: "stage", Label: "Stage", Value: inboxStage, Tone: components.TonePurple})

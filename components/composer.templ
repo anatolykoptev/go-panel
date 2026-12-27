@@ -3,6 +3,7 @@ package components
 import (
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // ComposerForm is one way to write: a field and its button, a form of its own.
@@ -23,7 +24,9 @@ type ComposerForm struct {
 	Attrs templ.Attributes
 }
 
-// ComposerChannel is one way to deliver a message.
+// ComposerChannel is one way to deliver a message. Only the first
+// six channels of a composer may have parts of their own (Blocked, Submit, Away):
+// gp.css has one rule per place.
 type ComposerChannel struct {
 	Value, Label string
 	Selected     bool
@@ -36,7 +39,26 @@ type ComposerChannel struct {
 	// line under the row.
 	Disabled bool
 	Reason   string
+	// Blocked says in one line why nothing can be written this way. Unlike a Disabled
+	// one the channel can be chosen: the line, with Way as what to do about it, then
+	// stands in place of the field.
+	Blocked string
+	Way     *TextLink
+	// Submit, when set, gives the channel a button of its own, so that a message does
+	// not go somewhere else by habit; on a phone it is a word as well. SubmitURL
+	// posts the form to another address. Hint is the line beside the button.
+	Submit, Hint, SubmitURL string
+	// Away is for a channel that is written to in another program: its link is the
+	// main button, and Submit, a quieter one, says that it is done. Enter only breaks
+	// the line then.
+	Away *ComposerAway
 }
+
+// ComposerAway opens another program to write in, such as a mail client. With a
+// script the link carries what is typed, as the query parameter TextParam ("body" of
+// a mailto link); an empty TextParam carries nothing. Href is an http, https, mailto,
+// tel, ftp or ftps address: templ.URL replaces any other scheme, such as sms or tg.
+type ComposerAway struct{ Label, Href, TextParam string }
 
 // ComposerSubject is the first line of a letter.
 type ComposerSubject struct{ Name, Label, Value string }
@@ -50,15 +72,24 @@ type Composer struct {
 	ID      string
 	Message ComposerForm
 	Note    *ComposerForm
-	// NoteLabel switches to the note, ReplyLabel back to the message on a phone.
+	// NoteLabel switches to the note, ReplyLabel back to the message on a phone. Noting
+	// opens the composer on the note.
 	NoteLabel, ReplyLabel string
+	Noting                bool
 	// Channels are the ways to deliver, under the form field ChannelName. ToLabel and
 	// To stand before them ("To:", a name). On a phone one chip says both and opens
 	// the same choice as a sheet titled ChannelsLabel. None draws no choice.
 	Channels                   []ComposerChannel
 	ChannelName, ChannelsLabel string
 	ToLabel, To                string
-	Subject                    *ComposerSubject
+	// ChannelsOpen keeps the channels in their row on a phone too, for a few short names.
+	ChannelsOpen bool
+	// First stands in place of the channels and the field until one channel is chosen,
+	// when none is Selected: a PaneFoot with a button per channel. The button is a link
+	// with the attributes of ChooseChannel, whose Href selects it on the server, so
+	// it works without a script.
+	First   templ.Component
+	Subject *ComposerSubject
 	// Tools help to write a message, such as ready answers (a Quiet per tool). They
 	// hide while a note is written.
 	Tools templ.Component
@@ -82,25 +113,39 @@ func (c Composer) messageID() string { return c.ID + "-message" }
 
 func (c Composer) channelID(i int) string { return c.ID + "-to-" + strconv.Itoa(i) }
 
-// chosen is the index of the channel in force, -1 when none can be used.
-func (c Composer) chosen() int {
-	first := -1
+// back is the channel a note goes back to: the Selected one, or else the first that
+// can be written to, or else the first Blocked one. -1 when none can be chosen.
+func (c Composer) back() int {
+	open, blocked := -1, -1
 	for i, ch := range c.Channels {
-		if ch.Disabled {
-			continue
-		}
-		if ch.Selected {
+		switch {
+		case ch.Disabled:
+		case ch.Selected:
 			return i
-		}
-		if first < 0 {
-			first = i
+		case ch.Blocked != "" && blocked < 0:
+			blocked = i
+		case ch.Blocked == "" && open < 0:
+			open = i
 		}
 	}
-	return first
+	if open < 0 {
+		return blocked
+	}
+	return open
+}
+
+// chosen is the index of the channel in force, -1 when there is none: with First it
+// has to be Selected.
+func (c Composer) chosen() int {
+	i := c.back()
+	if c.First != nil && i >= 0 && !c.Channels[i].Selected {
+		return -1
+	}
+	return i
 }
 
 func (c Composer) chosenText() string {
-	i := c.chosen()
+	i := c.back()
 	switch {
 	case i < 0:
 		return ""
@@ -151,8 +196,13 @@ templ ComposerView(c Composer) {
 				@c.Steps
 			</div>
 		}
+		if c.First != nil {
+			<div class="gp-composer-first">
+				@c.First
+			</div>
+		}
 		if len(c.Channels) > 0 || c.Note != nil || c.Tools != nil {
-			<div class="gp-composer-to">
+			<div class="gp-composer-to" data-open?={ c.ChannelsOpen }>
 				if len(c.Channels) > 0 {
 					@composerChannels(c)
 				}
@@ -170,6 +220,16 @@ templ ComposerView(c Composer) {
 			if c.MoreSheet != "" {
 				@IconButton(IconButtonOpts{Icon: IconPlus, Label: c.MoreLabel, Attrs: SheetTarget(c.MoreSheet)})
 			}
+			for i, ch := range c.Channels {
+				if ch.Blocked != "" {
+					<p class="gp-composer-blocked" id={ whyID(c.channelID(i)) } data-gp-for={ strconv.Itoa(i) }>
+						{ ch.Blocked }
+						if ch.Way != nil {
+							<a href={ templ.URL(ch.Way.Href) }>{ ch.Way.Label }</a>
+						}
+					</p>
+				}
+			}
 			@composerForm(c.message(), c.messageID(), &c)
 			if c.Note != nil {
 				@composerForm(*c.Note, c.ID+"-note", nil)
@@ -180,9 +240,9 @@ templ ComposerView(c Composer) {
 
 func whyID(inputID string) string { return inputID + "-why" }
 
-// why ties a disabled channel to the sentence that says why it is off.
+// why ties a channel that cannot be used to the sentence that says why.
 func (ch ComposerChannel) why(inputID string) templ.Attributes {
-	if !ch.Disabled || ch.Reason == "" {
+	if ch.Blocked == "" && (!ch.Disabled || ch.Reason == "") {
 		return nil
 	}
 	return templ.Attributes{"aria-describedby": whyID(inputID)}
@@ -195,22 +255,29 @@ templ composerChannels(c Composer) {
 			<strong>{ c.To }</strong>
 		</span>
 	}
-	if t := c.chosenText(); t != "" {
+	if t := c.chosenText(); t != "" && !c.ChannelsOpen {
 		<button type="button" class="gp-pick" popovertarget={ c.ID + "-channels" } data-gp-chosen={ c.To }>
 			<span>{ t }</span>
 			@Icon(IconDown)
 		</button>
 	}
-	<fieldset class="gp-composer-channels" id={ c.ID + "-channels" } popover="auto" tabindex="-1">
+	<fieldset
+		class="gp-composer-channels"
+		id={ c.ID + "-channels" }
+		if !c.ChannelsOpen {
+			popover="auto"
+			tabindex="-1"
+		}
+	>
 		<legend>{ c.ChannelsLabel }</legend>
 		for i, ch := range c.Channels {
 			<label>
-				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() } disabled?={ ch.Disabled } { ch.why(c.channelID(i))... } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder }/>
+				<input class="gp-sr" id={ c.channelID(i) } type="radio" form={ c.messageID() } name={ c.ChannelName } value={ ch.Value } checked?={ i == c.chosen() && !c.Noting } disabled?={ ch.Disabled } { ch.why(c.channelID(i))... } data-gp-letter?={ ch.Letter } data-gp-placeholder={ ch.Placeholder } data-gp-way={ strconv.Itoa(i) } data-gp-own?={ ch.own() } data-gp-away?={ ch.Away != nil } data-gp-blocked?={ ch.Blocked != "" }/>
 				<span class="gp-chip">{ ch.Label }</span>
 			</label>
 		}
 		for i, ch := range c.Channels {
-			if ch.Disabled && ch.Reason != "" {
+			if ch.Disabled && ch.Reason != "" && ch.Blocked == "" {
 				<p class="gp-composer-why" id={ whyID(c.channelID(i)) }>{ ch.Reason }</p>
 			}
 		}
@@ -219,14 +286,14 @@ templ composerChannels(c Composer) {
 
 templ composerNoteSwitch(c Composer) {
 	<label class="gp-composer-note">
-		if i := c.chosen(); i >= 0 {
-			<input class="gp-sr" id={ c.noteID() } data-gp-note type="radio" form={ c.messageID() } name={ c.ChannelName } value=""/>
+		if c.back() >= 0 {
+			<input class="gp-sr" id={ c.noteID() } data-gp-note type="radio" form={ c.messageID() } name={ c.ChannelName } value="" checked?={ c.Noting }/>
 		} else {
-			<input class="gp-sr" id={ c.noteID() } data-gp-note type="checkbox"/>
+			<input class="gp-sr" id={ c.noteID() } data-gp-note type="checkbox" checked?={ c.Noting }/>
 		}
 		<span class="gp-chip">{ c.NoteLabel }</span>
 	</label>
-	if i := c.chosen(); i >= 0 {
+	if i := c.back(); i >= 0 {
 		<span class="gp-composer-noting">
 			<span>{ c.Note.Label }</span>
 			<button type="button" { check(c.channelID(i))... }>{ c.ReplyLabel }</button>
@@ -262,8 +329,67 @@ templ composerForm(f ComposerForm, id string, message *Composer) {
 					@Icon(IconCheck)
 				}
 			</button>
+			if message != nil {
+				for i, ch := range message.Channels {
+					if ch.own() {
+						@channelBar(ch, strconv.Itoa(i), f.FieldID)
+					}
+				}
+			}
 		</div>
 	</form>
+}
+
+// own: the channel has buttons of its own in place of the form's.
+func (ch ComposerChannel) own() bool { return ch.Submit != "" || ch.Away != nil }
+
+// channelBar is the hint and the buttons of one channel. It stands after the form's
+// own button, which a browser without a script presses on Enter.
+templ channelBar(ch ComposerChannel, way, fieldID string) {
+	if ch.Hint != "" {
+		<small data-gp-for={ way }>{ ch.Hint }</small>
+	}
+	if ch.Submit != "" {
+		<button
+			class="btn"
+			type="submit"
+			data-gp-for={ way }
+			if ch.Away != nil {
+				data-variant="secondary"
+			} else {
+				data-variant="primary"
+			}
+			if ch.SubmitURL != "" {
+				formaction={ ch.SubmitURL }
+			}
+		>
+			<span>{ ch.Submit }</span>
+		</button>
+	}
+	if ch.Away != nil {
+		<a class="btn" data-variant="primary" data-gp-for={ way } href={ templ.URL(ch.Away.Href) } { ch.Away.attrs(fieldID)... }>
+			<span>{ ch.Away.Label }</span>
+		</a>
+	}
+}
+
+// attrs carry the typed text and keep this page open beside a web address; another
+// scheme opens a program and needs no tab.
+func (a ComposerAway) attrs(fieldID string) templ.Attributes {
+	out := templ.Attributes{}
+	if a.TextParam != "" {
+		out["data-gp-carry"], out["data-gp-param"] = fieldID, a.TextParam
+	}
+	if strings.HasPrefix(a.Href, "https://") || strings.HasPrefix(a.Href, "http://") {
+		out["target"], out["rel"] = "_blank", "noopener"
+	}
+	return out
+}
+
+// ChooseChannel is the attributes of a link in Composer.First: it chooses the i-th
+// channel of the Composer with this id and moves to the field.
+func ChooseChannel(composerID string, i int) templ.Attributes {
+	return check(composerID + "-to-" + strconv.Itoa(i))
 }
 
 // InsertText is the attributes that put a ready text into the field with this id,

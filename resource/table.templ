@@ -27,7 +27,7 @@ templ TableView(t TableSpec) {
 							}
 						>
 							if t.list != nil && col.Sortable {
-								@listSortLink(*t.list, col)
+								@listSortLink(*t.list, col, "crm-th-sort")
 							} else {
 								{ col.Label }
 							}

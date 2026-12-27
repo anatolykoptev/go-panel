@@ -40,6 +40,7 @@ type Strings struct {
 	SettingsWaiting    string // aria-label/tooltip of the gear with a badge; one %s (the count)
 	ToggleSidebar      string
 	OpenNavigation     string
+	MainSections       string // aria-label of the phone bar
 	SwitchToLightTheme string // aria-label of the theme toggle while dark
 	SwitchToDarkTheme  string // aria-label of the theme toggle while light
 
@@ -148,6 +149,8 @@ type Strings struct {
 	DeleteRowLabel    func(id string) string      // aria-label of a row's Delete button
 	Deleted           func(label string) string   // "<label> deleted" (toast and dimmed row)
 	SearchPlaceholder func(caption string) string // text-search filter placeholder
+	ApplyFilters      string                      // submit button of the filter bar without script
+	SortLabel         string                      // caption beside the sort links of a list on a phone
 	ViewsLabel        string                      // caption beside the view chips
 	NoResults         string
 	Prev              string

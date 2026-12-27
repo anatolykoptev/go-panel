@@ -230,6 +230,8 @@ on the left, use the right; do not rebuild it.
 | A public registration, invite or magic-link form | `shell.StandalonePage` with templ children | [Public pages](#public-pages) |
 | The product's mark and name in the sidebar header and on the login page | `resource.Config.Brand` (`shell.Brand{Mark, Name}`): mark at 26 px, name at 18 px / 600; unset = the plain title, byte-identical | `shell/brand.go`, `shell/layout.templ` |
 | A sidebar entry, group, live count, role-hidden link | `Resource.Icon` / `Group` / `Badge` / `Visible` / `RequiredRole`; `Panel.AddNav` with `shell.NavItem` for a `MountPage` page; wrap a count in `shell.CachedBadge` | `shell/layout.templ`, `shell/badge.go` |
+| Main pages at the bottom edge of a phone | `shell.NavItem.Bar` = `&shell.NavBar{Label, Icon, Menu}`, up to five entries | [Sidebar and chrome](#sidebar-and-chrome) |
+| A shorter menu for one role | `Panel.SetNavView`; build the page for the rest from `Panel.SessionNav(ctx)` | `resource/nav_view.go` |
 | Rows scoped to a company / city / workspace | `Resource.Scope` (a `tenant.Scope` naming the column) + the panel's `tenant.Resolver`; the value reaches the `Lister` as `ListQuery.Tenant`. Set `Config.TenantAuthorizer` too: the default allows only the built-in global tenant (slug `spb`) and denies every other | `tenant/doc.go`, `resource.Config` |
 | Another language for the chrome and forms | `Config.Strings` (`resource.RussianStrings()`, `DefaultStrings()`), `Config.Locales` | `i18n/`, `locale/` |
 | The same resources as MCP tools | `mcp.Run` (`{name}_list`, `{name}_get`) | `mcp/mcp.go` |
@@ -374,7 +376,9 @@ One GET form holds the search fields and chip groups. The selected chip
 has a checked input and an active label. `AnyOf` filters and computed groups
 with `MultiSelect: true` use checkboxes. Other chip groups use radios.
 Only keys outside those groups travel as hidden fields, including sort and
-page size. Submitting resets the page. Without htmx, use the submit button.
+page size. Submitting resets the page. Every change submits; the submit button shows only
+without script, or when the bar has no `Target`. On a phone the search comes first
+and each chip group is one line that scrolls, opened at the chosen chip.
 
 The form, sort links and pager share the swap target as their htmx sync
 scope. A later request replaces an in-flight request. Sort and page clicks
@@ -575,8 +579,17 @@ content slot; the login page is `shell.LoginPage`, the second factor
   using it panics in `Register`). `Visible` only hides the link; it is never a
   gate.
 - **Profile.** With `BcryptTOTPAuth` the block shows the operator's name (resolve
-  it with `Config.ProfileName`) and role; `Panel.SetProfile` sets `SettingsURL`
+  it with `Config.ProfileName`) and role (worded by `Config.RoleLabel`); `Panel.SetProfile` sets `SettingsURL`
   and `LogoutURL`. With `HMACAuth` it is a bare Sign out link.
+- **Phone bar.** `NavItem.Bar` puts an entry in a row of links at the bottom edge
+  below 768px: icon, short label, the entry's own `Badge`. The sidebar draws the same icon. Off until an item sets
+  it, at most five. It hides while a `SplitView` has an item open and on a page
+  whose content carries `data-gp-fullscreen`. `NavBar.Menu` says that the entry's
+  page leads to everything the sidebar offers: the drawer and its button then go
+  on a phone, so that page must also offer settings and sign-out
+  (`shell.BarOnly()` shows them only while the bar replaces the sidebar).
+- **A shorter menu.** `Panel.SetNavView` reshapes what one session's sidebar draws.
+  It is not a gate: the pages it drops keep their address and their role check.
 - **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
   `sb-t` for light/dark, `Config.Skin` / `Config.Skins` for graphite and iris
   (see [Skins](#skins)).
@@ -703,22 +716,36 @@ height of the window.
   drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +
   Enter sends. A disabled channel says why. A form on its way takes no second
-  submit. In a pane under 30rem high the composer takes its phone form, and scrolls
-  from its bottom when even that does not fit, so the button stays in reach.
+  submit. A submit handler of the page that runs after `admin.js` and cancels the
+  submit has to remove `data-gp-sending` from the form, or the form stays locked. In a
+  pane under 30rem high the composer takes its phone form, and scrolls from its bottom
+  when even that does not fit, so the button stays in reach.
+- **A channel is never a dead control.** One that cannot be used is `Blocked`: it can
+  be chosen, and its reason stands in place of the field with the `Way` out. One that is
+  written to in another program has `Away`: the link takes the typed text along, and
+  `Submit` records that it is done. `Submit` names the target of any channel that is not
+  the usual one. `First` asks for the channel before there is a field, with one button
+  per channel and one of them filled. The typed text survives every change of channel.
 - **Ready texts are inserted, never sent.** `InsertText` puts the text at the cursor
   and keeps the draft.
 - **Phone.** Controls are 44 px high. The row above the field shows the next steps,
   and the channel and tools while the field is in use; Tab reaches both. Chips that do
-  not fit scroll sideways. Of three buttons in a `PaneFoot` the first is full width. A `Sheet`
-  with `Stay` remains open after a choice. A sheet closes when Tab leaves it.
+  not fit scroll sideways. Three buttons in a `PaneFoot` stand under each other. With
+  `ChannelsOpen` a few short channels keep their row there, and the tools beside them
+  are icons. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
+  leaves it.
 - **Text on a tint** uses `--text-on-soft`, not `--text-muted`: the muted grey falls
   below 4.5:1 on `--brand-soft`.
 
 ### Lists on phones, emphasis, chip labels
 
 A list `<table class="crm-table" data-stack="cards">` becomes stacked cards at
-≤767px (each cell prints its `data-label` column header; the header row stays as
-sort links). `Row.Emphasis` bolds a row (unread). `Resource.FilterLabels`
+≤767px (each cell prints its `data-label` column header; the header row goes, and
+its sort links stand above the cards as one line of chips). A list people open every day
+should set `Row.Compact` instead: one or more `InboxRow`s, each a whole-row link
+with a title, one short value at the end and one muted line. The compact form has
+no Edit, Delete or `RowActions`, so offer them on the page it opens.
+`Resource.FilterNote` puts a line between the filters and the rows. `Row.Emphasis` bolds a row (unread). `Resource.FilterLabels`
 separates a filter chip's text from the value it submits.
 
 ### Detail views — `.detail-page` / `.detail-section` / `.detail-items`
