@@ -491,6 +491,10 @@ option, or disable a whole group. `TextareaOpts.Value` is escaped body text.
 All three controls reserve Input's class, id, name, type and value keys.
 Checkbox also owns checked. Use `Attrs` for htmx, ARIA and extra native flags.
 
+A value to hand over, such as a one-time link, stands in a readonly `Input` with a
+`CopyButton`. It says beside itself that the value is copied, or that it is only
+selected where the browser does not let a page copy.
+
 ### Alerts
 
 `Alert` takes an optional title and rich children. The default is a polite

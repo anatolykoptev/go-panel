@@ -1027,6 +1027,9 @@ input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:
 .gp-form-foot :is(.gp-form-actions,.notice){margin:0}
 .gp-form-foot>p{margin:0;font-size:.875rem;line-height:1.25rem;color:var(--text-secondary);text-wrap:balance;overflow-wrap:anywhere}
 .gp-form-foot>p:empty{display:none}
+/* Empty it takes no room, and stays there for a screen reader. */
+.gp-copied{align-self:center;font-size:.875rem;line-height:1.25rem;color:var(--text-secondary)}
+.gp-copied:empty{position:absolute}
 .gp-form-locale-tabs{display:flex;gap:.375rem;margin-bottom:1rem;border-bottom:1px solid var(--pm7-border);padding-bottom:.5rem}
 .gp-form-locale-tab,.gp-form-locale-tab--current{padding:.25rem .625rem;border-radius:.375rem;font-size:.8125rem}
 .gp-form-locale-tab{text-decoration:none;color:var(--pm7-foreground);border:1px solid var(--pm7-border)}
@@ -1634,7 +1637,7 @@ body:has(.gp-split){min-height:0}
 .gp-composer:has([data-gp-own]:checked) form:not([data-note]) .gp-composer-bar>:not([data-gp-for]),
 .gp-composer:has([data-gp-blocked]:checked) :is(.gp-composer-line>form:not([data-note]),.gp-composer-tools){display:none}
 .gp-composer-blocked{padding:.6875rem .875rem;border-radius:.875rem;background:var(--bg-elevated);font-size:.9375rem;line-height:1.375rem;color:var(--text-secondary)}
-.gp-composer-blocked a{font-weight:600;color:var(--brand-text);white-space:nowrap}
+.gp-composer-blocked a,.gp-composer-bar small a{font-weight:600;color:var(--brand-text);white-space:nowrap}
 .gp-composer:has([data-gp-own]:checked) form:not([data-note])>.gp-composer-bar{flex-wrap:wrap}
 .gp-composer-bar small[data-gp-for]{flex-basis:100%;padding-left:.375rem}
 .gp-composer form{min-width:0;margin:0}
@@ -1933,6 +1936,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-composer-blocked a{display:inline-block;margin-block:-.6875rem;padding-block:.6875rem}
 	.gp-composer:has([data-gp-own]:checked) form:not([data-note])>.gp-composer-bar{grid-column:1/-1;gap:.375rem .5rem;padding-top:.375rem}
 	.gp-composer-bar small[data-gp-for]{padding-left:.9375rem;font-size:.8125rem;line-height:1.125rem}
+	.gp-composer-bar small a{display:inline-block;margin-block:-.8125rem;padding-block:.8125rem}
 	.gp-composer-bar .btn[data-gp-for]{flex:1 0 auto;min-height:2.75rem}
 }
 @container gp-split (height<16rem){

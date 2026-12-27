@@ -1,6 +1,7 @@
 package components
 
 import (
+	"cmp"
 	"maps"
 	"strconv"
 	"strings"
@@ -117,4 +118,24 @@ func textareaValue(value string) string {
 		return "\n" + value
 	}
 	return value
+}
+
+// CopyButtonOpts declares one CopyButton.
+type CopyButtonOpts struct {
+	// Field is the id of the field whose value is copied, a readonly Input as a rule.
+	Field, Label string
+	Variant      Variant
+	// Copied stands beside the button after a press. Selected stands there when the
+	// browser does not let the page copy, as on plain http: the value is selected then.
+	// Empty means the English default.
+	Copied, Selected string
+}
+
+// CopyButton copies a value to hand over, such as a one-time link. The line that says
+// what came of it is there before the press, so a screen reader hears it change.
+templ CopyButton(o CopyButtonOpts) {
+	@Button(ButtonOpts{Variant: o.Variant, Attrs: templ.Attributes{"data-gp-copy": o.Field}}) {
+		{ o.Label }
+	}
+	<span class="gp-copied" role="status" data-copied={ cmp.Or(o.Copied, "Copied") } data-selected={ cmp.Or(o.Selected, "Selected. Copy it from the field.") }></span>
 }

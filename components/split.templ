@@ -402,12 +402,16 @@ templ Checklist(items []CheckItem, labels StepperLabels) {
 	</ol>
 }
 
-// TextLink is a word and where it leads. Without an Href it is plain text.
-type TextLink struct{ Label, Href string }
+// TextLink is a word and where it leads. Without an Href it is plain text. Attrs are
+// for the link alone, such as OpenInSheet.
+type TextLink struct {
+	Label, Href string
+	Attrs       templ.Attributes
+}
 
 templ textLink(l TextLink) {
 	if l.Href != "" {
-		<a href={ l.Href }>{ l.Label }</a>
+		<a href={ l.Href } { l.Attrs... }>{ l.Label }</a>
 	} else {
 		<span>{ l.Label }</span>
 	}

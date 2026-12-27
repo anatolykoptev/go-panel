@@ -46,7 +46,8 @@ type ComposerChannel struct {
 	Way     *TextLink
 	// Submit, when set, gives the channel a button of its own, so that a message does
 	// not go somewhere else by habit; on a phone it is a word as well. SubmitURL
-	// posts the form to another address. Hint is the line beside the button.
+	// posts the form to another address. Hint is the line beside the button; Way, when
+	// there is a better way than this one, ends it.
 	Submit, Hint, SubmitURL string
 	// Away is for a channel that is written to in another program: its link is the
 	// main button, and Submit, a quieter one, says that it is done. Enter only breaks
@@ -234,7 +235,7 @@ templ ComposerView(c Composer) {
 					<p class="gp-composer-blocked" id={ whyID(c.channelID(i)) } data-gp-for={ strconv.Itoa(i) }>
 						{ ch.Blocked }
 						if ch.Way != nil {
-							<a href={ templ.URL(ch.Way.Href) }>{ ch.Way.Label }</a>
+							@textLink(*ch.Way)
 						}
 					</p>
 				}
@@ -356,7 +357,12 @@ func (ch ComposerChannel) own() bool { return ch.Submit != "" || ch.Away != nil 
 // own button, which a browser without a script presses on Enter.
 templ channelBar(ch ComposerChannel, way, fieldID string) {
 	if ch.Hint != "" {
-		<small data-gp-for={ way }>{ ch.Hint }</small>
+		<small data-gp-for={ way }>
+			{ ch.Hint }
+			if ch.Way != nil {
+				@textLink(*ch.Way)
+			}
+		</small>
 	}
 	if ch.Submit != "" {
 		<button

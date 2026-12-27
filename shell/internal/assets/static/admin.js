@@ -122,6 +122,21 @@
     }
   });
 
+  // components.CopyButton. The value is selected only when the page may not copy it, so
+  // that the focus stays on the button otherwise.
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('[data-gp-copy]');
+    var field=btn&&document.getElementById(btn.getAttribute('data-gp-copy'));
+    if(!field) return;
+    var said=btn.nextElementSibling, can=navigator.clipboard;
+    said.textContent='';
+    (can?can.writeText(field.value):Promise.reject()).then(function(){
+      said.textContent=said.dataset.copied;
+    },function(){
+      field.focus(); field.select(); said.textContent=said.dataset.selected;
+    });
+  });
+
   // Stage select delegation — CSP-compliant replacement for inline
   // onchange="fetch(...)" on the grant-detail Stage dropdown. Select must
   // carry data-grant-stage-id="<id>".
