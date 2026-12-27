@@ -1036,8 +1036,19 @@ input.pm7-input:focus-visible,select.pm7-input:focus-visible,textarea.pm7-input:
 .gp-form-label{display:block;font-size:.875rem;color:var(--pm7-muted-foreground);margin-bottom:.375rem}
 .gp-form-required{color:var(--negative);margin-left:.125rem}
 .gp-form-locale-badge{margin-left:.375rem;padding:.0625rem .3125rem;border-radius:.25rem;font-size:.6875rem;font-weight:600;letter-spacing:.03em;background:var(--pm7-muted);color:var(--pm7-muted-foreground)}
-textarea.gp-form-textarea{resize:vertical}
+textarea.gp-form-textarea{min-height:7.125rem;resize:vertical}
 textarea.gp-form-json{resize:vertical;font-family:var(--font-mono);font-size:.8125rem}
+/* A field of a form is as wide as its column and as high as the skin's buttons
+   (--field-height), 44 px where a finger presses it; 16 px text keeps iOS from zooming in.
+   Basecoat sizes a textarea by its text; here its rows count. The width weighs nothing,
+   so that any rule of a consumer beats it; an input has its width from Basecoat. */
+:where(.gp-form-field,.gp-set-field,.field:not([data-orientation=horizontal])) :where(select.select){width:100%}
+:is(.gp-form-field,.gp-set-field,.field) :is(input.input:not([type=checkbox],[type=radio]),select.select):not(.input-group>*){min-height:var(--field-height)}
+:is(.gp-form-field,.gp-set-field,.field) textarea.textarea{field-sizing:fixed}
+@media(max-width:767px),(pointer:coarse){
+	:is(.gp-form-field,.gp-set-field,.field) :is(input.input:not([type=checkbox],[type=radio]),select.select):not(.input-group>*){min-height:2.75rem;font-size:1rem}
+	:is(.gp-form-field,.gp-set-field,.field) textarea.textarea:not(.gp-form-json){font-size:1rem}
+}
 .gp-form-check{display:flex;align-items:center;gap:.5rem;cursor:pointer}
 .gp-form-check-label{font-size:.875rem;color:var(--pm7-foreground)}
 .gp-form-error{margin-top:.25rem;font-size:.75rem;color:var(--negative)}

@@ -51,7 +51,7 @@ login and MFA link `tokens.css` first:
 @layer properties, theme, base, components, utilities, gp-compat, gp-tokens;
 ```
 
-Only custom properties are layered. `gp-tokens` is `tokens.css` and the skins' token
+Custom properties are layered, and one rule. `gp-tokens` is `tokens.css` and the skins' token
 blocks; `gp-compat` is the `--pm7-*` blocks of `pm7.css`, below the tokens (an unlayered
 variable block would beat them); `theme`, `base`, `components` and `utilities` are
 Basecoat's. Every rule but one stays unlayered: `gp.css`, `brand.css`, `login.css`, the skins'
@@ -535,6 +535,11 @@ checkbox must be checked. Basecoat owns its checked colours.
 Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
+
+In a form (a generated one, `components.Field`, the password page) a field is as wide
+as its column and as high as the skin's buttons (`--field-height`), 44px with 16px text
+at ≤767px or under a finger. A textarea keeps its `rows`. In a filter, a table or a
+composer a control keeps the size that place gives it.
 
 ### Public pages
 
