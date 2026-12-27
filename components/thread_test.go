@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
+
 	"github.com/anatolykoptev/go-panel/components"
 )
 
@@ -149,5 +151,34 @@ func TestThread_LinesAreARefresh(t *testing.T) {
 	}
 	if strings.Contains(lines, "other") {
 		t.Errorf("a caller's attribute replaced an owned one:\n%s", lines)
+	}
+}
+
+// TestPinnedLines: a pinned line leads to where it stands, and an empty strip stays
+// in the page with its id, so that a refresh can fill it.
+//
+// Falsification: drop href from gp-pin; return nothing for no lines; draw More
+// without looking at Rest; leave Rest out.
+func TestPinnedLines(t *testing.T) {
+	html := render(t, components.PinnedLines(components.PinnedLinesOpts{ID: "pins", Label: "Unanswered, above:", More: "and 1 more", Rest: []components.PinnedLine{{Body: "third", Href: "#line-1"}}, Lines: []components.PinnedLine{
+		{Author: "Dana", Time: "3 Dec", Body: "first <b>", Href: "/talks/7?before=x#line-4"},
+		{Body: "second", Href: "/talks/7?before=y#line-2"},
+	}}))
+	at := 0
+	for _, want := range []string{`id="pins"`, `href="/talks/7?before=x#line-4"`, "Unanswered, above:", "Dana", "3 Dec", "first &lt;b&gt;", `href="/talks/7?before=y#line-2"`, "second", "<summary>and 1 more</summary>", `href="#line-1"`, "third"} {
+		i := strings.Index(html[at:], want)
+		if i < 0 {
+			t.Fatalf("%q is missing or out of order in:\n%s", want, html)
+		}
+		at += i
+	}
+	empty := render(t, components.PinnedLines(components.PinnedLinesOpts{ID: "pins", Label: "Unanswered, above:", More: "and 1 more", Attrs: templ.Attributes{"hx-swap-oob": "true"}}))
+	if !strings.Contains(empty, `id="pins"`) || !strings.Contains(empty, `hx-swap-oob="true"`) {
+		t.Errorf("a refresh cannot fill the empty strip: %s", empty)
+	}
+	for _, not := range []string{"Unanswered", "and 1 more", "<a"} {
+		if strings.Contains(empty, not) {
+			t.Errorf("the empty strip says %q: %s", not, empty)
+		}
 	}
 }

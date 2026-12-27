@@ -76,6 +76,10 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 	if !strings.Contains(open, "<p data-strong> 12 January – 11 February, 240</p>") {
 		t.Error("no strong line in an offer")
 	}
+	pinned := inboxGet(t, "/admin/inbox/?c=1&show=pinned")
+	if !strings.Contains(pinned, `class="gp-pin" href="#line-place"`) || !strings.Contains(pinned, `id="line-place"`) || strings.Contains(open, `class="gp-pin"`) {
+		t.Error("a pinned question leads nowhere, or is pinned without being asked for")
+	}
 	if strings.Count(open, `data-gp-opens="do"`) != 3 || !strings.Contains(open, `<dialog class="gp-sheet" id="do"`) {
 		t.Error("the task form does not open from the menu, the steps and the checklist")
 	}

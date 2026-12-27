@@ -41,6 +41,8 @@ type inboxData struct {
 	// Strip shows the question asked after a message has been sent, Failed a message
 	// that did not leave.
 	Strip, Failed bool
+	// Pinned shows older questions over the thread.
+	Pinned bool
 	// Closed shows what stands in place of the composer when nobody can be written to.
 	Closed bool
 	// Channels shows channels that differ: one that cannot be used, one with a button
@@ -61,7 +63,7 @@ func mountInbox(p *resource.Panel) {
 		Path: "inbox",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			q := r.URL.Query()
-			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to")}
+			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to"), Pinned: q.Get("show") == "pinned"}
 			if err := p.RenderPage(w, r, "Inbox", "inbox", Inbox(d)); err != nil {
 				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}
@@ -133,6 +135,17 @@ func (t inboxTask) titleInput() components.InputOpts {
 	return o
 }
 
+// inboxPins are the questions further up; each leads to the line with the same ID.
+func inboxPins(d inboxData) components.PinnedLinesOpts {
+	o := components.PinnedLinesOpts{ID: "pins", Label: "Unanswered, above:"}
+	if d.Pinned {
+		o.Lines = []components.PinnedLine{{Author: inboxCustomer, Time: "25 Nov", Body: "We would like one more place for the holidays. Where?", Href: "#line-place"}}
+		o.Rest = []components.PinnedLine{{Author: inboxCustomer, Time: "24 Nov", Body: "The invoice is paid. Please send the papers to this address.", Href: "#line-papers"}}
+		o.More = "and 1 more"
+	}
+	return o
+}
+
 func inboxRows(d inboxData) []components.InboxRow {
 	open := inboxPath + "?c=1"
 	return []components.InboxRow{
@@ -147,11 +160,11 @@ func inboxRows(d inboxData) []components.InboxRow {
 func inboxThread(d inboxData) components.Thread {
 	lines := []components.ThreadLine{
 		{Kind: components.LineDay, Body: "24 November"},
-		{Author: inboxCustomer, Via: inboxEmail, Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
+		{ID: "line-papers", Author: inboxCustomer, Via: inboxEmail, Title: "Closing papers", Body: "The invoice is paid. Please send the papers to this address.", Links: []components.TextLink{{Label: "Payment order 118.pdf", Href: "#"}}, Time: "11:05", DateTime: "2026-11-24T11:05"},
 		{Kind: components.LineEvent, Body: "Payment recorded: 180", Href: "#"},
 		{Kind: components.LineEvent, Body: "Live: Pottery classes, place 5, 14 December – 14 January", Href: "#"},
 		{Kind: components.LineDay, Body: "25 November"},
-		{Author: inboxCustomer, Via: inboxPortal, Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
+		{ID: "line-place", Author: inboxCustomer, Via: inboxPortal, Body: "We would like one more place for the holidays. Where?", Time: "17:40"},
 		{Side: components.SideOurs, Author: inboxAgent, Via: inboxPortal, Body: "The second place in Where to go with children is free. Families read it.", Time: "17:52", State: "Read"},
 		{Side: components.SideNote, Author: inboxAgent, Via: "Note, not sent", Body: "They paid monthly in autumn.", Time: "17:55"},
 		{Kind: components.LineEvent, Body: "Stage: Understood"},

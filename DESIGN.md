@@ -712,6 +712,10 @@ height of the window.
   thread is laid out from its bottom, so it opens at the newest line. It is a
   `role="log"`: after a refresh a screen reader hears only the lines that are new.
   Every line also says whose it is in hidden text; `Thread.Labels` translates it.
+- **Pinned lines.** `PinnedLines` stands between the head and the thread for the rare
+  line that matters and is further up than the page shows. One or two, two rows of
+  text each, one row on a phone; the rest open under a count. The link goes to the
+  line's own id, which the thread outlines. Empty, the strip takes no room.
 - **Composer.** Each row is a slot (`Strip`, `Steps`, channels, `Subject`, `Tools`),
   drawn only when given. Enter sends and Shift+Enter breaks the line where there is a
   mouse; on a touch screen Enter breaks the line; in a `Letter` channel Ctrl or Cmd +

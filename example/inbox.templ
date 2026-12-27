@@ -45,6 +45,7 @@ templ InboxTalk(d inboxData) {
 		@components.PostButton(components.PostButtonOpts{Label: "No answer needed", Variant: components.VariantSecondary, Size: components.SizeSm, Post: d.post(inboxSendPath), Attrs: components.At(components.PaneSeveral)})
 		@components.IconButton(components.IconButtonOpts{Icon: components.IconPhone, Label: "Call", Href: inboxCall, Attrs: components.At(components.PaneOne)})
 	}
+	@components.PinnedLines(inboxPins(d))
 	@components.ThreadView(inboxThread(d))
 	if d.Closed {
 		@components.PaneFoot("This customer left no way to answer here.") {

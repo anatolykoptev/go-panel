@@ -1506,6 +1506,20 @@ body:has(.gp-split){min-height:0}
 .gp-thread:focus-visible{outline-offset:-2px}
 .gp-thread-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .gp-line{display:flex;flex-direction:column;align-items:flex-start;align-self:flex-start;max-width:84%;margin-top:.25rem}
+.gp-line:target{scroll-margin-top:2.5rem}
+.gp-line:target>.gp-bubble{outline:2px solid var(--brand-text);outline-offset:2px}
+/* Lines pinned over it (components.PinnedLines): the text takes a row of its own. */
+.gp-pins{flex:none;border-bottom:1px solid var(--border);font-size:.8125rem;line-height:1.1875rem;color:var(--text-secondary)}
+.gp-pins:not(:has(.gp-pin)){display:none}
+.gp-pin{display:flex;flex-wrap:wrap;column-gap:.375rem;padding:.5rem 1.25rem;color:inherit}
+.gp-pin+.gp-pin{border-top:1px solid var(--border)}
+.gp-pin:hover{background:var(--bg-elevated)}
+.gp-pin:focus-visible{outline-offset:-2px}
+.gp-pin b{font-weight:600;color:var(--text-primary)}
+.gp-pin-text{flex:1 0 100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:.875rem;color:var(--text-primary);overflow-wrap:anywhere}
+.gp-pins details{max-height:12rem;overflow-y:auto;border-top:1px solid var(--border)}
+.gp-pins summary{padding:.375rem 1.25rem;cursor:pointer}
+.gp-pins details>.gp-pin{border-top:1px solid var(--border)}
 .gp-line:is([data-side=ours],[data-side=note]){align-items:flex-end;align-self:flex-end}
 .gp-line[data-first]{margin-top:.75rem}
 :is(.gp-line-day,.gp-line-event)+.gp-line[data-first]{margin-top:.375rem}
@@ -1760,6 +1774,13 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-pane-actions span{display:none}
 	.gp-pane-actions small{display:block;overflow:hidden;max-width:100%;font-size:.75rem;line-height:.875rem;color:var(--text-primary);text-overflow:ellipsis;white-space:nowrap}
 	.gp-thread{padding:.25rem 1rem .75rem}
+	.gp-pins{font-size:.9375rem;line-height:1.25rem}
+	.gp-pin{flex-wrap:nowrap;align-items:center;min-height:2.75rem;padding:0 1rem}
+	.gp-pin b{display:none}
+	.gp-pin>:is(span:first-child,time){flex:none}
+	.gp-pin time{order:1}
+	.gp-pin-text{flex:1 1 0;min-width:0;display:block;font-size:inherit;text-overflow:ellipsis;white-space:nowrap}
+	.gp-pins summary{min-height:2.75rem;padding:.75rem 1rem}
 	.gp-line{max-width:90%}
 	.gp-line[data-side=ours]{max-width:84%}
 	.gp-bubble{border-radius:1.125rem;font-size:1rem}
