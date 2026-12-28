@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.13](https://github.com/anatolykoptev/go-panel/compare/v0.25.12...v0.25.13) (2026-12-28)
+
+
+### Added
+
+* **components:** open inbox actions and forms in the customer pane ([#340](https://github.com/anatolykoptev/go-panel/issues/340)) ([e8deed9](https://github.com/anatolykoptev/go-panel/commit/e8deed93806f3093acb850c72ad9687f469cfc64))
+
 ## [0.25.12](https://github.com/anatolykoptev/go-panel/compare/v0.25.11...v0.25.12) (2026-12-27)
 
 
