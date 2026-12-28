@@ -751,7 +751,12 @@ height of the window.
   conversation visible. With room for two the conversation stays next to the
   form, and with room for one the form gets the screen. Back returns focus to
   the opening control. The view change keeps the conversation and its draft
-  mounted. Form links still work as separate pages without JavaScript.
+  mounted. Switching forms keeps unsent edits with each form link on this
+  page. An accepted submission clears that draft. Reloading the page or
+  navigating to a different customer ends the lifetime of these drafts.
+  Include every sheet addressed by a split control in `AsideViews`.
+  Menu buttons in this mode need JavaScript. Form links still work as
+  separate pages without it.
   Keep this option empty for native popovers and modal forms. Compare
   `/admin/inbox/?c=1&show=aside` with `/admin/inbox/?c=1` in the example.
 - **Form rows.** In the aside, use `Field` with `Input`, `Select` or `Textarea`.

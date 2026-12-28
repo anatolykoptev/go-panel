@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -99,6 +100,19 @@ func TestInbox_WorkInPlace(t *testing.T) {
 		!strings.Contains(aside, `<section class="gp-sheet" id="do"`) || strings.Contains(aside, "<dialog") ||
 		strings.Contains(aside, "popovertarget=") || strings.Count(html, `data-gp-opens="do"`) != 5 {
 		t.Error("the controls and forms must share the customer pane and keep all five entry points")
+	}
+	// A button cannot fall back to a page like a link. It must address one
+	// of the sheets actually supplied by this split, even in nested menus.
+	buttons := regexp.MustCompile(`<[^>]+ data-gp-view\b[^>]*>`).FindAllString(html, -1)
+	if len(buttons) == 0 {
+		t.Fatal("no menu controls in the split")
+	}
+	target := regexp.MustCompile(` aria-controls="([^"]+)"`)
+	for _, button := range buttons {
+		match := target.FindStringSubmatch(button)
+		if len(match) != 2 || strings.Count(aside, `<section class="gp-sheet" id="`+match[1]+`"`) != 1 {
+			t.Errorf("missing or ambiguous side view for %s", button)
+		}
 	}
 }
 

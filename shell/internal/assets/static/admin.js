@@ -819,11 +819,21 @@
         // A menu can point to a section of the customer pane itself. Return
         // its body before following the fragment, without an empty Back step.
         e.preventDefault();
-        if(!asideOpen()){opened=true; opener=paneSource;}
-        revealPane(null);
-        location.replace(l.hash);
-        to.focus({preventScroll:true});
-        to.scrollIntoView({block:'start'});
+        var visit=function(){
+          location.replace(l.hash);
+          to.focus({preventScroll:true});
+          to.scrollIntoView({block:'start'});
+        };
+        if(asideOpen()&&history.state&&history.state.gpView){
+          // The previous entry is the customer pane already. Move that
+          // entry to the section rather than stacking the same pane twice.
+          window.addEventListener('popstate',visit,{once:true});
+          leavePane();
+        }else{
+          if(!asideOpen()){opened=true; opener=paneSource;}
+          revealPane(null);
+          visit();
+        }
         return;
       }
       if(to&&to.closest('.gp-split-aside')&&!asideOpen()){ opened=true; opener=l; }
@@ -877,7 +887,10 @@
     if(!last) paneSource=link||document.activeElement;
     // Changing tools in the same column does not make the operator step
     // through every tool to get back to the conversation.
-    history[last?'replaceState':'pushState']({gpView:s.id},'');
+    // A reload keeps the entry but drops the pane's in-memory nodes.
+    // Reuse that entry or Back would immediately reveal the same form.
+    var reuse=last||history.state&&paneByID(history.state.gpView);
+    history[reuse?'replaceState':'pushState']({gpView:s.id},'');
     revealPane(s);
   }
   function leavePane(field){
@@ -994,9 +1007,14 @@
     else if(l){
       // The form in it is on its way: show that one, a fresh one would take its place.
       var s=document.getElementById(l.getAttribute('data-gp-opens'));
-      if(s.querySelector('form[data-gp-sending]')||(s.gpEdited&&s.gpPage===l.href&&!s.contains(l))){
+      var keep=s.querySelector('form[data-gp-sending]')||(s.gpEdited&&s.gpPage===l.href&&!s.contains(l));
+      var draft=!keep&&s.gpDrafts&&s.gpDrafts.get(l.href);
+      if(keep||draft){
         e.preventDefault(); e.stopImmediatePropagation();
+        if(window.htmx&&s.hasAttribute('data-gp-pane')) htmx.trigger(s,'htmx:abort');
+        if(draft) restoreDraft(s,l,draft);
         showForm(s,l);
+        if(draft) s.scrollTop=draft.top;
       }
     }
   },true);
@@ -1004,6 +1022,24 @@
     var s=e.target.closest('[data-gp-pane][data-gp-form]');
     if(s) s.gpEdited=true;
   });
+  // Several links can share one form pane. Park edited nodes only as
+  // another page arrives. Keep their controls and listeners, not a second
+  // copy of their values in storage or history. Only one set of ids is live.
+  function keepDraft(s){
+    if(!s.gpEdited||!s.gpPage) return;
+    var body=s.querySelector('.gp-sheet-body'), nodes=document.createDocumentFragment();
+    if(!s.gpDrafts) s.gpDrafts=new Map();
+    s.gpDrafts.set(s.gpPage,{nodes:nodes,top:s.scrollTop,title:s.getAttribute('aria-label')});
+    while(body.firstChild) nodes.appendChild(body.firstChild);
+  }
+  function restoreDraft(s,l,saved){
+    keepDraft(s);
+    s.gpDrafts.delete(l.href);
+    s.querySelector('.gp-sheet-body').replaceChildren(saved.nodes);
+    s.gpPage=l.href;
+    s.gpEdited=true;
+    formTitle(s,saved.title);
+  }
   function showForm(s,link){
     if(s.hasAttribute('data-gp-pane')) enterPane(s,link);
     else if(!s.open){ if(link) focusOpener(link); s.showModal(); }
@@ -1046,7 +1082,14 @@
     if(formSheet(e.target)) setTimeout(function(){e.target.querySelectorAll(readable).forEach(readout);});
   });
   document.addEventListener('htmx:beforeSwap',function(e){
-    if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
+    var s=formSheet(e.detail.target);
+    if(!s) return;
+    if(e.detail.xhr.status===422){ e.detail.shouldSwap=true; e.detail.isError=false; }
+    var el=formOpener(e);
+    if(!el||!s.hasAttribute('data-gp-pane')||!e.detail.shouldSwap) return;
+    if(s.gpBaseTitle===undefined) s.gpBaseTitle=s.getAttribute('aria-label');
+    if(s.querySelector('form[data-gp-sending]')) e.detail.shouldSwap=false;
+    else if(s.gpPage!==el.href) keepDraft(s);
   });
   // The dialog gives the focus back to what had it, so that has to be a control that
   // is still there: the opener, or what opened the menu it stands in.
@@ -1058,12 +1101,15 @@
       return document.activeElement===b;
     });
   }
+  function formTitle(s,fallback){
+    var h=s.querySelector('.gp-sheet-body h2'), title=h?h.textContent:fallback;
+    if(title!=null){ s.querySelector('.gp-sheet-head h2').textContent=title; s.setAttribute('aria-label',title); }
+  }
   document.addEventListener('htmx:afterSwap',function(e){
     var s=formSheet(e.target), el=formOpener(e);
     if(!s) return;
     s.querySelectorAll(readable).forEach(readout);
-    var h=s.querySelector('.gp-sheet-body h2');
-    if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
+    formTitle(s,el&&s.gpBaseTitle);
     if(el){
       s.gpEdited=false;
       showForm(s,el);
@@ -1080,6 +1126,8 @@
       if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if((s.open||sent)&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
       // A refusal of the whole form can stand under the foot or above what shows.
       var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
+      // Validation, recalculation and a refused submission all keep the draft.
+      if(sent&&!bad&&!why&&e.detail.xhr.status<300) s.gpEdited=false;
       if(why) why.scrollIntoView({block:'nearest'});
     }
   });
