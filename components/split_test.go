@@ -34,7 +34,8 @@ func TestSplitView_AsideViews(t *testing.T) {
 	}
 	aside, _, _ := strings.Cut(html, "</aside>")
 	_, aside, _ = strings.Cut(aside, `id="gp-aside"`)
-	for _, want := range []string{`href="/edit"`, `hx-get="/edit"`, `<section class="gp-sheet" id="edit"`, "data-gp-form", "data-gp-close", "data-gp-unsent", "data-gp-signed-out"} {
+	// The opening request must sync on the pane so Back can cancel it without aborting a submit.
+	for _, want := range []string{`href="/edit"`, `hx-get="/edit"`, `hx-sync="#edit:replace"`, `<section class="gp-sheet" id="edit"`, "data-gp-form", "data-gp-close", "data-gp-unsent", "data-gp-signed-out"} {
 		if !strings.Contains(aside, want) {
 			t.Errorf("missing %s in aside", want)
 		}

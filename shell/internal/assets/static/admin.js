@@ -856,9 +856,15 @@
   function revealPane(next){
     var last=currentPane();
     if(last===next) return;
+    // OpenInSheet syncs the opening GET on the pane. Leaving its menu
+    // cancels that read, so a late response cannot undo Back. Submissions
+    // sync on their own form and must still report their outcome.
+    var aside=(next||last).parentNode;
+    if(window.htmx) aside.querySelectorAll(':scope>[data-gp-pane][data-gp-form]').forEach(function(s){
+      if(s!==next) htmx.trigger(s,'htmx:abort');
+    });
     if(last) last.hidden=true;
     if(next) next.hidden=false;
-    var aside=(next||last).parentNode;
     aside.setAttribute('data-gp-motion',next?'forward':'back');
     var focus=next||paneReturn||paneSource;
     if(!next) paneReturn=paneSource=null;
