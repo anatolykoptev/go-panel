@@ -2094,6 +2094,11 @@ html:has(.gp-sheet[open]){overflow:hidden}
 @container gp-split (min-width:62rem){
 	.gp-split-panes:has(>.gp-split-aside>[data-gp-pane][data-gp-form]:not([hidden])){grid-template-columns:clamp(16rem,27cqi,20.5rem) minmax(0,1fr) clamp(20rem,32cqi,24rem)}
 }
+/* A tiny global transition duration still delays inherited visibility by
+   one frame per descendant. Back must remove old actions from hit testing. */
+@media(prefers-reduced-motion:reduce){
+	.gp-split-panes *{transition-property:none}
+}
 @media(prefers-reduced-motion:no-preference){
 	.gp-split-aside[data-gp-motion=forward]>[data-gp-pane]:not([hidden]){animation:gp-view-in .2s cubic-bezier(.22,.68,.26,1)}
 	.gp-split-aside[data-gp-motion=back]>.gp-pane-body{animation:gp-view-out .18s ease-out}

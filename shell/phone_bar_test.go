@@ -146,6 +146,12 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		}
 	}
 	// Both directions of travel must honour reduced motion.
+	// A short transition on inherited visibility still leaves descendants
+	// clickable for a frame per level after Back.
+	reduced := regexp.MustCompile(`@media\s*\(prefers-reduced-motion:reduce\)\s*\{\s*\.gp-split-panes \*\{transition-property:none\}`)
+	if !reduced.MatchString(css) {
+		t.Error("reduced motion must hide inactive pane actions immediately")
+	}
 	for _, name := range []string{"gp-view-in", "gp-view-out"} {
 		guarded := regexp.MustCompile(`@media\s*\(prefers-reduced-motion:no-preference\)\s*\{(?:[^{}]|\{[^{}]*\})*\{[^{}]*animation:` + name + `\b`)
 		if !guarded.MatchString(css) || strings.Count(css, "animation:"+name) != 1 {
