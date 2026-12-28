@@ -36,7 +36,8 @@ type ThreadLine struct {
 	// know before believing the line ("Sender not confirmed").
 	Warn string
 	// Title is an optional first line in bold (a subject). Body is plain text; line
-	// breaks are kept. Links stand under it.
+	// breaks are kept. Links stand under it. On a LineEvent with no Href
+	// they form a disclosure, with Body as its summary.
 	Title, Body string
 	Links       []TextLink
 	// Href, on a LineEvent, leads to what it is about.
@@ -223,7 +224,18 @@ templ threadLineView(l threadLine, labels ThreadLabels) {
 					id={ l.ID }
 				}
 			>
-				@textLink(TextLink{Label: l.Body, Href: l.Href})
+				if l.Href == "" && len(l.Links) > 0 {
+					<details>
+						<summary>{ l.Body }</summary>
+						<ul>
+							for _, link := range l.Links {
+								<li>@textLink(link)</li>
+							}
+						</ul>
+					</details>
+				} else {
+					@textLink(TextLink{Label: l.Body, Href: l.Href})
+				}
 				@lineActions(l.Actions)
 			</li>
 		default:

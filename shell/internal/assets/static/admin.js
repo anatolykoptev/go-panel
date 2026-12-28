@@ -815,6 +815,27 @@
     if(!l||e.metaKey||e.ctrlKey) return;
     if(l.hash!=='#gp-main'){
       var to=document.getElementById(l.hash.slice(1));
+      if(to&&to.closest('.gp-split-aside')&&l.closest('[data-gp-pane]')){
+        // A menu can point to a section of the customer pane itself. Return
+        // its body before following the fragment, without an empty Back step.
+        e.preventDefault();
+        var visit=function(){
+          location.replace(l.hash);
+          to.focus({preventScroll:true});
+          to.scrollIntoView({block:'start'});
+        };
+        if(asideOpen()&&history.state&&history.state.gpView){
+          // The previous entry is the customer pane already. Move that
+          // entry to the section rather than stacking the same pane twice.
+          window.addEventListener('popstate',visit,{once:true});
+          leavePane();
+        }else{
+          if(!asideOpen()){opened=true; opener=paneSource;}
+          revealPane(null);
+          visit();
+        }
+        return;
+      }
       if(to&&to.closest('.gp-split-aside')&&!asideOpen()){ opened=true; opener=l; }
       return;
     }
@@ -830,7 +851,64 @@
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open,.gp-sheet[open]')) closeAside();
+    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector(':popover-open,.gp-sheet[open],[data-gp-lookup][data-gp-open]')) return;
+    if(currentPane()) leavePane(); else if(asideOpen()) closeAside();
+  });
+
+  // Inline sheets share the aside. Keep the original nodes (including both
+  // scroll positions and the composer) and put only a view id in history.
+  var paneSource=null, paneReturn=null;
+  function currentPane(){return document.querySelector('.gp-split-aside>[data-gp-pane]:not([hidden])');}
+  function paneByID(id){
+    var p=id&&document.getElementById(id);
+    return p&&p.matches('.gp-split-aside>[data-gp-pane]')?p:null;
+  }
+  function revealPane(next){
+    var last=currentPane();
+    if(last===next) return;
+    // OpenInSheet syncs the opening GET on the pane. Leaving its menu
+    // cancels that read, so a late response cannot undo Back. Submissions
+    // sync on their own form and must still report their outcome.
+    var aside=(next||last).parentNode;
+    if(window.htmx) aside.querySelectorAll(':scope>[data-gp-pane][data-gp-form]').forEach(function(s){
+      if(s!==next) htmx.trigger(s,'htmx:abort');
+    });
+    if(last) last.hidden=true;
+    if(next) next.hidden=false;
+    aside.setAttribute('data-gp-motion',next?'forward':'back');
+    var focus=next||paneReturn||paneSource;
+    if(!next) paneReturn=paneSource=null;
+    if(focus&&!focus.isConnected) focus=twin(called(focus));
+    if(focus) focus.focus({preventScroll:true});
+  }
+  function enterPane(s,link){
+    var last=currentPane();
+    if(last===s) return;
+    if(!last) paneSource=link||document.activeElement;
+    // Changing tools in the same column does not make the operator step
+    // through every tool to get back to the conversation.
+    // A reload keeps the entry but drops the pane's in-memory nodes.
+    // Reuse that entry or Back would immediately reveal the same form.
+    var reuse=last||history.state&&paneByID(history.state.gpView);
+    history[reuse?'replaceState':'pushState']({gpView:s.id},'');
+    revealPane(s);
+  }
+  function leavePane(field){
+    if(!currentPane()) return;
+    paneReturn=field||null;
+    if(history.state&&history.state.gpView) history.back(); else revealPane(null);
+  }
+  window.addEventListener('popstate',function(e){
+    var to=paneByID(e.state&&e.state.gpView);
+    if(to&&to.hasAttribute('data-gp-form')&&!to.gpPage) to=null;
+    if(!to&&!currentPane()) return;
+    var f=paneReturn;
+    revealPane(to);
+    if(!to&&f&&asideOpen()) returnToMain(f);
+  });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-gp-view]'), to=b&&paneByID(b.getAttribute('aria-controls'));
+    if(to) enterPane(to,b);
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
@@ -917,21 +995,55 @@
     if(s&&!(phone.matches&&s.hasAttribute('data-gp-stay'))) closeSheet(e.target);
   });
 
-  // OpenInSheet: a link whose page opens in a modal sheet. The sheet shows once the
+  // OpenInSheet: a link whose page opens in a form. The sheet shows once the
   // form is in it; what cannot be fetched, or has no sheet here, opens as the page it is.
   document.addEventListener('click',function(e){
     var l=e.target.closest('[data-gp-opens]'), x=e.target.closest('[data-gp-close]');
-    if(x) x.closest('dialog').close();
+    if(x){
+      var parent=x.closest('.gp-sheet');
+      if(parent.hasAttribute('data-gp-pane')) leavePane(); else parent.close();
+    }
     if(l&&(e.ctrlKey||e.metaKey||e.shiftKey||!document.getElementById(l.getAttribute('data-gp-opens')))) e.stopImmediatePropagation();
     else if(l){
       // The form in it is on its way: show that one, a fresh one would take its place.
       var s=document.getElementById(l.getAttribute('data-gp-opens'));
-      if(s.querySelector('form[data-gp-sending]')){
+      var keep=s.querySelector('form[data-gp-sending]')||(s.gpEdited&&s.gpPage===l.href&&!s.contains(l));
+      var draft=!keep&&s.gpDrafts&&s.gpDrafts.get(l.href);
+      if(keep||draft){
         e.preventDefault(); e.stopImmediatePropagation();
-        if(!s.open){ focusOpener(l); s.showModal(); }
+        if(window.htmx&&s.hasAttribute('data-gp-pane')) htmx.trigger(s,'htmx:abort');
+        if(draft) restoreDraft(s,l,draft);
+        showForm(s,l);
+        if(draft) s.scrollTop=draft.top;
       }
     }
   },true);
+  document.addEventListener('input',function(e){
+    var s=e.target.closest('[data-gp-pane][data-gp-form]');
+    if(s) s.gpEdited=true;
+  });
+  // Several links can share one form pane. Park edited nodes only as
+  // another page arrives. Keep their controls and listeners, not a second
+  // copy of their values in storage or history. Only one set of ids is live.
+  function keepDraft(s){
+    if(!s.gpEdited||!s.gpPage) return;
+    var body=s.querySelector('.gp-sheet-body'), nodes=document.createDocumentFragment();
+    if(!s.gpDrafts) s.gpDrafts=new Map();
+    s.gpDrafts.set(s.gpPage,{nodes:nodes,top:s.scrollTop,title:s.getAttribute('aria-label')});
+    while(body.firstChild) nodes.appendChild(body.firstChild);
+  }
+  function restoreDraft(s,l,saved){
+    keepDraft(s);
+    s.gpDrafts.delete(l.href);
+    s.querySelector('.gp-sheet-body').replaceChildren(saved.nodes);
+    s.gpPage=l.href;
+    s.gpEdited=true;
+    formTitle(s,saved.title);
+  }
+  function showForm(s,link){
+    if(s.hasAttribute('data-gp-pane')) enterPane(s,link);
+    else if(!s.open){ if(link) focusOpener(link); s.showModal(); }
+  }
   function formOpener(e){
     var c=e.detail.requestConfig, el=c&&c.elt;
     return el&&el.matches('[data-gp-opens]')?el:null;
@@ -941,8 +1053,43 @@
     return !!t&&t.type==='submit';
   }
   function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
+  // A closed native control may truncate a long option or put the month
+  // first in a day-first application. The control still owns focus, validity,
+  // the picker and the submitted value. Only its resting text is enhanced.
+  var readable='.gp-sheet[data-gp-pane] .field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
+  function readout(el){
+    var out=el.nextElementSibling, text='', date=el.valueAsDate;
+    if(out&&!out.hasAttribute('data-gp-readout')) out=null;
+    if(date){
+      var lang=el.closest('[lang]');
+      try{ text=date.toLocaleDateString(lang&&lang.lang||undefined,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}); }
+      catch(err){ /* Leave the native date visible for an unknown locale. */ }
+    }else if(el.selectedOptions&&el.selectedOptions.length) text=el.selectedOptions[0].label;
+    if(!text){ if(out) out.remove(); return; }
+    if(!out){
+      out=document.createElement('span');
+      out.setAttribute('data-gp-readout','');
+      out.setAttribute('aria-hidden','true');
+      el.after(out);
+    }
+    out.textContent=text;
+  }
+  function updateReadout(e){ if(e.target.matches&&e.target.matches(readable)) readout(e.target); }
+  document.addEventListener('input',updateReadout);
+  document.addEventListener('change',updateReadout);
+  document.addEventListener('focusout',updateReadout);
+  document.addEventListener('reset',function(e){
+    if(formSheet(e.target)) setTimeout(function(){e.target.querySelectorAll(readable).forEach(readout);});
+  });
   document.addEventListener('htmx:beforeSwap',function(e){
-    if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
+    var s=formSheet(e.detail.target);
+    if(!s) return;
+    if(e.detail.xhr.status===422){ e.detail.shouldSwap=true; e.detail.isError=false; }
+    var el=formOpener(e);
+    if(!el||!s.hasAttribute('data-gp-pane')||!e.detail.shouldSwap) return;
+    if(s.gpBaseTitle===undefined) s.gpBaseTitle=s.getAttribute('aria-label');
+    if(s.querySelector('form[data-gp-sending]')) e.detail.shouldSwap=false;
+    else if(s.gpPage!==el.href) keepDraft(s);
   });
   // The dialog gives the focus back to what had it, so that has to be a control that
   // is still there: the opener, or what opened the menu it stands in.
@@ -954,26 +1101,33 @@
       return document.activeElement===b;
     });
   }
+  function formTitle(s,fallback){
+    var h=s.querySelector('.gp-sheet-body h2'), title=h?h.textContent:fallback;
+    if(title!=null){ s.querySelector('.gp-sheet-head h2').textContent=title; s.setAttribute('aria-label',title); }
+  }
   document.addEventListener('htmx:afterSwap',function(e){
     var s=formSheet(e.target), el=formOpener(e);
     if(!s) return;
-    var h=s.querySelector('.gp-sheet-body h2');
-    if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
+    s.querySelectorAll(readable).forEach(readout);
+    formTitle(s,el&&s.gpBaseTitle);
     if(el){
-      if(!s.open){ focusOpener(el); s.showModal(); }
+      s.gpEdited=false;
+      showForm(s,el);
       s.scrollTop=0; s.gpPage=el.href;
       s.focus({preventScroll:true});
     }else{
       // A refused form starts again at its first wrong field; any other answer that
       // took the focused control away leaves the focus in the sheet.
       var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
-      if(sent&&!s.open) s.showModal();
+      if(sent) showForm(s);
       // The text of a Lookup with a choice is hidden; its button stands for it, and shows
       // only once the field below has been set up.
       var look=bad&&bad.closest('[data-gp-lookup]'), change=look&&look.querySelector('.gp-lookup-chosen:not([hidden]) button');
-      if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if((s.open||sent)&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
       // A refusal of the whole form can stand under the foot or above what shows.
       var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
+      // Validation, recalculation and a refused submission all keep the draft.
+      if(sent&&!bad&&!why&&e.detail.xhr.status<300) s.gpEdited=false;
       if(why) why.scrollIntoView({block:'nearest'});
     }
   });
@@ -990,7 +1144,7 @@
     var n=s.querySelector('template['+(why||'data-gp-unsent')+']').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
     n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
     if(row) row.before(n); else f.append(n);
-    if(!s.open) s.showModal();
+    showForm(s);
     n.focus();
     return n;
   }
@@ -1162,11 +1316,14 @@
     }
     e.preventDefault();
     closeSheet(b);
-    if(b.closest('.gp-split-aside')&&asideOpen()){
-      window.addEventListener('hashchange',function(){f.focus();},{once:true});
-      closeAside();
-    }else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
+    if(b.closest('[data-gp-pane]')) leavePane(f);
+    else if(b.closest('.gp-split-aside')&&asideOpen()) returnToMain(f);
+    else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
   });
+  function returnToMain(f){
+    window.addEventListener('hashchange',function(){f.focus();},{once:true});
+    closeAside();
+  }
   // The link to another program takes along what is typed. A mail client reads "+" as
   // a plus and wants both characters of a line's end.
   document.addEventListener('click',function(e){

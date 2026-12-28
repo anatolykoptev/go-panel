@@ -119,6 +119,24 @@ func TestThread_StateAndActions(t *testing.T) {
 	}
 }
 
+// An event with a breakdown needs no script, and a button remains in reach
+// while the list is closed. A plain event keeps its original link.
+func TestThread_EventBreakdown(t *testing.T) {
+	lines := threadHTML(t,
+		components.ThreadLine{Kind: components.LineEvent, Body: "2 bookings", Links: []components.TextLink{
+			{Label: "A & B", Href: "/sales/1"}, {Label: "C", Href: "/sales/2"},
+		}},
+		components.ThreadLine{Kind: components.LineEvent, Body: "Paid", Href: "/sales/3"},
+	)
+	for _, want := range []string{"<details>", "<summary>2 bookings</summary>", `href="/sales/1">A &amp; B</a>`, `href="/sales/2">C</a>`, "</details>", `href="/sales/3">Paid</a>`} {
+		var ok bool
+		_, lines, ok = strings.Cut(lines, want)
+		if !ok {
+			t.Fatalf("missing or misplaced %q in %s", want, lines)
+		}
+	}
+}
+
 // TestThread_TextIsText: a message is what somebody else typed.
 //
 // Falsification: render Body with templ.Raw.

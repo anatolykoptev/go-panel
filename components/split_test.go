@@ -1,12 +1,111 @@
 package components_test
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-panel/components"
 )
+
+// The same controls must change delivery together. A single remaining popover
+// can hide the work the user needs to refer to.
+func TestSplitView_AsideViews(t *testing.T) {
+	link := components.Quiet(components.QuietOpts{Href: "/edit", Label: "Edit", Attrs: components.OpenInSheet("edit", "/edit")})
+	menu := components.ActionList("", []components.ActionItem{{Label: "Date", Sheet: "date"}})
+	pick := components.Pick(components.PickOpts{Sheet: "actions", Label: "Stage", Value: "New"})
+	quick := components.QuickPicks(components.QuickPicksOpts{Picks: []components.QuickPick{{Label: "When", Sheet: "date"}}})
+	view := components.Sheet(components.SheetOpts{ID: "edit", Form: true, Title: "Edit", Close: "Back"})
+	html := render(t, components.SplitView(components.SplitViewOpts{
+		Main:  templ.Join(pick, quick, components.Quiet(components.QuietOpts{Label: "Actions", Sheet: "actions"})),
+		Aside: templ.Join(link, menu), Open: true,
+		AsideViews: templ.Join(components.Sheet(components.SheetOpts{ID: "actions", Title: "Actions"}), view),
+	}))
+	for _, bad := range []string{"<dialog", " popover", `role="dialog"`} {
+		if strings.Contains(html, bad) {
+			t.Errorf("split view still has %q", bad)
+		}
+	}
+	for _, id := range []string{"date", "actions"} {
+		if strings.Count(html, `aria-controls="`+id+`"`) != 2 {
+			t.Errorf("missing a control for %s", id)
+		}
+	}
+	aside, _, _ := strings.Cut(html, "</aside>")
+	_, aside, _ = strings.Cut(aside, `id="gp-aside"`)
+	// The opening request must sync on the pane so Back can cancel it without aborting a submit.
+	for _, want := range []string{`href="/edit"`, `hx-get="/edit"`, `hx-sync="#edit:replace"`, `<section class="gp-sheet" id="edit"`, "data-gp-form", "data-gp-close", "data-gp-unsent", "data-gp-signed-out"} {
+		if !strings.Contains(aside, want) {
+			t.Errorf("missing %s in aside", want)
+		}
+	}
+	if !strings.Contains(render(t, view), "<dialog") || !strings.Contains(render(t, pick), "popovertarget=") {
+		t.Fatal("the split option affected a stand-alone component")
+	}
+}
+
+// A caller's Attrs cannot replace or duplicate the target a split gives a sheet
+// control, in any letter case, nor bring back the modal trigger. Controls that open
+// no sheet keep every attribute the caller gave, and outside a split with side
+// views the popover target stays.
+//
+// Falsification: drop the aside keys from actionAsideOwned or iconButtonAsideOwned.
+func TestSplitView_AsideKeepsPaneTarget(t *testing.T) {
+	clash := func() templ.Attributes {
+		return templ.Attributes{
+			"Aria-Controls": "other", "aria-controls": "mine", "DATA-GP-VIEW": "other", "data-gp-view": "no",
+			"PopoverTarget": "other", "popovertarget": "mine", "data-keep": "k",
+		}
+	}
+	split := func(main templ.Component, views bool) string {
+		o := components.SplitViewOpts{Main: main, Aside: templ.Raw("A"), Open: true}
+		if views {
+			o.AsideViews = templ.Raw("V")
+		}
+		return strings.ToLower(render(t, components.SplitView(o)))
+	}
+	post := components.PostAction{URL: "/move", Token: "tok"}
+	attrs := clash()
+	for name, main := range map[string]templ.Component{
+		"action": components.ActionList("", []components.ActionItem{{Label: "Date", Sheet: "pane", Attrs: attrs}}),
+		"quiet":  components.Quiet(components.QuietOpts{Label: "Date", Sheet: "pane", Attrs: attrs}),
+	} {
+		html := split(main, true)
+		for want, n := range map[string]int{`aria-controls="pane"`: 1, "data-gp-view": 1, "aria-controls=": 1, "popovertarget": 0, `data-keep="k"`: 1} {
+			if got := strings.Count(html, want); got != n {
+				t.Errorf("%s: %d of %s, want %d in:\n%s", name, got, want, n, html)
+			}
+		}
+		if strings.Contains(html, `data-gp-view=`) {
+			t.Errorf("%s: the view marker has a value:\n%s", name, html)
+		}
+		if !maps.Equal(attrs, clash()) {
+			t.Fatalf("%s: caller map changed: %v", name, attrs)
+		}
+	}
+	for name, main := range map[string]templ.Component{
+		"action": components.ActionList("", []components.ActionItem{{Label: "Date", Sheet: "pane", Attrs: templ.Attributes{"data-keep": "k"}}}),
+		"quiet":  components.Quiet(components.QuietOpts{Label: "Date", Sheet: "pane", Attrs: templ.Attributes{"data-keep": "k"}}),
+	} {
+		if html := split(main, false); !strings.Contains(html, `popovertarget="pane"`) || strings.Contains(html, "data-gp-view") || strings.Contains(html, "aria-controls") {
+			t.Errorf("%s: without side views the sheet opens as a popover:\n%s", name, html)
+		}
+	}
+	// A control that opens no sheet keeps the caller's own aria-controls.
+	for name, main := range map[string]templ.Component{
+		"action link":  components.ActionList("", []components.ActionItem{{Label: "Go", Href: "/go", Sheet: "pane", Attrs: templ.Attributes{"Aria-Controls": "menu"}}}),
+		"action post":  components.ActionList("", []components.ActionItem{{Label: "Go", Post: &post, Sheet: "pane", Attrs: templ.Attributes{"Aria-Controls": "menu"}}}),
+		"action plain": components.ActionList("", []components.ActionItem{{Label: "Go", Attrs: templ.Attributes{"Aria-Controls": "menu"}}}),
+		"quiet link":   components.Quiet(components.QuietOpts{Label: "Go", Href: "/go", Sheet: "pane", Attrs: templ.Attributes{"Aria-Controls": "menu"}}),
+		"quiet plain":  components.Quiet(components.QuietOpts{Label: "Go", Attrs: templ.Attributes{"Aria-Controls": "menu"}}),
+	} {
+		html := split(main, true)
+		if !strings.Contains(html, `aria-controls="menu"`) || strings.Contains(html, "data-gp-view") || strings.Contains(html, `"pane"`) {
+			t.Errorf("%s: the caller's attribute was lost or a pane target added:\n%s", name, html)
+		}
+	}
+}
 
 // TestSplitView_Panes: the panes come in reading order, each a named landmark. Open
 // is what a phone goes by, and without an aside there is nothing to unfold.

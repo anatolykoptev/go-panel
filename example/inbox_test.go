@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -85,6 +86,33 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 	}
 	if list := inboxGet(t, "/admin/inbox/"); strings.Contains(list, "data-open") || strings.Contains(list, "<textarea") {
 		t.Error("the list alone holds an open conversation")
+	}
+}
+
+// The same inbox can keep its controls beside the thread. Reverting the
+// AsideViews assignment must put the old modal back and fail this check.
+func TestInbox_WorkInPlace(t *testing.T) {
+	html := inboxGet(t, "/admin/inbox/?c=1&show=aside")
+	main, aside, ok := strings.Cut(html, `id="gp-aside"`)
+	aside, _, _ = strings.Cut(aside, "</aside>")
+	if !ok || strings.Contains(main, `class="gp-sheet"`) ||
+		!strings.Contains(main, `aria-controls="stage"`) || !strings.Contains(aside, `aria-controls="stage"`) ||
+		!strings.Contains(aside, `<section class="gp-sheet" id="do"`) || strings.Contains(aside, "<dialog") ||
+		strings.Contains(aside, "popovertarget=") || strings.Count(html, `data-gp-opens="do"`) != 5 {
+		t.Error("the controls and forms must share the customer pane and keep all five entry points")
+	}
+	// A button cannot fall back to a page like a link. It must address one
+	// of the sheets actually supplied by this split, even in nested menus.
+	buttons := regexp.MustCompile(`<[^>]+ data-gp-view\b[^>]*>`).FindAllString(html, -1)
+	if len(buttons) == 0 {
+		t.Fatal("no menu controls in the split")
+	}
+	target := regexp.MustCompile(` aria-controls="([^"]+)"`)
+	for _, button := range buttons {
+		match := target.FindStringSubmatch(button)
+		if len(match) != 2 || strings.Count(aside, `<section class="gp-sheet" id="`+match[1]+`"`) != 1 {
+			t.Errorf("missing or ambiguous side view for %s", button)
+		}
 	}
 }
 

@@ -38,6 +38,8 @@ const (
 type inboxData struct {
 	Token string
 	Open  bool
+	// Side keeps the same tools in the customer pane.
+	Side bool
 	// Strip shows the question asked after a message has been sent, Failed a message
 	// that did not leave.
 	Strip, Failed bool
@@ -56,6 +58,13 @@ func (d inboxData) post(url string) components.PostAction {
 	return components.PostAction{URL: url, Token: d.Token}
 }
 
+func (d inboxData) asideViews() templ.Component {
+	if d.Side {
+		return inboxSheets(d)
+	}
+	return nil
+}
+
 // mountInbox mounts GET /admin/inbox/, the split view with its thread and composer.
 // It is reachable by URL only, so the sidebar of every other screen stays as it is.
 func mountInbox(p *resource.Panel) {
@@ -63,7 +72,12 @@ func mountInbox(p *resource.Panel) {
 		Path: "inbox",
 		Handler: func(w http.ResponseWriter, r *http.Request) {
 			q := r.URL.Query()
-			d := inboxData{Token: p.CSRFToken(r), Open: q.Get("c") != "", Strip: q.Get("show") == "strip", Failed: q.Get("show") == "failed", Closed: q.Get("show") == "closed", Channels: q.Get("show") == "channels", To: q.Get("to"), Pinned: q.Get("show") == "pinned"}
+			show := q.Get("show")
+			d := inboxData{
+				Token: p.CSRFToken(r), Open: q.Get("c") != "", To: q.Get("to"),
+				Side: show == "aside", Strip: show == "strip", Failed: show == "failed",
+				Closed: show == "closed", Channels: show == "channels", Pinned: show == "pinned",
+			}
 			if err := p.RenderPage(w, r, "Inbox", "inbox", Inbox(d)); err != nil {
 				slog.Error("render page", "path", r.URL.Path, "err", err)
 			}

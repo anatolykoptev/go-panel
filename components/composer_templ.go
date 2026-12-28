@@ -342,7 +342,7 @@ func ComposerView(c Composer) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if c.MoreSheet != "" {
-			templ_7745c5c3_Err = IconButton(IconButtonOpts{Icon: IconPlus, Label: c.MoreLabel, Attrs: SheetTarget(c.MoreSheet)}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = IconButton(IconButtonOpts{Icon: IconPlus, Label: c.MoreLabel, Attrs: sheetTarget(ctx, c.MoreSheet)}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
