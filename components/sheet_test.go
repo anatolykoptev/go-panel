@@ -4,8 +4,34 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/anatolykoptev/go-panel/components"
 )
+
+// The same sections power ordinary navigation and a folded group. All
+// entries must remain usable without scripts, including the phone controls.
+func TestActionList_Grid(t *testing.T) {
+	sections := []components.ActionSection{{
+		Title:   "A & B",
+		Items:   []components.ActionItem{{Label: "Open", Href: "/open"}},
+		Attrs:   templ.Attributes{"data-example": "kept", "class": "unrelated"},
+		Setting: components.SettingsRow{Label: "Theme", Control: templ.Raw("<select></select>")},
+		Footer:  []components.ActionItem{{Label: "Sign out", Post: &components.PostAction{URL: "/logout"}}},
+	}}
+	together := render(t, components.ActionGrid(sections, ""))
+	folded := render(t, components.ActionGrid(sections, "More & other"))
+	if !strings.Contains(folded, "<summary>More &amp; other</summary>"+together+"</details>") ||
+		strings.Contains(together, "<details") || strings.Contains(together, "unrelated") ||
+		render(t, components.ActionGrid(nil, "More")) != "" {
+		t.Fatalf("unexpected disclosure: %s", folded)
+	}
+	for _, want := range []string{`data-example="kept"`, "A &amp; B", `href="/open"`, "Theme", "<select", `action="/logout"`} {
+		var ok bool
+		if _, together, ok = strings.Cut(together, want); !ok {
+			t.Fatalf("missing or misplaced %q in %s", want, folded)
+		}
+	}
+}
 
 // TestSheet_Form: a sheet with a form in it is a dialog, which the script opens as a
 // modal one, and the link that fills it still leads to the page. A second press takes

@@ -130,6 +130,30 @@ func TestSheetCSS_SeenFromAnotherPane(t *testing.T) {
 	}
 }
 
+// A side view uses the customer's grid cell. Reverting either visibility
+// rule would leave the phone blank or put the conversation over its form.
+func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	const view = ">[data-gp-pane]:not([hidden])"
+	const active = ".gp-split-aside:has(" + view + ")"
+	for _, want := range []string{
+		active + "{visibility:visible",
+		active + ">:not([data-gp-pane]){display:none}",
+		":has(>.gp-split-aside" + view + ")>.gp-split-main{visibility:hidden}",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the page is missing %s", want)
+		}
+	}
+	// Both directions of travel must honour reduced motion.
+	for _, name := range []string{"gp-view-in", "gp-view-out"} {
+		guarded := regexp.MustCompile(`@media\s*\(prefers-reduced-motion:no-preference\)\s*\{(?:[^{}]|\{[^{}]*\})*\{[^{}]*animation:` + name + `\b`)
+		if !guarded.MatchString(css) || strings.Count(css, "animation:"+name) != 1 {
+			t.Errorf("%s must run only when motion is allowed", name)
+		}
+	}
+}
+
 // TestSheetCSS_TallForm: a form longer than the window scrolls inside the sheet, on a
 // wide screen and on a phone, and its foot stays at the edge, clear of the focused field.
 //

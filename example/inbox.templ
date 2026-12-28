@@ -8,6 +8,7 @@ templ Inbox(d inboxData) {
 	if d.Open {
 		@components.SplitView(components.SplitViewOpts{
 			List: InboxQueue(d), Main: InboxTalk(d), Aside: InboxCustomer(d), Open: true,
+			AsideViews: d.asideViews(),
 			ListLabel: "Conversations", MainLabel: "Conversation", AsideLabel: "Customer",
 		})
 	} else {
@@ -58,6 +59,12 @@ templ InboxTalk(d inboxData) {
 	} else {
 		@components.ComposerView(inboxComposer(d))
 	}
+	if !d.Side {
+		@inboxSheets(d)
+	}
+}
+
+templ inboxSheets(d inboxData) {
 	@components.Sheet(components.SheetOpts{ID: "stage", Title: "Stage", Close: "Done", Stay: true}) {
 		@components.ActionList("", inboxStages(d))
 		<div { components.At(components.PaneOne)... }>

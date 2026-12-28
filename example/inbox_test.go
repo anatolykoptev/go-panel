@@ -88,6 +88,20 @@ func TestInbox_StatesOfTheDemo(t *testing.T) {
 	}
 }
 
+// The same inbox can keep its controls beside the thread. Reverting the
+// AsideViews assignment must put the old modal back and fail this check.
+func TestInbox_WorkInPlace(t *testing.T) {
+	html := inboxGet(t, "/admin/inbox/?c=1&show=aside")
+	main, aside, ok := strings.Cut(html, `id="gp-aside"`)
+	aside, _, _ = strings.Cut(aside, "</aside>")
+	if !ok || strings.Contains(main, `class="gp-sheet"`) ||
+		!strings.Contains(main, `aria-controls="stage"`) || !strings.Contains(aside, `aria-controls="stage"`) ||
+		!strings.Contains(aside, `<section class="gp-sheet" id="do"`) || strings.Contains(aside, "<dialog") ||
+		strings.Contains(aside, "popovertarget=") || strings.Count(html, `data-gp-opens="do"`) != 5 {
+		t.Error("the controls and forms must share the customer pane and keep all five entry points")
+	}
+}
+
 // TestInbox_TaskForm: one address serves the page and the form alone, and a refusal
 // keeps what was typed.
 // Falsification: answer htmx with the whole page, drop Notes from the refused form, or answer

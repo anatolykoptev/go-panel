@@ -815,6 +815,17 @@
     if(!l||e.metaKey||e.ctrlKey) return;
     if(l.hash!=='#gp-main'){
       var to=document.getElementById(l.hash.slice(1));
+      if(to&&to.closest('.gp-split-aside')&&l.closest('[data-gp-pane]')){
+        // A menu can point to a section of the customer pane itself. Return
+        // its body before following the fragment, without an empty Back step.
+        e.preventDefault();
+        if(!asideOpen()){opened=true; opener=paneSource;}
+        revealPane(null);
+        location.replace(l.hash);
+        to.focus({preventScroll:true});
+        to.scrollIntoView({block:'start'});
+        return;
+      }
       if(to&&to.closest('.gp-split-aside')&&!asideOpen()){ opened=true; opener=l; }
       return;
     }
@@ -830,7 +841,55 @@
     opened=false; opener=null;
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&asideOpen()&&!document.querySelector(':popover-open,.gp-sheet[open]')) closeAside();
+    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector(':popover-open,.gp-sheet[open],[data-gp-lookup][data-gp-open]')) return;
+    if(currentPane()) leavePane(); else if(asideOpen()) closeAside();
+  });
+
+  // Inline sheets share the aside. Keep the original nodes (including both
+  // scroll positions and the composer) and put only a view id in history.
+  var paneSource=null, paneReturn=null;
+  function currentPane(){return document.querySelector('.gp-split-aside>[data-gp-pane]:not([hidden])');}
+  function paneByID(id){
+    var p=id&&document.getElementById(id);
+    return p&&p.matches('.gp-split-aside>[data-gp-pane]')?p:null;
+  }
+  function revealPane(next){
+    var last=currentPane();
+    if(last===next) return;
+    if(last) last.hidden=true;
+    if(next) next.hidden=false;
+    var aside=(next||last).parentNode;
+    aside.setAttribute('data-gp-motion',next?'forward':'back');
+    var focus=next||paneReturn||paneSource;
+    if(!next) paneReturn=paneSource=null;
+    if(focus&&!focus.isConnected) focus=twin(called(focus));
+    if(focus) focus.focus({preventScroll:true});
+  }
+  function enterPane(s,link){
+    var last=currentPane();
+    if(last===s) return;
+    if(!last) paneSource=link||document.activeElement;
+    // Changing tools in the same column does not make the operator step
+    // through every tool to get back to the conversation.
+    history[last?'replaceState':'pushState']({gpView:s.id},'');
+    revealPane(s);
+  }
+  function leavePane(field){
+    if(!currentPane()) return;
+    paneReturn=field||null;
+    if(history.state&&history.state.gpView) history.back(); else revealPane(null);
+  }
+  window.addEventListener('popstate',function(e){
+    var to=paneByID(e.state&&e.state.gpView);
+    if(to&&to.hasAttribute('data-gp-form')&&!to.gpPage) to=null;
+    if(!to&&!currentPane()) return;
+    var f=paneReturn;
+    revealPane(to);
+    if(!to&&f&&asideOpen()) returnToMain(f);
+  });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-gp-view]'), to=b&&paneByID(b.getAttribute('aria-controls'));
+    if(to) enterPane(to,b);
   });
 
   // A refresh replaces every line of a thread. A screen reader hears only the new
@@ -917,21 +976,32 @@
     if(s&&!(phone.matches&&s.hasAttribute('data-gp-stay'))) closeSheet(e.target);
   });
 
-  // OpenInSheet: a link whose page opens in a modal sheet. The sheet shows once the
+  // OpenInSheet: a link whose page opens in a form. The sheet shows once the
   // form is in it; what cannot be fetched, or has no sheet here, opens as the page it is.
   document.addEventListener('click',function(e){
     var l=e.target.closest('[data-gp-opens]'), x=e.target.closest('[data-gp-close]');
-    if(x) x.closest('dialog').close();
+    if(x){
+      var parent=x.closest('.gp-sheet');
+      if(parent.hasAttribute('data-gp-pane')) leavePane(); else parent.close();
+    }
     if(l&&(e.ctrlKey||e.metaKey||e.shiftKey||!document.getElementById(l.getAttribute('data-gp-opens')))) e.stopImmediatePropagation();
     else if(l){
       // The form in it is on its way: show that one, a fresh one would take its place.
       var s=document.getElementById(l.getAttribute('data-gp-opens'));
-      if(s.querySelector('form[data-gp-sending]')){
+      if(s.querySelector('form[data-gp-sending]')||(s.gpEdited&&s.gpPage===l.href&&!s.contains(l))){
         e.preventDefault(); e.stopImmediatePropagation();
-        if(!s.open){ focusOpener(l); s.showModal(); }
+        showForm(s,l);
       }
     }
   },true);
+  document.addEventListener('input',function(e){
+    var s=e.target.closest('[data-gp-pane][data-gp-form]');
+    if(s) s.gpEdited=true;
+  });
+  function showForm(s,link){
+    if(s.hasAttribute('data-gp-pane')) enterPane(s,link);
+    else if(!s.open){ if(link) focusOpener(link); s.showModal(); }
+  }
   function formOpener(e){
     var c=e.detail.requestConfig, el=c&&c.elt;
     return el&&el.matches('[data-gp-opens]')?el:null;
@@ -960,18 +1030,19 @@
     var h=s.querySelector('.gp-sheet-body h2');
     if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
     if(el){
-      if(!s.open){ focusOpener(el); s.showModal(); }
+      s.gpEdited=false;
+      showForm(s,el);
       s.scrollTop=0; s.gpPage=el.href;
       s.focus({preventScroll:true});
     }else{
       // A refused form starts again at its first wrong field; any other answer that
       // took the focused control away leaves the focus in the sheet.
       var sent=submitted(e), bad=sent&&s.querySelector('[aria-invalid=true]');
-      if(sent&&!s.open) s.showModal();
+      if(sent) showForm(s);
       // The text of a Lookup with a choice is hidden; its button stands for it, and shows
       // only once the field below has been set up.
       var look=bad&&bad.closest('[data-gp-lookup]'), change=look&&look.querySelector('.gp-lookup-chosen:not([hidden]) button');
-      if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if(s.open&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
+      if(change) setTimeout(function(){change.focus();}); else if(bad) bad.focus(); else if((s.open||sent)&&!s.contains(document.activeElement)) s.focus({preventScroll:true});
       // A refusal of the whole form can stand under the foot or above what shows.
       var why=sent&&!bad&&s.querySelector('.gp-sheet-body [role=alert]');
       if(why) why.scrollIntoView({block:'nearest'});
@@ -990,7 +1061,7 @@
     var n=s.querySelector('template['+(why||'data-gp-unsent')+']').content.firstElementChild.cloneNode(true), row=f.querySelector('.gp-form-foot>:first-child,.gp-form-actions');
     n.setAttribute('data-gp-unsent',''); n.tabIndex=-1;
     if(row) row.before(n); else f.append(n);
-    if(!s.open) s.showModal();
+    showForm(s);
     n.focus();
     return n;
   }
@@ -1162,11 +1233,14 @@
     }
     e.preventDefault();
     closeSheet(b);
-    if(b.closest('.gp-split-aside')&&asideOpen()){
-      window.addEventListener('hashchange',function(){f.focus();},{once:true});
-      closeAside();
-    }else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
+    if(b.closest('[data-gp-pane]')) leavePane(f);
+    else if(b.closest('.gp-split-aside')&&asideOpen()) returnToMain(f);
+    else (seen(f)?f:document.getElementById(b.getAttribute('data-gp-check'))||f).focus();
   });
+  function returnToMain(f){
+    window.addEventListener('hashchange',function(){f.focus();},{once:true});
+    closeAside();
+  }
   // The link to another program takes along what is typed. A mail client reads "+" as
   // a plus and wants both characters of a line's end.
   document.addEventListener('click',function(e){

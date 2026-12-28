@@ -1,0 +1,56 @@
+package components
+
+// ActionSection is a titled group on a page of actions. A setting, when
+// present, sits between the ordinary actions and those in the footer.
+type ActionSection struct {
+	Title string
+	Items []ActionItem
+	Setting SettingsRow
+	Footer []ActionItem
+	Attrs templ.Attributes
+}
+
+var sectionOwned = map[string]bool{"class": true}
+
+// ActionGrid keeps the group order in a responsive grid. A summary folds
+// the whole grid with a native disclosure, including without JavaScript.
+templ ActionGrid(groups []ActionSection, summary string) {
+	if len(groups) > 0 {
+		if summary != "" {
+			<details class="gp-action-extra">
+				<summary>{ summary }</summary>
+				@actionGrid(groups)
+			</details>
+		} else {
+			@actionGrid(groups)
+		}
+	}
+}
+
+templ actionGrid(groups []ActionSection) {
+	<div class="gp-action-grid">
+		for _, group := range groups {
+			@ActionSectionView(group)
+		}
+	</div>
+}
+
+// ActionSectionView also stands on its own outside the grid.
+templ ActionSectionView(s ActionSection) {
+	<section class="gp-action-section" { mergeAttrs(nil, s.Attrs, sectionOwned)... }>
+		if s.Title != "" {
+			<h3 class="gp-actions-title">{ s.Title }</h3>
+		}
+		<div class="gp-action-body">
+			if len(s.Items) > 0 {
+				@ActionList("", s.Items)
+			}
+			if !s.Setting.empty() {
+				@SettingsRowView(s.Setting)
+			}
+			if len(s.Footer) > 0 {
+				@ActionList("", s.Footer)
+			}
+		</div>
+	</section>
+}

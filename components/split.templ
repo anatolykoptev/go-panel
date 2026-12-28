@@ -14,6 +14,10 @@ const (
 type SplitViewOpts struct {
 	List, Main, Aside                templ.Component
 	ListLabel, MainLabel, AsideLabel string
+	// AsideViews holds the Sheets addressed by controls in this split. Each
+	// replaces the aside in place, as its own screen when the aside is folded.
+	// Leave nil for the standard popovers and form dialogs.
+	AsideViews templ.Component
 	// Open says that an item is open. It matters only where one pane fits: the
 	// list shows until an item is open, then the item does.
 	Open bool
@@ -34,6 +38,7 @@ var splitOwned = map[string]bool{"class": true, "style": true, "data-open": true
 // fragment of it, so Back closes it and text typed in the main pane stays. Aside
 // may be nil.
 templ SplitView(o SplitViewOpts) {
+	{{ ctx = splitContext(ctx, o) }}
 	<div
 		class="gp-split"
 		if o.Open {
@@ -55,6 +60,9 @@ templ SplitView(o SplitViewOpts) {
 			if o.Aside != nil {
 				<aside class="gp-split-aside" id={ SplitAsideID } aria-label={ o.AsideLabel }>
 					@o.Aside
+					if o.AsideViews != nil {
+						@o.AsideViews
+					}
 				</aside>
 			}
 		</div>
@@ -201,30 +209,22 @@ type QuietOpts struct {
 	Attrs templ.Attributes
 }
 
-func quietAttrs(o QuietOpts) templ.Attributes {
-	own := templ.Attributes{"data-main": o.Main}
-	if o.Sheet != "" && o.Href == "" && o.Post == nil {
-		own["popovertarget"] = o.Sheet
-	}
-	return mergeAttrs(own, o.Attrs, iconButtonOwned)
-}
-
 // Quiet is a control in bold words without a frame. In a PaneTitle a phone shows
 // its icon alone, in a PickBar it is a chip.
 templ Quiet(o QuietOpts) {
 	if o.Href != "" {
-		<a class="gp-quiet" href={ o.Href } aria-label={ o.Label } { quietAttrs(o)... }>
+		<a class="gp-quiet" href={ o.Href } aria-label={ o.Label } { quietAttrs(ctx, o)... }>
 			@quietText(o)
 		</a>
 	} else if o.Post != nil {
 		<form class="gp-post" method="post" action={ o.Post.URL } { enhancedAttrs(*o.Post)... }>
 			@postFields(*o.Post)
-			<button class="gp-quiet" type="submit" aria-label={ o.Label } { quietAttrs(o)... }>
+			<button class="gp-quiet" type="submit" aria-label={ o.Label } { quietAttrs(ctx, o)... }>
 				@quietText(o)
 			</button>
 		</form>
 	} else {
-		<button class="gp-quiet" type="button" aria-label={ o.Label } { quietAttrs(o)... }>
+		<button class="gp-quiet" type="button" aria-label={ o.Label } { quietAttrs(ctx, o)... }>
 			@quietText(o)
 		</button>
 	}

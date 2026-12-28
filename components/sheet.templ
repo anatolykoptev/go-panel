@@ -13,8 +13,8 @@ type SheetOpts struct {
 	// visit; the answer must then swap the sheet's content in place. A menu on a
 	// wider screen always closes.
 	Stay bool
-	// Form is for a sheet that OpenInSheet fills with a page's form. It is a modal
-	// dialog: the page behind it neither scrolls nor takes the focus, and only Close
+	// Form is filled by OpenInSheet. Inside SplitView.AsideViews it replaces
+	// the customer pane. Otherwise it opens a modal dialog. Only Close
 	// and Escape shut it, because a press beside it would throw away what was typed.
 	// It stays open while the form is sent: the answer is the form again or another
 	// page. On a wider screen it stands at the right edge. Its heading becomes the
@@ -47,7 +47,23 @@ var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "ro
 // native popover, so the browser owns opening, Escape and a click outside. Its
 // children are one or more ActionList, or any short content.
 templ Sheet(o SheetOpts) {
-	if o.Form {
+	if inAside(ctx) {
+		<section class="gp-sheet" id={ o.ID } tabindex="-1" aria-label={ o.Title } data-gp-pane data-gp-form?={ o.Form } hidden { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
+			<div class="gp-sheet-head">
+				<button type="button" data-gp-close>
+					@Icon(IconBack)
+					{ o.Close }
+				</button>
+				<h2>{ o.Title }</h2>
+			</div>
+			<div class="gp-sheet-body">
+				{ children... }
+			</div>
+			if o.Form {
+				@sheetAlerts(o)
+			}
+		</section>
+	} else if o.Form {
 		<dialog class="gp-sheet" id={ o.ID } tabindex="-1" aria-label={ o.Title } data-gp-form { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
 			<div class="gp-sheet-head">
 				<h2>{ o.Title }</h2>
@@ -56,12 +72,7 @@ templ Sheet(o SheetOpts) {
 			<div class="gp-sheet-body">
 				{ children... }
 			</div>
-			<template data-gp-unsent>
-				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.Unconfirmed, sheetUnconfirmed)})
-			</template>
-			<template data-gp-signed-out>
-				@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.SignedOut, sheetSignedOut), LinkText: cmp.Or(o.SignIn, sheetSignIn), LinkHref: "#"})
-			</template>
+			@sheetAlerts(o)
 		</dialog>
 	} else {
 		<div class="gp-sheet" id={ o.ID } popover="auto" tabindex="-1" role="dialog" aria-label={ o.Title } data-gp-stay?={ o.Stay } { mergeAttrs(nil, o.Attrs, sheetOwned)... }>
@@ -74,6 +85,15 @@ templ Sheet(o SheetOpts) {
 			</div>
 		</div>
 	}
+}
+
+templ sheetAlerts(o SheetOpts) {
+	<template data-gp-unsent>
+		@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.Unconfirmed, sheetUnconfirmed)})
+	</template>
+	<template data-gp-signed-out>
+		@NoticeView(Notice{Level: NoticeDanger, Text: cmp.Or(o.SignedOut, sheetSignedOut), LinkText: cmp.Or(o.SignIn, sheetSignIn), LinkHref: "#"})
+	</template>
 }
 
 // FormFootOpts declares the end of a form.
@@ -135,7 +155,7 @@ type PickOpts struct {
 // Pick shows a value that opens the Sheet it is chosen in: a value with a chevron,
 // in a PickBar a chip.
 templ Pick(o PickOpts) {
-	<button type="button" class="gp-pick" popovertarget={ o.Sheet } aria-label={ o.Label + ": " + o.Value }>
+	<button type="button" class="gp-pick" { sheetTarget(ctx, o.Sheet)... } aria-label={ o.Label + ": " + o.Value }>
 		@toneDot(o.Tone)
 		<span>{ o.Value }</span>
 		@Icon(IconDown)
@@ -195,7 +215,7 @@ templ QuickPicks(o QuickPicksOpts) {
 		<div>
 			for _, p := range o.Picks {
 				if p.Sheet != "" {
-					<button type="button" popovertarget={ p.Sheet } { currentAttrs(p.Current)... }>{ p.Label }</button>
+					<button type="button" { sheetTarget(ctx, p.Sheet)... } { currentAttrs(p.Current)... }>{ p.Label }</button>
 				} else {
 					<button type="submit" name={ o.Name } value={ p.Value } { currentAttrs(p.Current)... }>{ p.Label }</button>
 				}
@@ -234,14 +254,6 @@ func currentAttrs(on bool) templ.Attributes {
 	return templ.Attributes{}
 }
 
-func actionAttrs(a ActionItem) templ.Attributes {
-	own := currentAttrs(a.Current)
-	if a.Sheet != "" && a.Post == nil && a.Href == "" {
-		own["popovertarget"] = a.Sheet
-	}
-	return mergeAttrs(own, a.Attrs, actionOwned)
-}
-
 // ActionList is a group of choices in a Sheet. title may be empty.
 templ ActionList(title string, items []ActionItem) {
 	if title != "" {
@@ -251,22 +263,22 @@ templ ActionList(title string, items []ActionItem) {
 		for _, a := range items {
 			<li>
 				if a.Disabled {
-					<button type="button" disabled { actionAttrs(a)... }>
+					<button type="button" disabled { actionAttrs(ctx, a)... }>
 						@actionBody(a)
 					</button>
 				} else if a.Post != nil {
 					<form method="post" action={ a.Post.URL } { enhancedAttrs(*a.Post)... }>
 						@postFields(*a.Post)
-						<button type="submit" { actionAttrs(a)... }>
+						<button type="submit" { actionAttrs(ctx, a)... }>
 							@actionBody(a)
 						</button>
 					</form>
 				} else if a.Href != "" {
-					<a href={ a.Href } { actionAttrs(a)... }>
+					<a href={ a.Href } { actionAttrs(ctx, a)... }>
 						@actionBody(a)
 					</a>
 				} else {
-					<button type="button" { actionAttrs(a)... }>
+					<button type="button" { actionAttrs(ctx, a)... }>
 						@actionBody(a)
 					</button>
 				}

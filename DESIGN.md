@@ -628,6 +628,10 @@ content slot; the login page is `shell.LoginPage`, the second factor
   page leads to everything the sidebar offers: the drawer and its button then go
   on a phone, so that page must also offer settings and sign-out
   (`shell.BarOnly()` shows them only while the bar replaces the sidebar).
+- **Grouped actions.** Use `components.ActionGrid` for sections of `ActionList`
+  on a menu page. A nonempty summary folds secondary groups together.
+  `ActionSectionView` can include a `SettingsRow` and footer actions, so a
+  phone menu can also offer the theme and sign-out in order.
 - **A shorter menu.** `Panel.SetNavView` reshapes what one session's sidebar draws.
   It is not a gate: the pages it drops keep their address and their role check.
 - **Language and theme.** `Config.Strings` (`resource.RussianStrings()`), cookie
@@ -742,6 +746,14 @@ height of the window.
   `PaneHeadOpts.Fact` can lead to that section. Both work without a script.
 - **On a laptop the sidebar starts as its rail** beside a split view, so that three
   panes fit. The operator's own choice wins and nothing is stored.
+- **Work in the aside.** Supply `AsideViews` with the page's sheets to keep
+  choices and forms in the customer column. Three panes keep the list and
+  conversation visible. With room for two the conversation stays next to the
+  form, and with room for one the form gets the screen. Back returns focus to
+  the opening control. The view change keeps the conversation and its draft
+  mounted. Form links still work as separate pages without JavaScript.
+  Keep this option empty for native popovers and modal forms. Compare
+  `/admin/inbox/?c=1&show=aside` with `/admin/inbox/?c=1` in the example.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
@@ -786,7 +798,7 @@ height of the window.
   `ChannelsOpen` a few short channels keep their row there, and the tools beside them
   are words. A `Sheet` with `Stay` remains open after a choice. A sheet closes when Tab
   leaves it.
-- **A form in a sheet.** `Form` makes a `Sheet` a modal dialog: the page behind is dimmed
+- **A standalone form.** Outside `AsideViews`, `Form` makes a `Sheet` a modal dialog. The page behind is dimmed
   and inert, and only Close, Escape or the page the answer leads to end it, so a press
   beside it does not lose what was typed. On a wider screen it stands at the right edge.
   `OpenInSheet` loads a page's form into it; the link stays a link without a script,

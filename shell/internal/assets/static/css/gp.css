@@ -707,6 +707,7 @@ button.sidebar-item{width:100%;font:inherit;font-size:.8125rem;font-weight:500;b
    nothing to a screen reader and reads as an accident at narrow widths. */
 .notice{padding:.75rem 1rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-raised);color:var(--text-secondary);font-size:.8125rem;line-height:1.5;margin:1rem 0}
 .notice strong{color:var(--text-primary);font-weight:600}
+.gp-form .notice a{text-decoration:underline;text-underline-offset:.15em;font-weight:600}
 /* Status variants: solid dim background + bright text of the SAME hue (canon status pair),
    border mixed from the two so it reads as an outline of the pair, never a bright stripe. */
 .notice-info{background:var(--info-bg);color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,var(--info-bg))}
@@ -1621,6 +1622,10 @@ body:has(.gp-split){min-height:0}
 .gp-line-event{align-self:center;max-width:85%;margin:.375rem 0;font-size:.75rem;line-height:1.125rem;color:var(--text-muted);text-align:center;text-wrap:balance}
 .gp-line-event+.gp-line-event{margin-top:-.125rem}
 .gp-line-event a{color:var(--brand-text)}
+.gp-line-event summary{cursor:pointer;padding:.5rem .75rem;font-size:.8125rem;font-weight:600}
+.gp-line-event details ul{margin:0;padding:0;list-style:none;text-align:start;text-wrap:pretty}
+.gp-line-event details li+li{border-top:1px solid var(--border)}
+.gp-line-event details a{display:block;margin:0;padding:.5rem;overflow-wrap:anywhere}
 .gp-line-actions .gp-quiet{font-size:.75rem}
 .gp-line-event .gp-quiet{min-height:0;padding:.125rem .25rem}
 .gp-line-more{align-self:center}
@@ -1735,7 +1740,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-sheet[data-gp-form]:has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}
 .gp-sheet[data-gp-form]:has(.gp-form-foot>[data-gp-unsent]){scroll-padding-bottom:16rem}
 @media(min-width:768px){
-	.gp-sheet[data-gp-form]{position:fixed;inset:1rem 1rem 1rem auto;position-area:none;width:26rem;max-width:calc(100vw - 2rem);max-height:calc(100dvh - 2rem);margin:0;padding:0 1.25rem 1.25rem}
+	dialog.gp-sheet[data-gp-form]{position:fixed;inset:1rem 1rem 1rem auto;position-area:none;width:26rem;max-width:calc(100vw - 2rem);max-height:calc(100dvh - 2rem);margin:0;padding:0 1.25rem 1.25rem}
 	.gp-sheet[data-gp-form] .gp-sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 -1.25rem;padding:1rem 1.25rem .5rem;background:var(--bg-raised)}
 	.gp-sheet[data-gp-form] .gp-sheet-head h2{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:700}
 	.gp-sheet[data-gp-form] .gp-sheet-head button{flex:none;min-height:2rem;margin-right:-.5rem;padding:0 .5rem;border:0;background:transparent;color:var(--brand-text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
@@ -1755,7 +1760,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-actions small{font-size:.75rem;font-weight:400;color:var(--text-muted)}
 .gp-actions-title{margin:0;padding:.375rem .625rem .125rem;font-size:.75rem;line-height:1.125rem;font-weight:600;color:var(--text-secondary)}
 @media(max-width:767px){
-	.gp-sheet{position:fixed;inset:auto 0 0;position-area:none;width:auto;min-width:0;max-width:none;max-height:85dvh;margin:0;padding:0 1rem calc(1rem + env(safe-area-inset-bottom));border:0;border-radius:1.25rem 1.25rem 0 0;background:var(--bg-base)}
+	.gp-sheet:where(:not([data-gp-pane])){position:fixed;inset:auto 0 0;position-area:none;width:auto;min-width:0;max-width:none;max-height:85dvh;margin:0;padding:0 1rem calc(1rem + env(safe-area-inset-bottom));border:0;border-radius:1.25rem 1.25rem 0 0;background:var(--bg-base)}
 	.gp-sheet::backdrop{background:var(--overlay-bg)}
 	.gp-sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 -1rem;padding:.75rem 1rem .25rem;background:var(--bg-base)}
 	.gp-sheet-head::before{content:"";position:absolute;top:.375rem;left:50%;width:2.25rem;height:.3125rem;translate:-50% 0;border-radius:.1875rem;background:var(--track)}
@@ -1888,6 +1893,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-line-by,.gp-line-day,.gp-line-event,.gp-line-state,.gp-line-event .gp-quiet{font-size:.8125rem;line-height:1.125rem}
 	.gp-line-event .gp-quiet{margin:-.75rem -.125rem;padding:.875rem .375rem}
 	.gp-line-event a{display:inline-block;margin:-.8125rem 0;padding:.8125rem 0}
+	.gp-line-event :is(summary,details a){padding-block:.8125rem}
 	.gp-bubble-link a{display:inline-flex;align-items:center;min-height:2.75rem;font-size:.9375rem}
 	.gp-bubble-link:has(+time) a{position:relative;display:inline;min-height:0}
 	.gp-bubble-link:has(+time) a::after{content:"";position:absolute;inset:-.125rem -.75rem -1rem}
@@ -2003,6 +2009,101 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-split .gp-split-panes>:is(.gp-split-main,.gp-split-aside){visibility:visible}
 	.gp-split-aside .gp-pane-head,.gp-pane-aside,.gp-pane-fact,.gp-composer-steps,.gp-composer-start{display:none}
 }
+
+/* ActionGrid and its independent sections use the same ActionList as a sheet. */
+.gp-action-grid{max-width:75rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));column-gap:1.5rem}
+.gp-action-section{min-width:0;margin-bottom:1.5rem}
+.gp-action-extra{max-width:75rem;border-top:1px solid var(--border)}
+.gp-action-extra>summary{cursor:pointer;min-height:2.75rem;padding:.75rem;color:var(--text-secondary);font-weight:600}
+.gp-action-extra>summary:hover{color:var(--text-primary)}
+.gp-action-extra[open]>summary{margin-bottom:.75rem}
+.gp-action-section .gp-actions-title{padding:0 .75rem .5rem;font-size:.875rem;line-height:1.25rem}
+.gp-action-body{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-raised)}
+.gp-action-body .gp-actions{margin:0;padding:0}
+.gp-action-body .gp-actions li{margin:0;border-bottom:0}
+.gp-action-body>*+*,.gp-action-body .gp-actions li+li{border-top:1px solid var(--border)}
+.gp-action-body .gp-actions :is(a,button){min-height:2.75rem;padding:.5rem .75rem;border-radius:0}
+.gp-action-body .gp-actions :is(a,button):focus-visible{outline-offset:-2px}
+.gp-action-body .gp-actions small{font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.gp-action-body .gp-set-row{align-items:center;flex-direction:row;flex-wrap:wrap;gap:.75rem;padding:.375rem .75rem}
+.gp-action-body .gp-set-text{flex:1 1 auto}
+.gp-action-body :is(.gp-seg-group,.seg){width:auto}
+.gp-action-body .gp-seg-opt{min-height:2.75rem}
+@media(max-width:767px){
+	.gp-action-body .gp-actions :is(a,button){font-size:1rem}
+}
+
+/* With a workspace beside the thread, keep the date and full customer
+   name in view. On short screens, trade the deal strip for typing tools. */
+.gp-split-panes:has(>.gp-split-aside>[data-gp-pane]){
+	.gp-pane-who h2{white-space:normal}
+	.gp-pane-who p{justify-self:stretch}
+	.gp-pane-who p>span+span{max-width:100%}
+	.gp-line-day{position:sticky;top:-.75rem;z-index:1;padding:.25rem 0;background:var(--bg-raised)}
+	.gp-composer-first p:empty{display:none}
+	.gp-actions button:disabled svg{color:inherit}
+	@container gp-split (width<44rem) or (height<30rem){
+		.gp-line-day{top:-.25rem}
+		.gp-split-main .gp-pane-who{padding-block:.375rem}
+		.gp-pick-bar{flex-wrap:nowrap}
+		.gp-composer:has([data-gp-away]:checked)>.gp-composer-steps,
+		.gp-composer:not(:has(form :focus)):is(:has([data-gp-own]:not([data-gp-away]):checked),:has(>.gp-composer-start):has([data-gp-away]:checked)) form:has(>textarea:placeholder-shown)>.gp-composer-bar,
+		.gp-composer-first .btn:disabled{display:none}
+		.gp-composer-first .gp-pane-foot>div:has(>:nth-child(3)){flex-direction:row}
+		.gp-composer-first .gp-pane-foot>div:has(>:nth-child(3)) .btn{flex:1 1 auto;width:auto;padding:0 .5rem}
+	}
+}
+
+/* AsideViews occupies the existing grid cell. One scroll owner per view,
+   no stacking layer, and the previous pane body keeps its own scroll. */
+.gp-split-aside:has(>[data-gp-pane]:not([hidden])){visibility:visible;overflow:hidden}
+.gp-split-aside:has(>[data-gp-pane]:not([hidden]))>:not([data-gp-pane]){display:none}
+.gp-split-aside>.gp-sheet[data-gp-pane]{
+	flex:1;min-width:0;max-width:none;min-height:0;max-height:none;
+	margin:0;padding:0 1rem 1rem;border:0;border-radius:0;box-shadow:none;
+	background:inherit;overflow-wrap:anywhere;scroll-padding-top:5rem
+}
+.gp-split-aside>.gp-sheet[data-gp-pane]:has(.gp-form-foot){padding-bottom:0}
+.gp-sheet[data-gp-pane] .gp-sheet-head{
+	position:sticky;top:0;z-index:1;display:grid;justify-content:stretch;gap:0;
+	margin:0 -1rem .75rem;padding:.25rem 1rem .75rem;
+	background:var(--bg-raised);border-bottom:1px solid var(--border)
+}
+.gp-sheet[data-gp-pane] .gp-sheet-head::before{content:none}
+.gp-sheet[data-gp-pane] .gp-sheet-head h2{margin:0;font-weight:700;font-size:1.125rem;line-height:1.5rem;letter-spacing:-.012em}
+.gp-sheet[data-gp-pane] .gp-sheet-head button{
+	justify-self:start;display:flex;align-items:center;gap:.25rem;
+	min-height:2.75rem;margin:0 0 0 -.5rem;padding:0 .5rem;
+	border:0;background:transparent;color:var(--brand-text);font:inherit;font-size:.9375rem;font-weight:600;cursor:pointer
+}
+.gp-sheet[data-gp-pane] .gp-sheet-head .gp-icon{width:1rem;height:1rem}
+.gp-sheet[data-gp-pane] .gp-sheet-body:not(:has(>.gp-actions)){padding:0}
+.gp-sheet[data-gp-pane] .gp-form-foot{margin-inline:-1rem;padding-inline:1rem}
+.gp-sheet[data-gp-pane] .gp-form-actions>.btn{flex:1 1 auto;min-height:2.75rem;white-space:normal}
+.gp-sheet[data-gp-pane] :is(.gp-form,.gp-form-field,.pm7-input,.select,.input,.textarea){min-width:0;max-width:100%}
+.gp-sheet[data-gp-pane] .list-row{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:.625rem}
+.gp-sheet[data-gp-pane] .list-row-value{white-space:normal;text-align:right}
+@container gp-split (width<44rem){
+	.gp-split[data-open] .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-main{visibility:hidden}
+	.gp-sheet[data-gp-pane] .gp-sheet-head{background:var(--bg-base)}
+}
+@container gp-split (44rem <= width < 62rem){
+	.gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(20rem,43cqi,24rem)}
+	.gp-split .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-list{display:none}
+	.gp-split .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-main{visibility:visible;grid-area:1/1;border-left:0}
+}
+@container gp-split (min-width:62rem){
+	.gp-split-panes:has(>.gp-split-aside>[data-gp-pane][data-gp-form]:not([hidden])){grid-template-columns:clamp(16rem,27cqi,20.5rem) minmax(0,1fr) clamp(20rem,32cqi,24rem)}
+}
+@media(prefers-reduced-motion:no-preference){
+	.gp-split-aside[data-gp-motion=forward]>[data-gp-pane]:not([hidden]){animation:gp-view-in .2s cubic-bezier(.22,.68,.26,1)}
+	.gp-split-aside[data-gp-motion=back]>.gp-pane-body{animation:gp-view-out .18s ease-out}
+	@container gp-split (min-width:62rem){
+		.gp-split-panes:has(>.gp-split-aside>[data-gp-pane]){transition:grid-template-columns .22s cubic-bezier(.22,.68,.26,1)}
+	}
+}
+@keyframes gp-view-in{from{opacity:.25;transform:translateX(.875rem)}}
+@keyframes gp-view-out{from{opacity:.4;transform:translateX(-.5rem)}}
 
 /* ── Phone bar (NavItem.Bar) ──────────────────────────────────────────
    Links at the bottom edge, below 768px. The page ends above the bar, so its last
