@@ -2047,8 +2047,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 		.gp-split-main .gp-pane-who{padding-block:.375rem}
 		.gp-pick-bar{flex-wrap:nowrap}
 		.gp-composer:has([data-gp-away]:checked)>.gp-composer-steps,
-		.gp-composer:not(:has(form :focus)):is(:has([data-gp-own]:not([data-gp-away]):checked),:has(>.gp-composer-start):has([data-gp-away]:checked)) form:has(>textarea:placeholder-shown)>.gp-composer-bar,
-		.gp-composer-first .btn:disabled{display:none}
+		.gp-composer:not(:has(form :focus)):is(:has([data-gp-own]:not([data-gp-away]):checked),:has(>.gp-composer-start):has([data-gp-away]:checked)) form:has(>textarea:placeholder-shown)>.gp-composer-bar{display:none}
 		.gp-composer-first .gp-pane-foot>div:has(>:nth-child(3)){flex-direction:row}
 		.gp-composer-first .gp-pane-foot>div:has(>:nth-child(3)) .btn{flex:1 1 auto;width:auto;padding:0 .5rem}
 	}
