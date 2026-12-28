@@ -38,6 +38,7 @@ const (
 	sheetUnconfirmed = "The server did not confirm that this was saved. What you typed is still here. Check whether it was saved before you send it again."
 	sheetSignedOut   = "You are signed out, so this was not saved. What you typed is still here. Sign in, come back and send it again."
 	sheetSignIn      = "Sign in"
+	popoverTarget    = "popovertarget"
 )
 
 var sheetOwned = map[string]bool{"class": true, "id": true, "popover": true, "role": true, "aria-label": true}
@@ -126,7 +127,7 @@ templ FormFoot(o FormFootOpts) {
 
 // SheetTarget is the attribute that makes a button open the Sheet with this id.
 func SheetTarget(id string) templ.Attributes {
-	return templ.Attributes{"popovertarget": id}
+	return templ.Attributes{popoverTarget: id}
 }
 
 // OpenInSheet makes a link open its page in the Sheet with this id, which must be a
@@ -244,7 +245,7 @@ type ActionItem struct {
 	Attrs    templ.Attributes
 }
 
-var actionOwned = map[string]bool{"class": true, "type": true, "href": true, "disabled": true, "popovertarget": true}
+var actionOwned = map[string]bool{"class": true, "type": true, "href": true, "disabled": true, popoverTarget: true}
 
 // currentAttrs marks the value in force. The map is never nil.
 func currentAttrs(on bool) templ.Attributes {

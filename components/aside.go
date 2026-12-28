@@ -32,7 +32,7 @@ func sheetTarget(ctx context.Context, id string) templ.Attributes {
 // would send the press to the wrong place. Outside such a split, and on a
 // control that opens no sheet, the caller keeps these keys as before.
 var (
-	asideTargetKeys      = []string{"aria-controls", "data-gp-view", "popovertarget"}
+	asideTargetKeys      = []string{"aria-controls", "data-gp-view", popoverTarget}
 	actionAsideOwned     = withOwned(actionOwned, asideTargetKeys...)
 	iconButtonAsideOwned = withOwned(iconButtonOwned, asideTargetKeys...)
 )
