@@ -889,9 +889,23 @@
     // through every tool to get back to the conversation.
     // A reload keeps the entry but drops the pane's in-memory nodes.
     // Reuse that entry or Back would immediately reveal the same form.
-    var reuse=last||history.state&&paneByID(history.state.gpView);
-    history[reuse?'replaceState':'pushState']({gpView:s.id},'');
+    var st=history.state, reuse=last||st&&(st.gpView===null||paneByID(st.gpView));
+    history[reuse?'replaceState':'pushState'](reuse?Object.assign({},st,{gpView:s.id}):{gpView:s.id},'');
+    var k=paneEntry();
+    if(k) paneKeys.add(k);
     revealPane(s);
+  }
+  // A reload keeps view ids but drops the nodes they named. Restore only
+  // visits created here, even if another form now occupies the same pane.
+  var paneKeys=new Set();
+  function paneEntry(){
+    var entry=window.navigation&&window.navigation.currentEntry;
+    return entry&&entry.key;
+  }
+  // Without entry keys we can still retire the pane at load. Leave a
+  // reusable slot for its next open and preserve unrelated history state.
+  if(!paneEntry()&&history.state&&paneByID(history.state.gpView)&&!currentPane()){
+    history.replaceState(Object.assign({},history.state,{gpView:null}),'');
   }
   function leavePane(field){
     if(!currentPane()) return;
@@ -900,7 +914,8 @@
   }
   window.addEventListener('popstate',function(e){
     var to=paneByID(e.state&&e.state.gpView);
-    if(to&&to.hasAttribute('data-gp-form')&&!to.gpPage) to=null;
+    var k=paneEntry();
+    if(to&&((k&&!paneKeys.has(k))||(to.hasAttribute('data-gp-form')&&!to.gpPage))) to=null;
     if(!to&&!currentPane()) return;
     var f=paneReturn;
     revealPane(to);
