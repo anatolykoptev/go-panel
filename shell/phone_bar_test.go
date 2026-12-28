@@ -140,6 +140,9 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		active + "{visibility:visible",
 		active + ">:not([data-gp-pane]){display:none}",
 		":has(>.gp-split-aside" + view + ")>.gp-split-main{visibility:hidden}",
+		".field:has(>[aria-invalid=true])",
+		".field:focus-within",
+		".field>[data-gp-readout]",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("the page is missing %s", want)

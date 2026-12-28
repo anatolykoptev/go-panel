@@ -1011,6 +1011,34 @@
     return !!t&&t.type==='submit';
   }
   function formSheet(el){return el&&el.closest&&el.closest('.gp-sheet[data-gp-form]');}
+  // A closed native control may truncate a long option or put the month
+  // first in a day-first application. The control still owns focus, validity,
+  // the picker and the submitted value. Only its resting text is enhanced.
+  var readable='.gp-sheet[data-gp-pane] .field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
+  function readout(el){
+    var out=el.nextElementSibling, text='', date=el.valueAsDate;
+    if(out&&!out.hasAttribute('data-gp-readout')) out=null;
+    if(date){
+      var lang=el.closest('[lang]');
+      try{ text=date.toLocaleDateString(lang&&lang.lang||undefined,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}); }
+      catch(err){ /* Leave the native date visible for an unknown locale. */ }
+    }else if(el.selectedOptions&&el.selectedOptions.length) text=el.selectedOptions[0].label;
+    if(!text){ if(out) out.remove(); return; }
+    if(!out){
+      out=document.createElement('span');
+      out.setAttribute('data-gp-readout','');
+      out.setAttribute('aria-hidden','true');
+      el.after(out);
+    }
+    out.textContent=text;
+  }
+  function updateReadout(e){ if(e.target.matches&&e.target.matches(readable)) readout(e.target); }
+  document.addEventListener('input',updateReadout);
+  document.addEventListener('change',updateReadout);
+  document.addEventListener('focusout',updateReadout);
+  document.addEventListener('reset',function(e){
+    if(formSheet(e.target)) setTimeout(function(){e.target.querySelectorAll(readable).forEach(readout);});
+  });
   document.addEventListener('htmx:beforeSwap',function(e){
     if(e.detail.xhr.status===422&&formSheet(e.detail.target)){ e.detail.shouldSwap=true; e.detail.isError=false; }
   });
@@ -1027,6 +1055,7 @@
   document.addEventListener('htmx:afterSwap',function(e){
     var s=formSheet(e.target), el=formOpener(e);
     if(!s) return;
+    s.querySelectorAll(readable).forEach(readout);
     var h=s.querySelector('.gp-sheet-body h2');
     if(h){ s.querySelector('.gp-sheet-head h2').textContent=h.textContent; s.setAttribute('aria-label',h.textContent); }
     if(el){

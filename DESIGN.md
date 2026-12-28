@@ -754,6 +754,12 @@ height of the window.
   mounted. Form links still work as separate pages without JavaScript.
   Keep this option empty for native popovers and modal forms. Compare
   `/admin/inbox/?c=1&show=aside` with `/admin/inbox/?c=1` in the example.
+- **Form rows.** In the aside, use `Field` with `Input`, `Select` or `Textarea`.
+  A short value sits beside its label. Put `"data-gp-wide": true` in the
+  control's `Attrs` for a long name. A single select then shows the full
+  option across lines. Dates use the closest `lang` attribute and spell out
+  the month. The native control takes over on focus and submits its original
+  value. Link the help and error text with `FieldDescribedBy`.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
