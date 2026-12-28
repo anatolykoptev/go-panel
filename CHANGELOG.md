@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.14](https://github.com/anatolykoptev/go-panel/compare/v0.25.13...v0.25.14) (2026-12-28)
+
+
+### Fixed
+
+* **shell:** ignore stale side forms after a reload ([#342](https://github.com/anatolykoptev/go-panel/issues/342)) ([95239df](https://github.com/anatolykoptev/go-panel/commit/95239dfb6e810b5e8fc7ed008227c152d9ac6102))
+
 ## [0.25.13](https://github.com/anatolykoptev/go-panel/compare/v0.25.12...v0.25.13) (2026-12-28)
 
 
