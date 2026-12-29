@@ -163,17 +163,15 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 	}
 }
 
-// Skin styles load after gp.css and set the text color of a bordered input.
-// A local date must show exactly one value, including during keyboard editing.
+// Show exactly one date, even with a skin that sets the input color after gp.css.
 func TestLayout_LocalTime(t *testing.T) {
-	css := pageCSS(t, renderLayout(t, context.Background(), nil))
-	flat := strings.Join(strings.Fields(css), " ")
+	flat := strings.Join(strings.Fields(pageCSS(t, renderLayout(t, context.Background(), nil))), " ")
 	for _, want := range []string{
-		"--gp-local-time-inset",
+		"padding-inline:var(--gp-local-time-inset)",
 		":root .gp-local-time:has(>input[type=datetime-local][data-gp-empty]){",
 		">input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}",
-		"&:focus-within>[data-gp-readout]{display:none}",
-		"@media not (forced-colors:active){ &:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent}",
+		".gp-local-time>[data-gp-readout]{ display:none;",
+		"@media not (forced-colors:active){ &:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent} &:not(:focus-within)>[data-gp-readout]{display:block} }",
 		">input:disabled{color:GrayText}",
 	} {
 		if !strings.Contains(flat, want) {
