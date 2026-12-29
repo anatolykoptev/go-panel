@@ -195,8 +195,11 @@ func TestSheetCSS_TallForm(t *testing.T) {
 		"max-height:calc(100dvh - 2rem);",
 		sheet + "{bottom:var(--gp-kb,0px);max-height:calc(92dvh - var(--gp-kb,0px))}",
 		sheetFields + " .gp-form-foot{position:sticky;bottom:0;",
-		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}",
-		".gp-split-aside>.gp-pane-body:has(form.gp-form[data-gp-fields] .gp-form-foot),",
+		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0}",
+		sheet + ":has(.gp-form-foot),\n" +
+			".gp-split-aside>.gp-pane-body:has(form.gp-form[data-gp-fields] .gp-form-foot),\n" +
+			".gp-split-aside>.gp-sheet[data-gp-pane]:not([data-gp-form]):has(form.gp-form[data-gp-fields] .gp-form-foot){scroll-padding-bottom:9.5rem}",
+		sheet + ":has(.gp-form-foot>[data-gp-unsent]){scroll-padding-bottom:16rem}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("gp.css lacks %q", want)

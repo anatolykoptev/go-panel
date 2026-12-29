@@ -1072,9 +1072,10 @@
   // first in a day-first application. The control still owns focus, validity,
   // the picker and the submitted value. Only its resting text is enhanced.
   var localTime='.gp-local-time>input[type=datetime-local][data-gp-empty]';
-  var inlineDate='.gp-split-aside form.gp-form[data-gp-fields] .field>input[type=date][data-gp-empty]';
-  var eagerReadouts=localTime+','+inlineDate;
-  var readable='.gp-sheet[data-gp-pane] .field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
+  var fieldControl='.field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
+  var inlineFields='.gp-split-aside form.gp-form[data-gp-fields] '+fieldControl;
+  var eagerReadouts=localTime+','+inlineFields;
+  var readable='.gp-sheet[data-gp-pane] '+fieldControl;
   var readables=readable+','+eagerReadouts;
   // WebKit can paint a plausible appointment in an empty field. Preserve the
   // native display during partial entry and whenever seconds are significant.
@@ -1093,11 +1094,11 @@
       var owner=el.closest('[lang]');
       text=timeLabel(el,owner&&owner.lang||undefined);
       blank=!el.value;
-    }else if(date){
+    }else if(date&&!el.validity.badInput){
       var lang=el.closest('[lang]');
       try{ text=date.toLocaleDateString(lang&&lang.lang||undefined,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}); }
       catch(err){ /* Leave the native date visible for an unknown locale. */ }
-    }else if(el.type==='date'&&!el.value&&!el.validity.badInput&&el.matches(inlineDate)){
+    }else if(el.type==='date'&&!el.value&&!el.validity.badInput&&el.matches(inlineFields)){
       text=el.getAttribute('data-gp-empty');
       blank=true;
     }else if(el.selectedOptions&&el.selectedOptions.length) text=el.selectedOptions[0].label;
@@ -1116,7 +1117,7 @@
     root.querySelectorAll(eagerReadouts).forEach(readout);
   }
   function pageReadouts(){initReadouts(document);}
-  document.querySelectorAll(inlineDate).forEach(readout);
+  document.querySelectorAll(inlineFields).forEach(readout);
   window.addEventListener('pageshow',pageReadouts);
   document.addEventListener('htmx:historyRestore',pageReadouts);
   document.addEventListener('htmx:load',function(e){
@@ -1127,8 +1128,8 @@
   document.addEventListener('change',updateReadout);
   document.addEventListener('focusout',updateReadout);
   document.addEventListener('reset',function(e){
-    var f=e.target, q=formSheet(f)?readables:eagerReadouts;
-    if(f.querySelector&&f.querySelector(q)) setTimeout(function(){f.querySelectorAll(q).forEach(readout);});
+    var f=e.target;
+    if(f.querySelector&&f.querySelector(readables)) setTimeout(function(){f.querySelectorAll(readables).forEach(readout);});
   });
   document.addEventListener('htmx:beforeSwap',function(e){
     var s=formSheet(e.detail.target);

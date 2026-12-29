@@ -794,10 +794,10 @@ height of the window.
   value. Link the help and error text with `FieldDescribedBy`.
   Set `data-gp-fields` on a `form.gp-form` in the aside to use this layout in
   an inline sheet, a loaded sheet or the base pane. Use `FormFoot` for its sticky
-  footer. For a date directly in a `Field`, set `"data-gp-empty"` in `InputOpts.Attrs` to the
-  localized empty text. The readout shows this text when the field is empty
-  and formats a date using the closest `lang`. Partial input, forced colors
-  and pages without JavaScript use the native display.
+  footer. A date directly in a `Field` uses the closest `lang`. For an empty
+  date, the default display is native unless `"data-gp-empty"` in `InputOpts.Attrs`
+  supplies localized text. Partial input, forced colors and pages without
+  JavaScript use the native display.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
