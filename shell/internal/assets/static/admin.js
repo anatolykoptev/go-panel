@@ -1075,7 +1075,7 @@
   var fieldControl='.field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
   var inlineFields='.gp-split-aside form.gp-form[data-gp-fields] '+fieldControl;
   var eagerReadouts=localTime+','+inlineFields;
-  var readable='.gp-sheet[data-gp-pane] '+fieldControl;
+  var readable='.gp-sheet[data-gp-pane][data-gp-form] '+fieldControl;
   var readables=readable+','+eagerReadouts;
   // WebKit can paint a plausible appointment in an empty field. Preserve the
   // native display during partial entry and whenever seconds are significant.
