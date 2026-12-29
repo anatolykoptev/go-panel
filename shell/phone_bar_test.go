@@ -143,6 +143,10 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		".field:has(>[aria-invalid=true])",
 		".field:focus-within",
 		".field>[data-gp-readout]",
+		"--gp-local-time-inset",
+		".gp-local-time>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}",
+		".gp-local-time:focus-within>[data-gp-readout]{display:none}",
+		">input:disabled{color:GrayText}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("the page is missing %s", want)

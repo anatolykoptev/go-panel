@@ -571,15 +571,22 @@ For an optional date and time in a page form, keep the label outside the wrapper
 ```html
 <label for="due">Remind me</label>
 <span class="gp-local-time">
-  <input id="due" name="due" type="datetime-local" data-gp-empty="No reminder">
+  <input id="due" class="input" name="due" type="datetime-local" data-gp-empty="No reminder">
 </span>
 ```
 
-Use the page's language for the empty message. A filled field shows the local
-date and minute in the closest `lang`, even when the viewer is in another time
-zone. The native control handles editing and submission. It also supplies the
-display for partial input, second-level precision, forced colors and pages
-without JavaScript.
+Only fields with this wrapper and a localized `data-gp-empty` opt in.
+Generated Writer and showcase forms keep the native display. The closest
+`lang` sets the date and time format. The displayed hour stays the same in
+every time zone. The native control handles editing, submission, partial
+input, seconds, forced colors and pages without JavaScript.
+
+Disabled and read-only fields use muted colors even when empty. For custom
+controls, set `--gp-local-time-inset` on the wrapper to the combined start
+border and padding. Use `0` for a flush, borderless field.
+
+After assigning `input.value` in a script, refresh the display with
+`input.dispatchEvent(new Event('input', {bubbles: true}))`.
 
 Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from

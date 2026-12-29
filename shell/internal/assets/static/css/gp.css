@@ -2165,19 +2165,27 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-form-actions>.btn{border-radius:var(--radius-sm)}
 }
 /* Share one grid cell so the native control owns the entire hit target.
-   Hide its text only while a formatted value is visible. */
+   Match the text inset of a native field or a bordered Basecoat input. */
+:where(.gp-local-time){--gp-local-time-inset:.125rem}
+:where(.gp-local-time:has(>input.input)){--gp-local-time-inset:calc(.625rem + 1px)}
 .gp-local-time{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
 .gp-local-time>input{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:2.75rem;font:inherit}
 .gp-local-time>[data-gp-readout]{
-	grid-area:1/1;align-self:center;pointer-events:none;padding:.25rem 1.75rem .25rem .125rem;
+	grid-area:1/1;align-self:center;pointer-events:none;padding-block:.25rem;
+	padding-inline:var(--gp-local-time-inset) calc(1.75rem + var(--gp-local-time-inset));
 	color:var(--text-primary);font:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-wrap:balance
 }
 .gp-local-time>[data-gp-readout][data-gp-blank]{color:var(--text-secondary)}
+/* Keep the cue when a fieldset disables the input after the page loads. */
+.gp-local-time>input:is(:disabled,[readonly]){background-color:var(--bg-elevated);color:var(--text-secondary)}
+.gp-local-time>input:disabled{cursor:not-allowed;opacity:1}
+.gp-local-time>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}
 .gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input{color:transparent}
 .gp-local-time:focus-within>[data-gp-readout]{display:none}
 @media(forced-colors:active){
 	.gp-local-time>[data-gp-readout]{display:none}
 	.gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input{color:FieldText}
+	.gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input:disabled{color:GrayText}
 }
 @container gp-split (width<44rem){
 	.gp-split[data-open] .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-main{visibility:hidden}
