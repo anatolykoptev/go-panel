@@ -566,6 +566,31 @@ and `textarea.textarea` for multiline text. Writer forms use `Field.Placeholder`
 as the select's empty option or a visible hint beside a checkbox. A required
 checkbox must be checked. Basecoat owns its checked colours.
 
+For an optional date and time in a page form, keep the label outside the wrapper.
+
+```html
+<label for="due">Remind me</label>
+<span class="gp-local-time">
+  <input id="due" class="input" name="due" type="datetime-local" data-gp-empty="No reminder">
+</span>
+```
+
+Only fields with this wrapper and a localized `data-gp-empty` opt in.
+Generated Writer and showcase forms keep the native display. The closest
+`lang` sets the date and time format. The displayed hour stays the same in
+every time zone. The native control handles editing, submission, partial
+input, seconds, forced colors and pages without JavaScript.
+
+The wrapper keeps a full-width picker in a page form. Compact side rows
+keep their existing controls. The text on a disabled or read-only field
+uses the muted color directly, so the picker and its text stay legible
+together. For a custom or legacy control, set `--gp-local-time-inset` on
+the wrapper to the combined start border and padding. Use `0` for a flush,
+borderless field.
+
+After assigning `input.value` in a script, refresh the display with
+`input.dispatchEvent(new Event('input', {bubbles: true}))`.
+
 Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.

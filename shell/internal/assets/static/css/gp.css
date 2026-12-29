@@ -2164,6 +2164,31 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-form details>summary{cursor:pointer;color:var(--brand-text);font-size:.875rem;padding:.625rem 0;min-height:2.75rem}
 	.gp-form-actions>.btn{border-radius:var(--radius-sm)}
 }
+/* Share one grid cell so the native control owns the entire hit target.
+   Match the text inset of a native field or a bordered Basecoat input. */
+:where(.gp-local-time:has(>input.input)){--gp-local-time-inset:calc(.625rem + 1px)}
+.gp-local-time{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+.gp-local-time>input{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:2.75rem;font:inherit}
+.gp-local-time>[data-gp-readout]{
+	display:none;grid-area:1/1;align-self:center;pointer-events:none;padding-block:.25rem;
+	padding-inline:var(--gp-local-time-inset) calc(1.75rem + var(--gp-local-time-inset));
+	color:var(--text-primary);font:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-wrap:balance
+}
+.gp-local-time>[data-gp-readout][data-gp-blank]{color:var(--text-secondary)}
+/* The :root prefix and :has specificity beat the input color of later skins.
+   Browsers without nesting keep the native text and the readout stays hidden. */
+:root .gp-local-time:has(>input[type=datetime-local][data-gp-empty]){
+	>input:is(:disabled,[readonly]){background-color:var(--bg-elevated);color:var(--text-secondary)}
+	>input:disabled{cursor:not-allowed;opacity:1}
+	>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}
+	@media not (forced-colors:active){
+		&:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent}
+		&:not(:focus-within)>[data-gp-readout]{display:block}
+	}
+	@media(forced-colors:active){
+		>input:disabled{color:GrayText}
+	}
+}
 @container gp-split (width<44rem){
 	.gp-split[data-open] .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-main{visibility:hidden}
 	.gp-sheet[data-gp-pane] .gp-sheet-head{background:var(--bg-base)}

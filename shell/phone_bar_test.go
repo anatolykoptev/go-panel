@@ -163,6 +163,23 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 	}
 }
 
+// Show exactly one date, even with a skin that sets the input color after gp.css.
+func TestLayout_LocalTime(t *testing.T) {
+	flat := strings.Join(strings.Fields(pageCSS(t, renderLayout(t, context.Background(), nil))), " ")
+	for _, want := range []string{
+		"padding-inline:var(--gp-local-time-inset)",
+		":root .gp-local-time:has(>input[type=datetime-local][data-gp-empty]){",
+		">input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}",
+		".gp-local-time>[data-gp-readout]{ display:none;",
+		"@media not (forced-colors:active){ &:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent} &:not(:focus-within)>[data-gp-readout]{display:block} }",
+		">input:disabled{color:GrayText}",
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("missing local date rule %s", want)
+		}
+	}
+}
+
 // TestSheetCSS_TallForm: a form longer than the window scrolls inside the sheet, on a
 // wide screen and on a phone, and its foot stays at the edge, clear of the focused field.
 //
