@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.16](https://github.com/anatolykoptev/go-panel/compare/v0.25.15...v0.25.16) (2026-12-29)
+
+
+### Fixed
+
+* **shell:** keep units and local dates together in narrow side forms ([#346](https://github.com/anatolykoptev/go-panel/issues/346)) ([96183be](https://github.com/anatolykoptev/go-panel/commit/96183be0663ba7ebe645b85f171343ba08aa1c21))
+
 ## [0.25.15](https://github.com/anatolykoptev/go-panel/compare/v0.25.14...v0.25.15) (2026-12-29)
 
 
