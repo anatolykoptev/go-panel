@@ -140,9 +140,12 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		active + "{visibility:visible",
 		active + ">:not([data-gp-pane]){display:none}",
 		":has(>.gp-split-aside" + view + ")>.gp-split-main{visibility:hidden}",
+		".gp-split-panes:has(>.gp-split-aside>[data-gp-pane][data-gp-form]:not([hidden]))>.gp-split-main [data-gp-opens][data-gp-when-idle]{display:none}",
+		":is(.gp-sheet[data-gp-pane][data-gp-form],.gp-split-aside .gp-form[data-gp-fields]:where(form)){",
 		".field:has(>[aria-invalid=true])",
 		".field:focus-within",
 		".field>[data-gp-readout]",
+		".field>[data-gp-readout][data-gp-blank]{color:var(--text-secondary)}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("the page is missing %s", want)
@@ -187,11 +190,16 @@ func TestLayout_LocalTime(t *testing.T) {
 func TestSheetCSS_TallForm(t *testing.T) {
 	css := pageCSS(t, renderLayout(t, context.Background(), nil))
 	const sheet = ".gp-sheet[data-gp-form]"
+	const sheetFields = ":is(.gp-sheet[data-gp-form],.gp-form[data-gp-fields]:where(.gp-split-aside form))"
 	for _, want := range []string{
 		"max-height:calc(100dvh - 2rem);",
 		sheet + "{bottom:var(--gp-kb,0px);max-height:calc(92dvh - var(--gp-kb,0px))}",
-		sheet + " .gp-form-foot{position:sticky;bottom:0;",
-		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}",
+		sheetFields + " .gp-form-foot{position:sticky;bottom:0;",
+		sheet + ":has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0}",
+		sheet + ":has(.gp-form-foot),\n" +
+			".gp-split-aside>.gp-pane-body:has(form.gp-form[data-gp-fields] .gp-form-foot),\n" +
+			".gp-split-aside>.gp-sheet[data-gp-pane]:not([data-gp-form]):has(form.gp-form[data-gp-fields] .gp-form-foot){scroll-padding-bottom:9.5rem}",
+		sheet + ":has(.gp-form-foot>[data-gp-unsent]){scroll-padding-bottom:16rem}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("gp.css lacks %q", want)
