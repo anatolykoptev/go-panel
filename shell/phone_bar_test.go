@@ -134,6 +134,11 @@ func TestSheetCSS_SeenFromAnotherPane(t *testing.T) {
 // rule would leave the phone blank or put the conversation over its form.
 func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	// Plain panes keep their native text, including after a form reset.
+	const formPane = ".gp-sheet[data-gp-pane][data-gp-form]"
+	if js := staticGet(t, "/admin.js").Body.String(); !strings.Contains(js, "'"+formPane+" '+fieldControl") {
+		t.Error("script and style must scope sheet readouts to form panes")
+	}
 	const view = ">[data-gp-pane]:not([hidden])"
 	const active = ".gp-split-aside:has(" + view + ")"
 	for _, want := range []string{
@@ -141,7 +146,7 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		active + ">:not([data-gp-pane]){display:none}",
 		":has(>.gp-split-aside" + view + ")>.gp-split-main{visibility:hidden}",
 		".gp-split-panes:has(>.gp-split-aside>[data-gp-pane][data-gp-form]:not([hidden]))>.gp-split-main [data-gp-opens][data-gp-when-idle]{display:none}",
-		":is(.gp-sheet[data-gp-pane][data-gp-form],.gp-split-aside .gp-form[data-gp-fields]:where(form)){",
+		":is(" + formPane + ",.gp-split-aside .gp-form[data-gp-fields]:where(form)){",
 		".field:has(>[aria-invalid=true])",
 		".field:focus-within",
 		".field>[data-gp-readout]",
