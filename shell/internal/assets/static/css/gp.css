@@ -1730,12 +1730,12 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-sheet[data-gp-form] .list-title{font-size:.875rem;line-height:1.25rem}
 .gp-sheet[data-gp-form] .list-row-value{justify-self:end;font-size:.875rem}
 .gp-sheet[data-gp-form] .gp-checks{margin:0}
-.gp-sheet[data-gp-form] .gp-form-actions{flex-wrap:wrap}
+:is(.gp-sheet[data-gp-form],.gp-form[data-gp-fields]:where(.gp-split-aside form)) .gp-form-actions{flex-wrap:wrap}
 .gp-sheet[data-gp-form] [data-gp-unsent]+.gp-form-actions{margin-top:1rem}
 .gp-sheet [data-gp-unsent] a{color:inherit;font-weight:600;text-decoration:underline}
 /* The fields scroll, the foot stays. The scroll padding keeps a field that takes the
    focus clear of the foot, and of the alert while it stands in it. */
-.gp-sheet[data-gp-form] .gp-form-foot{position:sticky;bottom:0;z-index:1;margin:1.25rem -1.25rem 0;padding:.75rem 1.25rem 1.25rem;border-top:1px solid var(--border);background:var(--bg-raised)}
+:is(.gp-sheet[data-gp-form],.gp-form[data-gp-fields]:where(.gp-split-aside form)) .gp-form-foot{position:sticky;bottom:0;z-index:1;margin:1.25rem -1.25rem 0;padding:.75rem 1.25rem 1.25rem;border-top:1px solid var(--border);background:var(--bg-raised)}
 .gp-sheet[data-gp-form] .gp-form-foot .gp-form-actions{margin:0}
 .gp-sheet[data-gp-form]:has(.gp-form-foot){padding-bottom:0;scroll-padding:4rem 0 9.5rem}
 .gp-sheet[data-gp-form]:has(.gp-form-foot>[data-gp-unsent]){scroll-padding-bottom:16rem}
@@ -1775,8 +1775,8 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	.gp-actions small{font-size:.8125rem}
 	.gp-actions-title{padding:0 0 .4375rem 1rem;font-size:.875rem}
 	.gp-sheet[data-gp-form]{bottom:var(--gp-kb,0px);max-height:calc(92dvh - var(--gp-kb,0px))}
-	.gp-sheet[data-gp-form] .gp-form-foot{margin-inline:-1rem;padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom));background:var(--bg-base)}
-	.gp-sheet[data-gp-form] .gp-form-actions .btn{flex:1 1 100%;min-height:3rem;font-size:1.0625rem}
+	:is(.gp-sheet[data-gp-form],.gp-form[data-gp-fields]:where(.gp-split-aside form)) .gp-form-foot{margin-inline:-1rem;padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom));background:var(--bg-base)}
+	:is(.gp-sheet[data-gp-form],.gp-form[data-gp-fields]:where(.gp-split-aside form)) .gp-form-actions .btn{flex:1 1 100%;min-height:3rem;font-size:1.0625rem}
 	.gp-sheet[data-gp-form] :is(.pm7-input,.input:not([type=checkbox]),.select,.gp-seg-opt){min-height:2.75rem;font-size:1rem}
 	.gp-sheet[data-gp-form] .textarea{font-size:1rem}
 	.gp-sheet[data-gp-form] .gp-checks li:not(:has(a)){min-height:2rem;border:0;font-size:.9375rem}
@@ -2082,6 +2082,8 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	background:inherit;overflow-wrap:anywhere;scroll-padding-top:5rem
 }
 .gp-split-aside>.gp-sheet[data-gp-pane]:has(.gp-form-foot){padding-bottom:0}
+.gp-split-aside>.gp-pane-body:has(form.gp-form[data-gp-fields] .gp-form-foot),
+.gp-split-aside>.gp-sheet[data-gp-pane]:not([data-gp-form]):has(form.gp-form[data-gp-fields] .gp-form-foot){scroll-padding-bottom:9.5rem}
 .gp-sheet[data-gp-pane] .gp-sheet-head{
 	position:sticky;top:0;z-index:2;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1rem;
 	margin:0 -1rem 1rem;padding:.375rem 1rem;
@@ -2097,26 +2099,32 @@ html:has(.gp-sheet[open]){overflow:hidden}
 .gp-sheet[data-gp-pane] .gp-sheet-head .gp-icon{width:1rem;height:1rem}
 .gp-sheet[data-gp-pane] .gp-sheet-body:not(:has(>.gp-actions)){padding:0}
 .gp-sheet[data-gp-pane] .gp-form-foot{margin-inline:-1rem;padding-inline:1rem}
+.gp-split-aside>.gp-pane-body :where(form.gp-form[data-gp-fields]) .gp-form-foot{margin-inline:0;padding-inline:0}
+.gp-split-aside>.gp-pane-body :where(form.gp-form[data-gp-fields]) .gp-form-actions>.btn,
 .gp-sheet[data-gp-pane] .gp-form-actions>.btn{flex:1 1 auto;min-height:2.75rem;white-space:normal}
 .gp-sheet[data-gp-pane] :is(.gp-form,.gp-form-field,.pm7-input,.select,.input,.textarea){min-width:0;max-width:100%}
 .gp-sheet[data-gp-pane] .list-row{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:.625rem}
 .gp-sheet[data-gp-pane] .list-row-value{white-space:normal;text-align:right}
 /* The right column is the form. Give each property a single editable row.
    Text, long choices and multi-line answers get the width of the column. */
-.gp-sheet[data-gp-pane][data-gp-form]{
+:is(.gp-sheet[data-gp-pane][data-gp-form],.gp-split-aside .gp-form[data-gp-fields]:where(form)){
 	.page-header{margin-bottom:.375rem}
-	.gp-form .group{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
 	.list-row:has(>.list-row-main:only-child){grid-template-columns:minmax(0,1fr)}
 	.list-row .list-title{font-size:.9375rem;line-height:1.375rem;font-weight:600}
 	.gp-form-field:has(>.field){margin:0}
-	.gp-form .notice{border:0;border-radius:0;background:none;padding:.25rem 0;line-height:1.375rem;font-size:.875rem;margin:1rem 0}
-	.gp-form .notice a{display:block;width:fit-content;padding:.375rem 0;color:var(--brand-text)}
-	.gp-form .field{
-		display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;column-gap:.75rem;
-		row-gap:0;margin:0;padding:.375rem 0;border-bottom:1px solid var(--border);min-width:0;overflow-wrap:anywhere
-	}
-	.gp-form .field>label,.gp-form .field legend{
-		display:block;color:var(--text-secondary);font-size:.875rem;line-height:1.25rem;font-weight:400;margin:0
+	:is(& .gp-form,&:where(form)){
+		.group{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+		.notice{border:0;border-radius:0;background:none;padding:.25rem 0;line-height:1.375rem;font-size:.875rem;margin:1rem 0}
+		.notice a{display:block;width:fit-content;padding:.375rem 0;color:var(--brand-text)}
+		.field{
+			display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;column-gap:.75rem;
+			row-gap:0;margin:0;padding:.375rem 0;border-bottom:1px solid var(--border);min-width:0;overflow-wrap:anywhere
+		}
+		.field>label,.field legend{
+			display:block;color:var(--text-secondary);font-size:.875rem;line-height:1.25rem;font-weight:400;margin:0
+		}
+		.field legend{float:left;width:auto;max-width:100%;padding:.75rem .5rem .625rem 0}
+		details>summary{cursor:pointer;color:var(--brand-text);font-size:.875rem;padding:.625rem 0;min-height:2.75rem}
 	}
 	/* Keep units with the label and leave room for a localized date. */
 	.field>label{text-wrap:balance}
@@ -2149,6 +2157,7 @@ html:has(.gp-sheet[open]){overflow:hidden}
 		grid-area:1/2;pointer-events:none;z-index:0;padding-right:1.625rem;font-size:1rem;text-align:end;
 		font-variant-numeric:tabular-nums;line-height:1.375rem;overflow-wrap:anywhere;text-wrap:balance
 	}
+	.field>[data-gp-readout][data-gp-blank]{color:var(--text-secondary)}
 	.field>[data-gp-wide]+[data-gp-readout]{grid-area:2/1/3/-1;text-align:start;padding-block:.5rem}
 	.field>:not(:focus):has(+[data-gp-readout]){color:transparent}
 	.field>:focus+[data-gp-readout]{display:none}
@@ -2157,13 +2166,12 @@ html:has(.gp-sheet[open]){overflow:hidden}
 		.field>:not(:focus):has(+[data-gp-readout]){color:FieldText}
 	}
 	.field>.gp-seg-group{grid-column:1/-1;display:block;width:100%;min-width:0;gap:0}
-	.gp-form .field legend{float:left;width:auto;max-width:100%;padding:.75rem .5rem .625rem 0}
 	.gp-seg-group .seg{display:flex;width:auto;justify-content:flex-end;flex-wrap:wrap;gap:0 1rem;background:none;padding:0}
 	.gp-seg-group .gp-seg-opt{flex:0 1 auto;justify-content:center;min-width:2.75rem;min-height:2.75rem;padding:.5rem 0;border-radius:0;font-weight:500}
 	.gp-seg-opt:has(input:checked){background:none;box-shadow:none;color:var(--brand-text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.5rem}
-	.gp-form details>summary{cursor:pointer;color:var(--brand-text);font-size:.875rem;padding:.625rem 0;min-height:2.75rem}
 	.gp-form-actions>.btn{border-radius:var(--radius-sm)}
 }
+.gp-split-panes:has(>.gp-split-aside>[data-gp-pane][data-gp-form]:not([hidden]))>.gp-split-main [data-gp-opens][data-gp-when-idle]{display:none}
 /* Share one grid cell so the native control owns the entire hit target.
    Match the text inset of a native field or a bordered Basecoat input. */
 :where(.gp-local-time:has(>input.input)){--gp-local-time-inset:calc(.625rem + 1px)}

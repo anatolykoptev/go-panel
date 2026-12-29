@@ -782,6 +782,8 @@ height of the window.
   Include every sheet addressed by a split control in `AsideViews`.
   Menu buttons in this mode need JavaScript. Form links still work as
   separate pages without it.
+  Add `data-gp-when-idle` to an `OpenInSheet` link in the main pane to hide
+  that link while a loaded form is open in the aside.
   Keep this option empty for native popovers and modal forms. Compare
   `/admin/inbox/?c=1&show=aside` with `/admin/inbox/?c=1` in the example.
 - **Form rows.** In the aside, use `Field` with `Input`, `Select` or `Textarea`.
@@ -790,6 +792,12 @@ height of the window.
   option across lines. Dates use the closest `lang` attribute and spell out
   the month. The native control takes over on focus and submits its original
   value. Link the help and error text with `FieldDescribedBy`.
+  Set `data-gp-fields` on a `form.gp-form` in the aside to use this layout in
+  an inline sheet, a loaded sheet or the base pane. Use `FormFoot` for its sticky
+  footer. For a date directly in a `Field`, set `"data-gp-empty"` in `InputOpts.Attrs` to the
+  localized empty text. The readout shows this text when the field is empty
+  and formats a date using the closest `lang`. Partial input, forced colors
+  and pages without JavaScript use the native display.
 - **One filled button per screen: the composer's.** The likely next step is
   `VariantSoft` or `Main: true` (a tint). Everything else is `Quiet` or outlined.
 - **Late is a word and a colour.** `Late` adds `--warning` to text that already says
