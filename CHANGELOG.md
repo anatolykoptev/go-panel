@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.15](https://github.com/anatolykoptev/go-panel/compare/v0.25.14...v0.25.15) (2026-12-29)
+
+
+### Fixed
+
+* **shell:** mark where to type in side forms ([#344](https://github.com/anatolykoptev/go-panel/issues/344)) ([04d71d7](https://github.com/anatolykoptev/go-panel/commit/04d71d7af41aa8a04529d7c04267a3de829b10b7))
+
 ## [0.25.14](https://github.com/anatolykoptev/go-panel/compare/v0.25.13...v0.25.14) (2026-12-28)
 
 
