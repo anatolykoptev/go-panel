@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.18](https://github.com/anatolykoptev/go-panel/compare/v0.25.17...v0.25.18) (2026-12-29)
+
+
+### Fixed
+
+* **shell:** keep inline dates and side pane actions in sync ([#350](https://github.com/anatolykoptev/go-panel/issues/350)) ([15acd37](https://github.com/anatolykoptev/go-panel/commit/15acd370db79d2f2f55461600643eb3d9f46e5ff))
+* **shell:** keep unstyled pane controls native ([#353](https://github.com/anatolykoptev/go-panel/issues/353)) ([1b53281](https://github.com/anatolykoptev/go-panel/commit/1b532815a196768b91b35ae086c14c3bc7a02579))
+
 ## [0.25.17](https://github.com/anatolykoptev/go-panel/compare/v0.25.16...v0.25.17) (2026-12-29)
 
 
