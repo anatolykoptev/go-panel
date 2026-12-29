@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.17](https://github.com/anatolykoptev/go-panel/compare/v0.25.16...v0.25.17) (2026-12-29)
+
+
+### Fixed
+
+* **shell:** distinguish empty reminders from scheduled times ([#348](https://github.com/anatolykoptev/go-panel/issues/348)) ([1762ee7](https://github.com/anatolykoptev/go-panel/commit/1762ee7a044743984e7220977047d60203ba9756))
+
 ## [0.25.16](https://github.com/anatolykoptev/go-panel/compare/v0.25.15...v0.25.16) (2026-12-29)
 
 
