@@ -1071,11 +1071,26 @@
   // A closed native control may truncate a long option or put the month
   // first in a day-first application. The control still owns focus, validity,
   // the picker and the submitted value. Only its resting text is enhanced.
+  var localTime='.gp-local-time>input[type=datetime-local][data-gp-empty]';
   var readable='.gp-sheet[data-gp-pane] .field>:is(input[type=date],select[data-gp-wide]:not([multiple]):not([size]))';
+  var readables=readable+','+localTime;
+  // WebKit can paint a plausible appointment in an empty field. Preserve the
+  // native display during partial entry and whenever seconds are significant.
+  function timeLabel(el,lang){
+    if(el.type!=='datetime-local'||el.validity.badInput) return '';
+    if(!el.value) return el.getAttribute('data-gp-empty');
+    if(!/T\d\d:\d\d$/.test(el.value)||Number(el.step||60)%60!==0||!Number.isFinite(el.valueAsNumber)) return '';
+    // Both valueAsNumber and UTC formatting preserve the entered wall clock.
+    try{ return new Date(el.valueAsNumber).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}); }
+    catch(err){ return ''; }
+  }
   function readout(el){
     var out=el.nextElementSibling, text='', date=el.valueAsDate;
     if(out&&!out.hasAttribute('data-gp-readout')) out=null;
-    if(date){
+    if(el.matches(localTime)){
+      var owner=el.closest('[lang]');
+      text=timeLabel(el,owner&&owner.lang||undefined);
+    }else if(date){
       var lang=el.closest('[lang]');
       try{ text=date.toLocaleDateString(lang&&lang.lang||undefined,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}); }
       catch(err){ /* Leave the native date visible for an unknown locale. */ }
@@ -1087,14 +1102,24 @@
       out.setAttribute('aria-hidden','true');
       el.after(out);
     }
+    out.toggleAttribute('data-gp-blank',el.type==='datetime-local'&&!el.value);
     out.textContent=text;
   }
-  function updateReadout(e){ if(e.target.matches&&e.target.matches(readable)) readout(e.target); }
+  function pageTimes(){document.querySelectorAll(localTime).forEach(readout);}
+  window.addEventListener('pageshow',pageTimes);
+  document.addEventListener('htmx:historyRestore',pageTimes);
+  document.addEventListener('htmx:load',function(e){
+    var root=e.detail&&e.detail.elt||e.target;
+    if(root.matches&&root.matches(localTime)) readout(root);
+    root.querySelectorAll(localTime).forEach(readout);
+  });
+  function updateReadout(e){ if(e.target.matches&&e.target.matches(readables)) readout(e.target); }
   document.addEventListener('input',updateReadout);
   document.addEventListener('change',updateReadout);
   document.addEventListener('focusout',updateReadout);
   document.addEventListener('reset',function(e){
-    if(formSheet(e.target)) setTimeout(function(){e.target.querySelectorAll(readable).forEach(readout);});
+    var f=e.target, q=formSheet(f)?readables:localTime;
+    if(f.querySelector&&f.querySelector(q)) setTimeout(function(){f.querySelectorAll(q).forEach(readout);});
   });
   document.addEventListener('htmx:beforeSwap',function(e){
     var s=formSheet(e.detail.target);

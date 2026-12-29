@@ -566,6 +566,21 @@ and `textarea.textarea` for multiline text. Writer forms use `Field.Placeholder`
 as the select's empty option or a visible hint beside a checkbox. A required
 checkbox must be checked. Basecoat owns its checked colours.
 
+For an optional date and time in a page form, keep the label outside the wrapper.
+
+```html
+<label for="due">Remind me</label>
+<span class="gp-local-time">
+  <input id="due" name="due" type="datetime-local" data-gp-empty="No reminder">
+</span>
+```
+
+Use the page's language for the empty message. A filled field shows the local
+date and minute in the closest `lang`, even when the viewer is in another time
+zone. The native control handles editing and submission. It also supplies the
+display for partial input, second-level precision, forced colors and pages
+without JavaScript.
+
 Text controls and selects (including legacy `.pm7-input` controls) take their
 fill from `--pm7-input` (`--bg-elevated` in dark, white in light) and text from
 `--text-primary`, radius 6, focus ring offset 2px.
