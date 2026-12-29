@@ -2176,16 +2176,20 @@ html:has(.gp-sheet[open]){overflow:hidden}
 	color:var(--text-primary);font:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-wrap:balance
 }
 .gp-local-time>[data-gp-readout][data-gp-blank]{color:var(--text-secondary)}
-/* Keep the cue when a fieldset disables the input after the page loads. */
-.gp-local-time>input:is(:disabled,[readonly]){background-color:var(--bg-elevated);color:var(--text-secondary)}
-.gp-local-time>input:disabled{cursor:not-allowed;opacity:1}
-.gp-local-time>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}
-.gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input{color:transparent}
-.gp-local-time:focus-within>[data-gp-readout]{display:none}
-@media(forced-colors:active){
-	.gp-local-time>[data-gp-readout]{display:none}
-	.gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input{color:FieldText}
-	.gp-local-time:has(>[data-gp-readout]):not(:focus-within)>input:disabled{color:GrayText}
+/* Skin styles load last and set the ink on bordered inputs. Only the
+   opted-in control can replace that ink with a localized readout. */
+:root .gp-local-time:has(>input[type=datetime-local][data-gp-empty]){
+	>input:is(:disabled,[readonly]){background-color:var(--bg-elevated);color:var(--text-secondary)}
+	>input:disabled{cursor:not-allowed;opacity:1}
+	>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}
+	&:focus-within>[data-gp-readout]{display:none}
+	@media not (forced-colors:active){
+		&:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent}
+	}
+	@media(forced-colors:active){
+		>[data-gp-readout]{display:none}
+		>input:disabled{color:GrayText}
+	}
 }
 @container gp-split (width<44rem){
 	.gp-split[data-open] .gp-split-panes:has(>.gp-split-aside>[data-gp-pane]:not([hidden]))>.gp-split-main{visibility:hidden}

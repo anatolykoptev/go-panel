@@ -143,10 +143,6 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		".field:has(>[aria-invalid=true])",
 		".field:focus-within",
 		".field>[data-gp-readout]",
-		"--gp-local-time-inset",
-		".gp-local-time>input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}",
-		".gp-local-time:focus-within>[data-gp-readout]{display:none}",
-		">input:disabled{color:GrayText}",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("the page is missing %s", want)
@@ -163,6 +159,25 @@ func TestSheetCSS_AsideUsesOnePane(t *testing.T) {
 		guarded := regexp.MustCompile(`@media\s*\(prefers-reduced-motion:no-preference\)\s*\{(?:[^{}]|\{[^{}]*\})*\{[^{}]*animation:` + name + `\b`)
 		if !guarded.MatchString(css) || strings.Count(css, "animation:"+name) != 1 {
 			t.Errorf("%s must run only when motion is allowed", name)
+		}
+	}
+}
+
+// Skin styles load after gp.css and set the text color of a bordered input.
+// A local date must show exactly one value, including during keyboard editing.
+func TestLayout_LocalTime(t *testing.T) {
+	css := pageCSS(t, renderLayout(t, context.Background(), nil))
+	flat := strings.Join(strings.Fields(css), " ")
+	for _, want := range []string{
+		"--gp-local-time-inset",
+		":root .gp-local-time:has(>input[type=datetime-local][data-gp-empty]){",
+		">input:is(:disabled,[readonly])+[data-gp-readout]{color:var(--text-secondary)}",
+		"&:focus-within>[data-gp-readout]{display:none}",
+		"@media not (forced-colors:active){ &:not(:focus-within)>input:has(+[data-gp-readout]){color:transparent}",
+		">input:disabled{color:GrayText}",
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("missing local date rule %s", want)
 		}
 	}
 }

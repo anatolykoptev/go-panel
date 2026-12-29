@@ -581,9 +581,12 @@ Generated Writer and showcase forms keep the native display. The closest
 every time zone. The native control handles editing, submission, partial
 input, seconds, forced colors and pages without JavaScript.
 
-Disabled and read-only fields use muted colors even when empty. For custom
-controls, set `--gp-local-time-inset` on the wrapper to the combined start
-border and padding. Use `0` for a flush, borderless field.
+The wrapper keeps a full-width picker in a page form. Compact side rows
+keep their existing controls. The text on a disabled or read-only field
+uses the muted color directly, so the picker and its text stay legible
+together. For a custom or legacy control, set `--gp-local-time-inset` on
+the wrapper to the combined start border and padding. Use `0` for a flush,
+borderless field.
 
 After assigning `input.value` in a script, refresh the display with
 `input.dispatchEvent(new Event('input', {bubbles: true}))`.
