@@ -1,7 +1,6 @@
 package email
 
 import (
-	"strconv"
 	"bytes"
 	"context"
 	"errors"
@@ -10,6 +9,7 @@ import (
 	"mime"
 	"net/mail"
 	"net/textproto"
+	"strconv"
 	"strings"
 	"testing"
 )
