@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.19](https://github.com/anatolykoptev/go-panel/compare/v0.25.18...v0.25.19) (2027-01-02)
+
+
+### Added
+
+* **identity/email:** one-click List-Unsubscribe on a Message ([#354](https://github.com/anatolykoptev/go-panel/issues/354)) ([0a79f44](https://github.com/anatolykoptev/go-panel/commit/0a79f449ea19f50f1d1c324d952cea5f953057b1))
+
 ## [0.25.18](https://github.com/anatolykoptev/go-panel/compare/v0.25.17...v0.25.18) (2026-12-29)
 
 
