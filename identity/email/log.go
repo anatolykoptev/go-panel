@@ -43,7 +43,8 @@ func (s *LogSender) SendWithReplyTo(ctx context.Context, to, replyTo, subject, _
 }
 
 // SendMessage logs the threading headers beside what SendWithReplyTo logs (MessageSender). It refuses what SMTPSender
-// refuses, so a mistake shows in development.
+// refuses, so a mistake shows in development. Of ListUnsubscribe it logs only whether one is set: the URL carries the
+// recipient's token.
 func (s *LogSender) SendMessage(ctx context.Context, m Message) error {
 	if err := m.validate(); err != nil {
 		return err
@@ -55,6 +56,7 @@ func (s *LogSender) SendMessage(ctx context.Context, m Message) error {
 		slog.String("message_id", m.MessageID),
 		slog.String("in_reply_to", m.InReplyTo),
 		slog.String("references", m.References),
+		slog.Bool("list_unsubscribe", m.ListUnsubscribe != ""),
 		slog.String("text_body", m.Text),
 	)
 	return nil

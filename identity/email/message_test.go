@@ -1,6 +1,7 @@
 package email
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -8,6 +9,7 @@ import (
 	"mime"
 	"net/mail"
 	"net/textproto"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -120,6 +122,10 @@ func TestSendMessage_RefusesMalformedHeaders(t *testing.T) {
 		"id not ASCII":        func(m *Message) { m.References = "<й@example.test>" },
 		"id over a line":      func(m *Message) { m.MessageID = "<" + strings.Repeat("a", 1000) + ">" },
 		"subject over a line": func(m *Message) { m.Subject = strings.Repeat("a", 1000) },
+		"unsubscribe http":    func(m *Message) { m.ListUnsubscribe = "http://example.test/u" },
+		"unsubscribe CRLF":    func(m *Message) { m.ListUnsubscribe = "https://example.test/u\r\nBcc: v@example.test" },
+		"unsubscribe bracket": func(m *Message) { m.ListUnsubscribe = "https://example.test/u>,<mailto:v@example.test" },
+		"unsubscribe long":    func(m *Message) { m.ListUnsubscribe = "https://example.test/" + strings.Repeat("a", 1000) },
 	}
 	for name, change := range cases {
 		m, f := ok, &fakeSMTPClient{}
@@ -183,5 +189,76 @@ func TestSend_WireFormat(t *testing.T) {
 		"\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n<p>h</p>\r\n--" + b + "--\r\n"
 	if raw != want {
 		t.Errorf("wire format changed:\n%q\nwant\n%q", raw, want)
+	}
+}
+
+// Falsification: drop either List-Unsubscribe line from composeMessage, or write them for a letter with no URL.
+func TestSendMessage_ListUnsubscribe(t *testing.T) {
+	const u = "https://example.test/notice/one-click/?t=a.b"
+	for _, want := range []string{u, ""} {
+		f := &fakeSMTPClient{}
+		if err := senderOn(f).SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t", ListUnsubscribe: want}); err != nil {
+			t.Fatal(err)
+		}
+		m, err := mail.ReadMessage(strings.NewReader(string(f.data)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		url, post := "", ""
+		if want != "" {
+			url, post = "<"+want+">", "List-Unsubscribe=One-Click"
+		}
+		if got := m.Header.Get("List-Unsubscribe"); got != url {
+			t.Errorf("List-Unsubscribe %q, want %q", got, url)
+		}
+		if got := m.Header.Get("List-Unsubscribe-Post"); got != post {
+			t.Errorf("List-Unsubscribe-Post %q, want %q", got, post)
+		}
+	}
+}
+
+// A Cyrillic display name leaves as an RFC 2047 encoded word before the bare address. Falsification: write FromName
+// into the header as it is, or drop it from headerFrom.
+func TestSendMessage_CyrillicFromName(t *testing.T) {
+	f := &fakeSMTPClient{}
+	s := senderOn(f)
+	s.cfg.FromName = "Анна Тестова"
+	if err := s.SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	const want = "From: =?utf-8?q?=D0=90=D0=BD=D0=BD=D0=B0_=D0=A2=D0=B5=D1=81=D1=82=D0=BE=D0=B2?= =?utf-8?q?=D0=B0?= <noreply@example.test>\r\n"
+	header, _, _ := strings.Cut(string(f.data), "To: ")
+	if header != want {
+		t.Errorf("From header %q, want %q", header, want)
+	}
+}
+
+// Falsification: log the URL instead of its presence, or drop the attribute.
+func TestLogSender_ListUnsubscribeNotLogged(t *testing.T) {
+	const u = "https://example.test/u?t=secret-token"
+	for _, set := range []string{u, ""} {
+		var out bytes.Buffer
+		s := NewLogSender(slog.New(slog.NewTextHandler(&out, nil)))
+		if err := s.SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t", ListUnsubscribe: set}); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out.String(), "secret-token") {
+			t.Errorf("the URL reached the log: %s", out.String())
+		}
+		if want := "list_unsubscribe=" + strconv.FormatBool(set != ""); !strings.Contains(out.String(), want) ||
+			strings.Count(out.String(), "list_unsubscribe=") != 1 {
+			t.Errorf("log %q: want %q once", out.String(), want)
+		}
+	}
+}
+
+// The longest URL that fits the header line is sent, one byte more is refused. Falsification: > becomes >= in the check.
+func TestSendMessage_ListUnsubscribeLength(t *testing.T) {
+	longest := "https://example.test/" + strings.Repeat("a", maxHeaderLine-len("List-Unsubscribe: <>")-len("https://example.test/"))
+	for u, ok := range map[string]bool{longest: true, longest + "a": false} {
+		err := senderOn(&fakeSMTPClient{}).SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t", ListUnsubscribe: u})
+		if (err == nil) != ok {
+			t.Errorf("%d bytes: err %v", len(u), err)
+		}
 	}
 }

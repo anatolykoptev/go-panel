@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/mail"
 	"net/textproto"
+	"net/url"
 	"strings"
 )
 
@@ -21,6 +22,9 @@ type Message struct {
 	MessageID string
 	// InReplyTo and References hold ids separated by spaces, the oldest first.
 	InReplyTo, References string
+	// ListUnsubscribe is an https URL that unsubscribes on one POST without a session (RFC 8058). Set it only on mail a
+	// person can opt out of: it adds List-Unsubscribe and List-Unsubscribe-Post. Empty adds neither.
+	ListUnsubscribe string
 }
 
 // MessageSender is an optional EmailSender extension for a letter that belongs to a correspondence. Both SMTPSender and
@@ -57,6 +61,19 @@ func (m Message) validate() error {
 		if !validMessageID(id) {
 			return errors.New("identity/email: In-Reply-To or References holds something other than ids in angle brackets")
 		}
+	}
+	return checkListUnsubscribe(m.ListUnsubscribe)
+}
+
+// checkListUnsubscribe accepts nothing, or an https URL in printable ASCII with nothing that would end the "<...>" around it.
+func checkListUnsubscribe(u string) error {
+	if u == "" {
+		return nil
+	}
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" || p.Host == "" || len(u) > maxHeaderLine-len("List-Unsubscribe: <>") ||
+		strings.ContainsAny(u, "<>, ") || !printableASCII(u) {
+		return errors.New("identity/email: ListUnsubscribe is not an https URL that fits one header line")
 	}
 	return nil
 }
