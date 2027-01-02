@@ -62,17 +62,20 @@ func (m Message) validate() error {
 			return errors.New("identity/email: In-Reply-To or References holds something other than ids in angle brackets")
 		}
 	}
-	if m.ListUnsubscribe != "" && !validUnsubscribe(m.ListUnsubscribe) {
+	return checkListUnsubscribe(m.ListUnsubscribe)
+}
+
+// checkListUnsubscribe accepts nothing, or an https URL in printable ASCII with nothing that would end the "<...>" around it.
+func checkListUnsubscribe(u string) error {
+	if u == "" {
+		return nil
+	}
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "https" || p.Host == "" || len(u) > maxHeaderLine-len("List-Unsubscribe: <>") ||
+		strings.ContainsAny(u, "<>, ") || !printableASCII(u) {
 		return errors.New("identity/email: ListUnsubscribe is not an https URL that fits one header line")
 	}
 	return nil
-}
-
-// validUnsubscribe accepts an https URL in printable ASCII with nothing that would end the "<...>" around it.
-func validUnsubscribe(u string) bool {
-	p, err := url.Parse(u)
-	return err == nil && p.Scheme == "https" && p.Host != "" && len(u) <= maxHeaderLine-len("List-Unsubscribe: <>") &&
-		!strings.ContainsAny(u, "<>, ") && printableASCII(u)
 }
 
 // validMessageID accepts "<...>" in printable ASCII, short enough for a header line of its own.
