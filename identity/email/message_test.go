@@ -251,3 +251,14 @@ func TestLogSender_ListUnsubscribeNotLogged(t *testing.T) {
 		}
 	}
 }
+
+// The longest URL that fits the header line is sent, one byte more is refused. Falsification: > becomes >= in the check.
+func TestSendMessage_ListUnsubscribeLength(t *testing.T) {
+	longest := "https://example.test/" + strings.Repeat("a", maxHeaderLine-len("List-Unsubscribe: <>")-len("https://example.test/"))
+	for u, ok := range map[string]bool{longest: true, longest + "a": false} {
+		err := senderOn(&fakeSMTPClient{}).SendMessage(context.Background(), Message{To: "a@example.test", Subject: "s", Text: "t", ListUnsubscribe: u})
+		if (err == nil) != ok {
+			t.Errorf("%d bytes: err %v", len(u), err)
+		}
+	}
+}
