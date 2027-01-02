@@ -289,6 +289,10 @@ func composeMessage(from string, m Message, alwaysHTML bool) ([]byte, error) {
 			sb.WriteString(h[0] + strings.Join(ids, crlf+" ") + crlf) // folded: one id a line
 		}
 	}
+	if m.ListUnsubscribe != "" {
+		sb.WriteString("List-Unsubscribe: <" + m.ListUnsubscribe + ">" + crlf)
+		sb.WriteString("List-Unsubscribe-Post: List-Unsubscribe=One-Click" + crlf)
+	}
 	sb.WriteString("MIME-Version: 1.0" + crlf)
 
 	part := func(kind, body string) {
